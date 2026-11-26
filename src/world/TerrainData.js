@@ -109,6 +109,19 @@ export const SENHORA_DA_GRACA = { street: 256341205, from: 48, to: 20 };
 // long out from the face) to meet in pairs, the first with the last, the second with the one before, and
 // so on; between two of those curves the ground ramps round from one step's level to its partner's, and
 // round the outermost it ramps from the street's to the lane's for `apron`.
+// the Travessa Arco da Cadeia up from the arch (photo references/...-1336-75eb9309-...): its steps' frame. o on
+// the arch's face (where Town builds it: the passage's street moved 0.4 m across, its body 0.3 m past the
+// street's end), u up the lane, n across it toward the outside stair; the steps from a0 to a1 across, d_end up
+export function cadeiaLane() {
+
+	const st = OSM.streets.find( ( q ) => q.id === 1177937022 );
+	if ( ! st ) return null;
+	const [ A, B ] = st.pts, L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] );
+	const u = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], n = [ u[ 1 ], - u[ 0 ] ], SHIFT = - 0.4, d0 = L / 2 + 0.3;
+	const o = [ ( A[ 0 ] + B[ 0 ] ) / 2 + n[ 0 ] * SHIFT + u[ 0 ] * d0, ( A[ 1 ] + B[ 1 ] ) / 2 + n[ 1 ] * SHIFT + u[ 1 ] * d0 ];
+	return { o, u, n, a0: - 2.9, a1: 3.4, mid: 0.25, dEnd: 11.9, at: ( d, a ) => [ o[ 0 ] + u[ 0 ] * d + n[ 0 ] * a, o[ 1 ] + u[ 1 ] * d + n[ 1 ] * a ] };
+
+}
 export const VALE_STEPS = { o: [ 95.4, - 46.79 ], t: [ 0.4315, - 0.9021 ], n: [ - 0.9021, - 0.4315 ], N: 6, run: 3.0, width: 2.6, stretch: 1.5, apron: 0.9, street: [ 97.66, - 46.8 ] };
 // the height at du out from the face, dv along it from the foot (null: not the steps'), given the levels
 // (level( k ): step k's, 0 the street's, N the lane's); and how far out round the curves (r, past the apron
@@ -228,6 +241,7 @@ export class TerrainData {
 		this._senhoraDaGraca();
 		this._beneficiado();
 		this._misericordia();
+		this._cadeiaLane();
 		this._santaMariaSquare();
 		this._santaMariaSteps();
 		this._escadariaBiblioteca();
@@ -1562,6 +1576,27 @@ export class TerrainData {
 
 		};
 		this.misericordia = { from: M.from, to: M.to, wall: M.wall, corner, cornerFaces: [ f( [ 32.1, 20.2 ] ), f( [ 48.7, 35.8 ] ) ], dir, length: L, y };
+
+	}
+
+	// the Travessa Arco da Cadeia's ground under its steps (Walls builds them on it): level across the lane at
+	// its middle's height, a little under it, so the treads lie over it from side to side
+	_cadeiaLane() {
+
+		const C = cadeiaLane();
+		if ( ! C ) return;
+		const { res, texel, origin, heights } = this;
+		const N = Math.ceil( C.dEnd / 0.5 ), prof = [];
+		for ( let i = 0; i <= N; i ++ ) prof.push( this.heightAt( ...C.at( C.dEnd * i / N, C.mid ) ) );
+		const half = ( C.a1 - C.a0 ) / 2, mid = ( C.a0 + C.a1 ) / 2;
+		this._stroke( [ C.at( 0, mid ), C.at( C.dEnd, mid ) ], half, 1.0, ( k, t ) => {
+
+			const x = origin + ( k % res + 0.5 ) * texel, z = origin + ( Math.floor( k / res ) + 0.5 ) * texel;
+			const d = ( x - C.o[ 0 ] ) * C.u[ 0 ] + ( z - C.o[ 1 ] ) * C.u[ 1 ], f = clamp( d / C.dEnd, 0, 1 ) * N, i = Math.min( N - 1, Math.floor( f ) );
+			const y = lerp( prof[ i ], prof[ i + 1 ], f - i ) - 0.08;
+			if ( heights[ k ] > y ) heights[ k ] = lerp( heights[ k ], y, t );
+
+		} );
 
 	}
 

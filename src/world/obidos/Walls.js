@@ -2,7 +2,7 @@ import { Group, Mesh, Vector3, Color } from '../../engine/index.js';
 import { MeshKit } from './MeshKit.js';
 import { mulberry32, smoothstep, lerp } from '../../util/Noise.js';
 import { OSM, resample, pointInPolygon, polygonArea, SegmentIndex, segmentDistance } from './Geo.js';
-import { PV_ALLEY, VALE_STEPS, ORNELAS_MARKERS, SANTA_MARIA_CHAPEL } from '../TerrainData.js';
+import { PV_ALLEY, VALE_STEPS, ORNELAS_MARKERS, SANTA_MARIA_CHAPEL, cadeiaLane } from '../TerrainData.js';
 
 // The walls of Óbidos: the curtain round the town, the castle's own enclosure, the towers and the
 // gates, with a walkable wall walk all the way round.
@@ -258,6 +258,7 @@ export class Walls {
 		this._torreLargo( materials );
 		this._torreLane( materials );
 		this._misericordiaPortal( materials );
+		this._cadeiaSteps();
 		this._senhoraDaGraca( materials );
 		this._escadariaBiblioteca( materials );
 		this._valePassage( materials );
@@ -4867,6 +4868,54 @@ export class Walls {
 		mesh.receiveShadow = true;
 		mesh.staticVelocity = true;
 		this.group.add( mesh );
+
+	}
+
+	// The Travessa Arco da Cadeia up from the arch (photo references/...-1336-75eb9309-...; TerrainData levels
+	// the ground under it): long cobbled treads tilted up with the lane, each with a row of pale long stones
+	// along its front, a low riser at each. d up the lane from the arch's face, a across it (+ toward the
+	// outside stair)
+	_cadeiaSteps() {
+
+		const T = this.terrain, kit = this.kit, C = cadeiaLane();
+		if ( ! C ) return;
+		const { u, n } = C, P = C.at;
+		const V = ( d, a, y ) => { const q = P( d, a ); return [ q[ 0 ], y, q[ 1 ] ]; };
+		// (from the left-hand houses' fronts, under them a little, to past the stair's foot on the right)
+		const A0 = C.a0, A1 = C.a1, D_END = C.dEnd, N = 7, LEN = D_END / N, RISE = 0.13, KERB = 0.22;
+		const ROWS = [ 0, 0, 0, 1 ], yaw = Math.atan2( - u[ 1 ], u[ 0 ] );
+		const ground = ( d ) => T.heightAt( ...P( d, C.mid ) ) + 0.08; // (TerrainData's level, back up to the lane's own)
+		let back = ground( 0 ) + 0.03;
+		for ( let i = 0; i < N; i ++ ) {
+
+			const f = i * LEN, b = f + LEN, yf = back + RISE, yb = Math.max( yf, ground( b ) + 0.03 );
+			const y = ( d ) => yf + ( yb - yf ) * ( d - f ) / LEN, foot = Math.min( back, T.heightAt( ...P( b, A1 ) ) ) - 0.3;
+			// the tread behind the kerb, the setts in rows across the lane, each tread's own
+			kit.vdata = ROWS;
+			kit.color = [ 1, 1, 1 ];
+			const r0 = i * 0.37, q = ( d, a ) => [ a + r0, d + r0 ];
+			kit.quadFacing( V( f + KERB, A0, y( f + KERB ) ), V( b, A0, yb ), V( b, A1, yb ), V( f + KERB, A1, y( f + KERB ) ), [ 0, 1, 0 ],
+				[ q( f + KERB, A0 ), q( b, A0 ), q( b, A1 ), q( f + KERB, A1 ) ] );
+			// the kerb: pale worn limestone, its top and its face down to the tread below
+			kit.vdata = [ 0.43 + i * 0.05, 0.55, 0, 0 ];
+			kit.color = lin( [ 0.86, 0.84, 0.79 ] );
+			kit.quadFacing( V( f, A0, yf ), V( f + KERB, A0, y( f + KERB ) ), V( f + KERB, A1, y( f + KERB ) ), V( f, A1, yf ), [ 0, 1, 0 ] );
+			kit.quadFacing( V( f, A0, back - 0.05 ), V( f, A1, back - 0.05 ), V( f, A1, yf ), V( f, A0, yf ), [ - u[ 0 ], 0, - u[ 1 ] ] );
+			// its open end on the right, where the lane widens past the stair
+			kit.vdata = ROWS;
+			kit.color = [ 0.85, 0.85, 0.85 ];
+			kit.quadFacing( V( f, A1, foot ), V( b, A1, foot ), V( b, A1, yb ), V( f, A1, yf ), [ n[ 0 ], 0, n[ 1 ] ] );
+			// walkable in four pieces up its tilt, each as high as its middle
+			for ( let k = 0; k < 4; k ++ ) {
+
+				const d = f + LEN * ( k + 0.5 ) / 4, c = P( d, ( A0 + A1 ) / 2 ), top = y( d );
+				this.colliders.addBox( new Vector3( c[ 0 ], ( top + foot ) / 2, c[ 1 ] ), new Vector3( LEN / 8 + 0.01, ( top - foot ) / 2, ( A1 - A0 ) / 2 ), yaw, { walkable: true, tag: 'stair' } );
+
+			}
+
+			back = yb;
+
+		}
 
 	}
 
