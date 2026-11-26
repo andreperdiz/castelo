@@ -57,7 +57,12 @@ const SKIP_ID = new Set( [ 1276312776, 1276312777, 475653566, 1276297062, 142456
 // building's id: the passage's street, its half width (Rua Padre António Almeida, between the two wings of
 // the house it runs under, on its way to the Calçada da Misericórdia; the Travessa Arco da Cadeia, under the
 // big house beside the Igreja da Misericórdia)
-const PASSAGES = { 299064346: { street: 1177937020, half: 1.3 }, 299069498: { street: 1177937022, half: 1.4 } };
+// Optional: spring, the arch's springing over the street (2.5 m); point, a pointed arch of two arcs, their radius
+// this times the half width; ring, a ring of bare voussoirs round each face's arch and down its jambs; front, the
+// method that dresses a face; shift, the passage moved across from the street's line. The Arco da Cadeia as the photo shows it (references/...-1336-75eb9309-...): low and
+// a little pointed, its ring of worn brown stone, the vault following the travessa down to the east
+const PASSAGES = { 299064346: { street: 1177937020, half: 1.3 },
+	299069498: { street: 1177937022, half: 1.75, shift: - 0.4, spring: 1.55, point: 1.25, ring: [ 1.05, 0.74, 0.5 ], front: '_cadeiaFront' } };
 // the Auditório (Casa da Música) without its south wing, where the steps by Porta da Vila are built (its
 // terrace along Rua Direita: Walls._casaDaMusicaTerrace)
 const OUTLINE = { 298902328: [ [ - 64.4, 195.6 ], [ - 68.3, 195.2 ], [ - 76.8, 197.3 ], [ - 75, 206.1 ], [ - 72, 214 ], [ - 70.5, 214.5 ], [ - 60.2, 214.5 ], [ - 64.4, 195.6 ] ],
@@ -2284,10 +2289,11 @@ Town.prototype._pieces = function ( b ) {
 	const outline = OUTLINE[ b.id ] || b.pts, P = PASSAGES[ b.id ];
 	const st = P && OSM.streets.find( ( s ) => s.id === P.street );
 	if ( ! st ) return [ outline ];
-	const [ A, B ] = st.pts, L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] );
-	const u = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], n = [ u[ 1 ], - u[ 0 ] ];
+	const [ A0, B0 ] = st.pts, L = Math.hypot( B0[ 0 ] - A0[ 0 ], B0[ 1 ] - A0[ 1 ] );
+	const u = [ ( B0[ 0 ] - A0[ 0 ] ) / L, ( B0[ 1 ] - A0[ 1 ] ) / L ], n = [ u[ 1 ], - u[ 0 ] ], sh = P.shift || 0;
+	const A = [ A0[ 0 ] + n[ 0 ] * sh, A0[ 1 ] + n[ 1 ] * sh ], B = [ B0[ 0 ] + n[ 0 ] * sh, B0[ 1 ] + n[ 1 ] * sh ];
 	const c = ( A[ 0 ] + B[ 0 ] ) / 2 * n[ 0 ] + ( A[ 1 ] + B[ 1 ] ) / 2 * n[ 1 ];
-	this.passages.push( { id: b.id, A, B, u, n, half: P.half } );
+	this.passages.push( { id: b.id, A, B, u, n, half: P.half, opt: P } );
 	const pts = outline[ 0 ][ 0 ] === outline[ outline.length - 1 ][ 0 ] && outline[ 0 ][ 1 ] === outline[ outline.length - 1 ][ 1 ] ? outline.slice( 0, - 1 ) : outline;
 	return [ clipHalf( pts, n, c - P.half, - 1 ), clipHalf( pts, n, c + P.half, 1 ) ].filter( ( q ) => q.length >= 3 );
 
@@ -2301,14 +2307,20 @@ Town.prototype._passageBody = function ( p, rand ) {
 	const T = this.terrain, stone = !! STONE_HOUSES[ p.id ], kit = stone ? this.stoneWalls : this.walls, roof = this.roofs;
 	const wings = this.buildings.filter( ( b ) => b.id === p.id );
 	if ( wings.length < 2 ) return;
-	const g = Math.max( T.heightAt( ...p.A ), T.heightAt( ...p.B ) );
-	const R = p.half, spring = g + 2.5, OVER = 0.3;
-	// (up to the lower wing's eave, and at least a storey's worth over the arch)
-	// (in stone, beside the house-tower: lower, one room over the arch; photo references/...-1912-3408fb6f-...)
-	const top = stone ? spring + R + 2.3 : Math.max( Math.min( ...wings.map( ( b ) => b.eave ) ), spring + R + 1.4 );
+	const O = p.opt, R = p.half, OVER = 0.3;
 	const c = [ ( p.A[ 0 ] + p.B[ 0 ] ) / 2, ( p.A[ 1 ] + p.B[ 1 ] ) / 2 ], L = Math.hypot( p.B[ 0 ] - p.A[ 0 ], p.B[ 1 ] - p.A[ 1 ] ) + 2 * OVER;
 	const at = ( s, a ) => [ c[ 0 ] + p.u[ 0 ] * s + p.n[ 0 ] * a, c[ 1 ] + p.u[ 1 ] * s + p.n[ 1 ] * a ];
-	const archY = ( a ) => spring + Math.sqrt( Math.max( 0, R * R - a * a ) );
+	// a high arch springs from over the higher end; a low one (O.spring) from over each face's own street, the
+	// vault sloping between them
+	const g = Math.max( T.heightAt( ...p.A ), T.heightAt( ...p.B ) );
+	const gEnd = ( s ) => O.spring ? T.heightAt( ...at( s, 0 ) ) : g;
+	const springAt = ( s ) => gEnd( s ) + ( O.spring || 2.5 ), spring = Math.max( springAt( - L / 2 ), springAt( L / 2 ) );
+	// the arch's height over its springing across it: round, or pointed (two arcs of radius r meeting at the crown)
+	const r = R * ( O.point || 1 ), rise = ( a ) => Math.sqrt( Math.max( 0, r * r - ( Math.abs( a ) + r - R ) ** 2 ) ), crown = rise( 0 );
+	// (up to the lower wing's eave, and at least a storey's worth over the arch)
+	// (in stone, beside the house-tower: lower, one room over the arch; photo references/...-1912-3408fb6f-...)
+	const top = stone ? spring + R + 2.3 : Math.max( Math.min( ...wings.map( ( b ) => b.eave ) ), spring + crown + ( O.front ? 5.2 : 1.4 ) );
+	const archY = ( a, s = - L / 2 ) => springAt( s ) + rise( a );
 	kit.color = stone ? [ 1.3, 1.02, 0.68 ] : srgbToLinear( [ 0.93, 0.92, 0.89 ] );
 	kit.vdata = stone ? [ 17.3, 0.45, 0, 0 ] : [ L, 1, 0.31, 0 ];
 	const SUB = 16; // (fewer and the vault shows its facets)
@@ -2317,9 +2329,9 @@ Town.prototype._passageBody = function ( p, rand ) {
 		// a face: from the arch up to the top, in slices across the passage
 		for ( let k = 0; k < SUB; k ++ ) {
 
-			const a0 = - R + 2 * R * k / SUB, a1 = a0 + 2 * R / SUB, P0 = at( s, a0 ), P1 = at( s, a1 );
-			kit.quadFacing( [ P0[ 0 ], archY( a0 ), P0[ 1 ] ], [ P1[ 0 ], archY( a1 ), P1[ 1 ] ], [ P1[ 0 ], top, P1[ 1 ] ], [ P0[ 0 ], top, P0[ 1 ] ], [ p.u[ 0 ] * dir, 0, p.u[ 1 ] * dir ],
-				[ [ a0 + R, archY( a0 ) - g ], [ a1 + R, archY( a1 ) - g ], [ a1 + R, top - g ], [ a0 + R, top - g ] ] );
+			const a0 = - R + 2 * R * k / SUB, a1 = a0 + 2 * R / SUB, P0 = at( s, a0 ), P1 = at( s, a1 ), y0 = archY( a0, s ), y1 = archY( a1, s );
+			kit.quadFacing( [ P0[ 0 ], y0, P0[ 1 ] ], [ P1[ 0 ], y1, P1[ 1 ] ], [ P1[ 0 ], top, P1[ 1 ] ], [ P0[ 0 ], top, P0[ 1 ] ], [ p.u[ 0 ] * dir, 0, p.u[ 1 ] * dir ],
+				[ [ a0 + R, y0 - g ], [ a1 + R, y1 - g ], [ a1 + R, top - g ], [ a0 + R, top - g ] ] );
 
 		}
 
@@ -2330,9 +2342,53 @@ Town.prototype._passageBody = function ( p, rand ) {
 		// the soffit
 		const a0 = - R + 2 * R * k / SUB, a1 = a0 + 2 * R / SUB;
 		const P0 = at( - L / 2, a0 ), P1 = at( - L / 2, a1 ), Q0 = at( L / 2, a0 ), Q1 = at( L / 2, a1 );
-		kit.quadFacing( [ P0[ 0 ], archY( a0 ), P0[ 1 ] ], [ P1[ 0 ], archY( a1 ), P1[ 1 ] ], [ Q1[ 0 ], archY( a1 ), Q1[ 1 ] ], [ Q0[ 0 ], archY( a0 ), Q0[ 1 ] ], [ 0, - 1, 0 ] );
+		kit.quadFacing( [ P0[ 0 ], archY( a0 ), P0[ 1 ] ], [ P1[ 0 ], archY( a1 ), P1[ 1 ] ], [ Q1[ 0 ], archY( a1, L / 2 ), Q1[ 1 ] ], [ Q0[ 0 ], archY( a0, L / 2 ), Q0[ 1 ] ], [ 0, - 1, 0 ] );
 
 	}
+
+	if ( O.ring ) {
+
+		// bare voussoirs round each face's arch, the stones' joints dark between them, and down the jambs
+		const W = 0.3, sk = this.stoneWalls;
+		sk.vdata = [ 17.3, 0.45, 0, 0 ];
+		const N = 18;
+		for ( const [ s, dir ] of [ [ - L / 2, - 1 ], [ L / 2, 1 ] ] ) {
+
+			const facing = [ p.u[ 0 ] * dir, 0, p.u[ 1 ] * dir ], ss = s + dir * 0.03;
+			// a point on the arch at a, pushed out from its arc's centre by d
+			const q = ( a, d ) => {
+
+				const cx = Math.sign( a || 1 ) * ( R - r ), y = rise( a ), l = Math.hypot( a - cx, y ) || 1;
+				const P = at( ss, a + ( a - cx ) / l * d );
+				return [ P[ 0 ], springAt( s ) + y + y / l * d, P[ 1 ] ];
+
+			};
+			for ( let k = 0; k < N; k ++ ) {
+
+				// (the crown's two halves meet at a = 0; each half's points from the jamb to the crown)
+				const half = k < N / 2 ? - 1 : 1, j = half < 0 ? k : N - 1 - k;
+				const t0 = j / ( N / 2 ), t1 = ( j + 1 ) / ( N / 2 );
+				// (by angle round its arc, so the stones are even)
+				const th = Math.acos( ( r - R ) / r ), A = ( t ) => half * ( R - r + r * Math.cos( t * th ) );
+				const a0 = A( t0 ), a1 = A( t1 );
+				sk.color = O.ring.map( ( v ) => v * ( 0.85 + 0.3 * ( ( k * 7919 ) % 11 ) / 11 ) );
+				sk.quadFacing( q( a0, 0 ), q( a1, 0 ), q( a1, W ), q( a0, W ), facing );
+
+			}
+
+			for ( const side of [ - 1, 1 ] ) {
+
+				const P0 = at( ss, side * R ), P1 = at( ss, side * ( R + W ) ), y0 = gEnd( s ) - 0.1, y1 = springAt( s );
+				sk.color = O.ring.map( ( v ) => v * 0.92 );
+				sk.quadFacing( [ P0[ 0 ], y0, P0[ 1 ] ], [ P1[ 0 ], y0, P1[ 1 ] ], [ P1[ 0 ], y1, P1[ 1 ] ], [ P0[ 0 ], y1, P0[ 1 ] ], facing );
+
+			}
+
+		}
+
+	}
+
+	if ( O.front ) this[ O.front ]( { at, L, R, top, crown: springAt( L / 2 ) + crown, kit, n: p.n } );
 
 	if ( stone ) {
 
@@ -2390,8 +2446,82 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 	}
 
-	const mid = at( 0, 0 );
-	this.colliders.addBox( new Vector3( mid[ 0 ], ( spring + top ) / 2, mid[ 1 ] ), new Vector3( L / 2, ( top - spring ) / 2, R ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
+	// the body over the passage, solid from its crown up (in steps along a sloping vault)
+	const STEPS = O.spring ? 4 : 1;
+	for ( let i = 0; i < STEPS; i ++ ) {
+
+		const s0 = - L / 2 + L * i / STEPS, s1 = s0 + L / STEPS, mid = at( ( s0 + s1 ) / 2, 0 );
+		const y0 = O.spring ? Math.max( archY( 0, s0 ), archY( 0, s1 ) ) : spring;
+		this.colliders.addBox( new Vector3( mid[ 0 ], ( y0 + top ) / 2, mid[ 1 ] ), new Vector3( L / STEPS / 2, ( top - y0 ) / 2, R ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
+
+	}
+
+};
+
+// the Arco da Cadeia's face up the travessa (photo references/...-1336-75eb9309-...): over the arch, a little to
+// its left, a Gothic window of two pointed lights, leaded, in a frame of grey stone; to its right the upper
+// floor's door in a stone frame (the outside stair up to it is the next piece), a carved stone of arms over it
+Town.prototype._cadeiaFront = function ( { at, L, R, top, crown, kit, n } ) {
+
+	const yaw = Math.atan2( - n[ 1 ], n[ 0 ] ), face = L / 2;
+	// the front goes on past the arch's right jamb, under the door (where the stair will come up to it)
+	const E = 2.7, mid = at( face - 0.3, ( R + E ) / 2 ), g = this.terrain.heightAt( ...at( face, R ) ) - 0.3;
+	kit.color = srgbToLinear( [ 0.93, 0.92, 0.89 ] );
+	kit.vdata = [ E - R, 1, 0.37, 0 ];
+	kit.box( mid[ 0 ], ( g + top ) / 2, mid[ 1 ], E - R, top - g, 0.6, yaw, 'bottom' );
+	const STONE = srgbToLinear( [ 0.7, 0.68, 0.63 ] ), GLASS = srgbToLinear( [ 0.09, 0.1, 0.11 ] ), LEAD = srgbToLinear( [ 0.3, 0.31, 0.3 ] );
+	const WOOD = srgbToLinear( [ 0.42, 0.26, 0.22 ] ), IRON = srgbToLinear( [ 0.06, 0.05, 0.05 ] );
+	// a flat-painted box on the face, across a0..a1, y0..y1, standing proud of it
+	const part = ( a0, a1, y0, y1, proud, c ) => {
+
+		const P = at( face + proud / 2, ( a0 + a1 ) / 2 );
+		kit.color = c;
+		kit.vdata = [ 0, 0, 0.53, 4 ];
+		kit.box( P[ 0 ], ( y0 + y1 ) / 2, P[ 1 ], a1 - a0, y1 - y0, proud, yaw, 'bottom' );
+
+	};
+	// a pointed head over [a-w/2, a+w/2] springing at y: in upright slices, each up to the head's line
+	const pointed = ( a, w, y0, ys, proud, c, N = 10 ) => {
+
+		const rr = w * 0.8, h = ( x ) => ys + Math.sqrt( Math.max( 0, rr * rr - ( Math.abs( x ) + rr - w / 2 ) ** 2 ) );
+		for ( let k = 0; k < N; k ++ ) {
+
+			const x0 = - w / 2 + w * k / N, x1 = x0 + w / N;
+			part( a + x0, a + x1, y0, h( ( x0 + x1 ) / 2 ), proud, c );
+
+		}
+
+	};
+	// the window: its stone frame round both lights, the lights, the lead's diamonds across them
+	const wa = - 0.8, sill = crown + 1.75, LW = 0.38, LH = 0.72;
+	pointed( wa, 2 * LW + 0.5, sill - 0.12, sill + 0.4, 0.06, STONE, 14 );
+	part( wa - LW - 0.3, wa + LW + 0.3, sill - 0.16, sill - 0.04, 0.16, STONE );
+	for ( const d of [ - 1, 1 ] ) {
+
+		const la = wa + d * ( LW / 2 + 0.06 );
+		pointed( la, LW, sill, sill + LH, 0.08, GLASS );
+		for ( let i = 1; i < 6; i ++ ) part( la - LW / 2, la + LW / 2, sill + i * 0.16 - 0.007, sill + i * 0.16 + 0.007, 0.09, LEAD );
+		part( la - 0.007, la + 0.007, sill, sill + LH + 0.1, 0.09, LEAD );
+
+	}
+
+	// the door, its stone frame and step, studs on its boards
+	const da = 1.9, dy = crown + 1.6, DW = 0.9, DH = 1.9, F = 0.16;
+	part( da - DW / 2 - F, da + DW / 2 + F, dy + DH, dy + DH + F, 0.1, STONE );
+	for ( const d of [ - 1, 1 ] ) part( da + d * ( DW / 2 + F / 2 ) - F / 2, da + d * ( DW / 2 + F / 2 ) + F / 2, dy - 0.05, dy + DH, 0.1, STONE );
+	part( da - DW / 2, da + DW / 2, dy, dy + DH, 0.05, WOOD );
+	for ( let i = 1; i < 4; i ++ ) part( da - DW / 2 + DW * i / 4 - 0.008, da - DW / 2 + DW * i / 4 + 0.008, dy, dy + DH, 0.06, srgbToLinear( [ 0.3, 0.18, 0.15 ] ) );
+	for ( const y of [ 0.35, 1.0, 1.65 ] ) for ( let i = 0; i < 4; i ++ ) {
+
+		const x = da - DW / 2 + DW * ( i + 0.5 ) / 4;
+		part( x - 0.02, x + 0.02, dy + y - 0.02, dy + y + 0.02, 0.075, IRON );
+
+	}
+
+	// the stone of arms over the door: a shield in a squared frame, worn smooth
+	const sy = dy + DH + 0.45;
+	part( da - 0.26, da + 0.26, sy, sy + 0.62, 0.05, STONE );
+	part( da - 0.15, da + 0.15, sy + 0.1, sy + 0.38, 0.08, srgbToLinear( [ 0.66, 0.63, 0.58 ] ) );
 
 };
 
