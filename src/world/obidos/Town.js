@@ -139,6 +139,9 @@ const PAINT = { 298902328: [ 0.08, 0.2, 0.72 ],
 	299069527: [ 0.05, 0.05, 0.06 ],
 	// behind Praça de Santa Maria's terrace (photo references/...-1113-...): window surrounds of grey stone
 	299063325: [ 0.7, 0.66, 0.58 ], '299063419a': [ 0.93, 0.92, 0.89 ], '299063419b': [ 0.7, 0.66, 0.58 ], '299063419d': [ 0.7, 0.66, 0.58 ], '299063419e': [ 0.7, 0.66, 0.58 ], 298877060: [ 0.88, 0.66, 0.2 ], '147555812n': [ 0.82, 0.72, 0.55 ], '147555812a': [ 0.82, 0.72, 0.55 ], '147555812s': [ 0.82, 0.72, 0.55 ], '147555812e': [ 0.82, 0.72, 0.55 ], '147555812c': [ 0.6, 0.58, 0.53 ], '299063419c': [ 0.7, 0.66, 0.58 ] };
+// where a street passes under a house (PASSAGES), a wing's own paint, by a point in it: the Arco da Cadeia's
+// wing along the outside stair below it, a dark foot (photo from under the arch, references/...-1357-... below)
+const WING_PAINT = { 299069498: [ [ [ 59.79, - 6.83 ], [ 0.16, 0.16, 0.17 ] ] ] };
 // the eave itself, for houses the footprint's size and slope would make too tall: going up Rua Dom João de
 // Ornelas, the long footprint holding the blue house and the white one beyond it, two low storeys, then a
 // lower one (photo references/...-img-4391; the street fronts: Town._ornelasFronts)
@@ -269,7 +272,8 @@ export class Town {
 			if ( area < 0 ) poly = poly.reverse();
 			const cx = poly.reduce( ( a, q ) => a + q[ 0 ], 0 ) / poly.length, cz = poly.reduce( ( a, q ) => a + q[ 1 ], 0 ) / poly.length;
 			if ( Math.abs( cx ) > bounds || Math.abs( cz ) > bounds ) continue;
-			list.push( { b, poly, area: Math.abs( area ), cx, cz } );
+			const wing = ( WING_PAINT[ b.id ] || [] ).find( ( [ q ] ) => pointInPolygon( q[ 0 ], q[ 1 ], poly ) );
+			list.push( { b, poly, area: Math.abs( area ), cx, cz, paint: wing && wing[ 1 ] } );
 
 		}
 
@@ -2180,7 +2184,7 @@ export class Town {
 
 		}
 
-		this.walls.color = srgbToLinear( PAINT[ b.id ] || trim );
+		this.walls.color = srgbToLinear( f.paint || PAINT[ b.id ] || trim );
 		const seed = rand();
 
 		// walls (of bare golden stone for STONE_HOUSES: no painted openings, Walls sets its own in them)
