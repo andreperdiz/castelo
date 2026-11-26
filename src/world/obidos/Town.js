@@ -60,9 +60,14 @@ const SKIP_ID = new Set( [ 1276312776, 1276312777, 475653566, 1276297062, 142456
 // Optional: spring, the arch's springing over the street (2.5 m); point, a pointed arch of two arcs, their radius
 // this times the half width; ring, a ring of bare voussoirs round each face's arch and down its jambs; front, the
 // method that dresses a face; shift, the passage moved across from the street's line. The Arco da Cadeia as the photo shows it (references/...-1336-75eb9309-...): low and
-// a little pointed, its ring of worn brown stone, the vault following the travessa down to the east
+// a little pointed, its ring of worn brown stone, the vault following the travessa down to the east. levels,
+// the terrain's record of the street's level at each end (TerrainData.cadeia); springEast, the vault's springing
+// over the east end's street; east, that face a thick wall with its own smaller round arch (half its half width,
+// at across from the middle, springing spring over the street, depth thick). The Arco da Cadeia's east face as
+// the photo from below shows it (references/...-1357-471bd24d-...): narrow, round, toward the passage's right
 const PASSAGES = { 299064346: { street: 1177937020, half: 1.3 },
-	299069498: { street: 1177937022, half: 1.75, shift: - 0.4, spring: 1.55, point: 1.25, ring: [ 1.05, 0.74, 0.5 ], front: '_cadeiaFront' } };
+	299069498: { street: 1177937022, half: 1.75, shift: - 0.4, spring: 1.55, point: 1.25, ring: [ 1.05, 0.74, 0.5 ], front: '_cadeiaFront',
+		levels: 'cadeia', springEast: 2.4, east: { half: 0.95, at: - 0.7, spring: 2.85, depth: 0.6 } } };
 // the Auditório (Casa da Música) without its south wing, where the steps by Porta da Vila are built (its
 // terrace along Rua Direita: Walls._casaDaMusicaTerrace)
 const OUTLINE = { 298902328: [ [ - 64.4, 195.6 ], [ - 68.3, 195.2 ], [ - 76.8, 197.3 ], [ - 75, 206.1 ], [ - 72, 214 ], [ - 70.5, 214.5 ], [ - 60.2, 214.5 ], [ - 64.4, 195.6 ] ],
@@ -128,6 +133,8 @@ const PAINT = { 298902328: [ 0.08, 0.2, 0.72 ],
 	// down to the fork (photo references/...-img-4390): a low house with a blue foot; the long one, a yellow foot
 	299088432: [ 0.13, 0.24, 0.6 ],
 	299088405: [ 0.88, 0.66, 0.2 ],
+	// down the Travessa Arco da Cadeia from the arch, on the left looking up (photo references/...-1357-471bd24d-...): a black foot
+	299069527: [ 0.05, 0.05, 0.06 ],
 	// behind Praça de Santa Maria's terrace (photo references/...-1113-...): window surrounds of grey stone
 	299063325: [ 0.7, 0.66, 0.58 ], '299063419a': [ 0.93, 0.92, 0.89 ], '299063419b': [ 0.7, 0.66, 0.58 ], '299063419d': [ 0.7, 0.66, 0.58 ], '299063419e': [ 0.7, 0.66, 0.58 ], 298877060: [ 0.88, 0.66, 0.2 ], '147555812n': [ 0.82, 0.72, 0.55 ], '147555812a': [ 0.82, 0.72, 0.55 ], '147555812s': [ 0.82, 0.72, 0.55 ], '147555812e': [ 0.82, 0.72, 0.55 ], '147555812c': [ 0.6, 0.58, 0.53 ], '299063419c': [ 0.7, 0.66, 0.58 ] };
 // the eave itself, for houses the footprint's size and slope would make too tall: going up Rua Dom João de
@@ -2313,8 +2320,11 @@ Town.prototype._passageBody = function ( p, rand ) {
 	// a high arch springs from over the higher end; a low one (O.spring) from over each face's own street, the
 	// vault sloping between them
 	const g = Math.max( T.heightAt( ...p.A ), T.heightAt( ...p.B ) );
-	const gEnd = ( s ) => O.spring ? T.heightAt( ...at( s, 0 ) ) : g;
-	const springAt = ( s ) => gEnd( s ) + ( O.spring || 2.5 ), spring = Math.max( springAt( - L / 2 ), springAt( L / 2 ) );
+	const lv = O.levels && T[ O.levels ];
+	const gEnd = ( s ) => ! O.spring ? g : lv ? ( s < 0 ? lv.yE : lv.yW ) : T.heightAt( ...at( s, 0 ) );
+	// (each end's springing, the vault's straight between them)
+	const sE = gEnd( - L / 2 ) + ( O.springEast || O.spring || 2.5 ), sW = gEnd( L / 2 ) + ( O.spring || 2.5 );
+	const springAt = ( s ) => sE + ( sW - sE ) * ( s / L + 0.5 ), spring = Math.max( sE, sW );
 	// the arch's height over its springing across it: round, or pointed (two arcs of radius r meeting at the crown)
 	const r = R * ( O.point || 1 ), rise = ( a ) => Math.sqrt( Math.max( 0, r * r - ( Math.abs( a ) + r - R ) ** 2 ) ), crown = rise( 0 );
 	// (up to the lower wing's eave, and at least a storey's worth over the arch)
@@ -2324,7 +2334,8 @@ Town.prototype._passageBody = function ( p, rand ) {
 	kit.color = stone ? [ 1.3, 1.02, 0.68 ] : srgbToLinear( [ 0.93, 0.92, 0.89 ] );
 	kit.vdata = stone ? [ 17.3, 0.45, 0, 0 ] : [ L, 1, 0.31, 0 ];
 	const SUB = 16; // (fewer and the vault shows its facets)
-	for ( const [ s, dir ] of [ [ - L / 2, - 1 ], [ L / 2, 1 ] ] ) {
+	const faces = O.east ? [ [ L / 2, 1 ] ] : [ [ - L / 2, - 1 ], [ L / 2, 1 ] ];
+	for ( const [ s, dir ] of faces ) {
 
 		// a face: from the arch up to the top, in slices across the passage
 		for ( let k = 0; k < SUB; k ++ ) {
@@ -2346,13 +2357,79 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 	}
 
+	if ( O.east ) {
+
+		// the east face a wall depth thick, its own round arch in it: the outer face (from the arch, or the street
+		// beside it, up to the top), the inner (up to the vault), the arch's soffit through it, its jambs, a ring
+		// of grey stones round it outside and a small window in a stone frame over it
+		const E = O.east, s0 = - L / 2, s1 = s0 + E.depth, gE = gEnd( s0 ), sp = gE + E.spring, r2 = E.half, c2 = E.at;
+		const low = ( a ) => Math.abs( a - c2 ) < r2 ? sp + Math.sqrt( Math.max( 0, r2 * r2 - ( a - c2 ) ** 2 ) ) : gE - 0.3;
+		const cuts = [ - R ];
+		for ( let k = 0; k <= 16; k ++ ) cuts.push( c2 - r2 + 2 * r2 * k / 16 );
+		cuts.push( R );
+		const V = ( s, a, y ) => { const q = at( s, a ); return [ q[ 0 ], y, q[ 1 ] ]; };
+		const out = [ - p.u[ 0 ], 0, - p.u[ 1 ] ], inn = [ p.u[ 0 ], 0, p.u[ 1 ] ];
+		kit.color = srgbToLinear( [ 0.93, 0.92, 0.89 ] );
+		kit.vdata = [ L, 1, 0.31, 0 ];
+		for ( let i = 0; i + 1 < cuts.length; i ++ ) {
+
+			const a0 = cuts[ i ], a1 = cuts[ i + 1 ];
+			if ( a1 - a0 < 1e-3 ) continue;
+			// (the slice's middle decides whether it is the arch's or beside it)
+			const open = Math.abs( ( a0 + a1 ) / 2 - c2 ) < r2, y0 = open ? low( a0 ) : gE - 0.3, y1 = open ? low( a1 ) : gE - 0.3;
+			kit.quadFacing( V( s0, a0, y0 ), V( s0, a1, y1 ), V( s0, a1, top ), V( s0, a0, top ), out, [ [ a0 + R, y0 - g ], [ a1 + R, y1 - g ], [ a1 + R, top - g ], [ a0 + R, top - g ] ] );
+			const v0 = archY( a0, s1 ), v1 = archY( a1, s1 );
+			if ( v0 > y0 || v1 > y1 ) kit.quadFacing( V( s1, a0, y0 ), V( s1, a1, y1 ), V( s1, a1, Math.max( y1, v1 ) ), V( s1, a0, Math.max( y0, v0 ) ), inn );
+			if ( open ) kit.quadFacing( V( s0, a0, y0 ), V( s0, a1, y1 ), V( s1, a1, y1 ), V( s1, a0, y0 ), [ 0, - 1, 0 ] );
+
+		}
+
+		for ( const side of [ - 1, 1 ] ) {
+
+			const a = c2 + side * r2;
+			kit.quadFacing( V( s0, a, gE - 0.3 ), V( s1, a, gE - 0.3 ), V( s1, a, sp ), V( s0, a, sp ), [ - p.n[ 0 ] * side, 0, - p.n[ 1 ] * side ] );
+
+		}
+
+		const sk = this.stoneWalls;
+		sk.vdata = [ 17.3, 0.45, 0, 0 ];
+		for ( let k = 0; k < 11; k ++ ) {
+
+			const t0 = Math.PI * k / 11, t1 = Math.PI * ( k + 1 ) / 11, q = ( t, rr ) => V( s0 - 0.03, c2 + Math.cos( t ) * rr, sp + Math.sin( t ) * rr );
+			sk.color = [ 0.95, 0.9, 0.82 ].map( ( v ) => v * ( 0.8 + 0.3 * ( ( k * 7919 ) % 11 ) / 11 ) );
+			sk.quadFacing( q( t0, r2 ), q( t1, r2 ), q( t1, r2 + 0.26 ), q( t0, r2 + 0.26 ), out );
+
+		}
+
+		const win = ( a, y0, w, h, d, color ) => {
+
+			const q = at( s0 - d / 2, a );
+			kit.color = color;
+			kit.vdata = [ 0, 0, 0.53, 4 ];
+			kit.box( q[ 0 ], y0 + h / 2, q[ 1 ], w, h, d, Math.atan2( - p.n[ 1 ], p.n[ 0 ] ) );
+
+		};
+		const wy = sp + r2 + 2.3;
+		win( c2, wy - 0.14, 0.9, 1.1, 0.08, srgbToLinear( [ 0.72, 0.7, 0.64 ] ) );
+		win( c2, wy, 0.6, 0.82, 0.1, srgbToLinear( [ 0.08, 0.09, 0.1 ] ) );
+		// solid beside the arch
+		for ( const [ a0, a1 ] of [ [ - R, c2 - r2 ], [ c2 + r2, R ] ] ) {
+
+			if ( a1 - a0 < 0.05 ) continue;
+			const m = at( ( s0 + s1 ) / 2, ( a0 + a1 ) / 2 );
+			this.colliders.addBox( new Vector3( m[ 0 ], ( gE - 0.3 + top ) / 2, m[ 1 ] ), new Vector3( E.depth / 2, ( top - gE + 0.3 ) / 2, ( a1 - a0 ) / 2 ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
+
+		}
+
+	}
+
 	if ( O.ring ) {
 
 		// bare voussoirs round each face's arch, the stones' joints dark between them, and down the jambs
 		const W = 0.3, sk = this.stoneWalls;
 		sk.vdata = [ 17.3, 0.45, 0, 0 ];
 		const N = 18;
-		for ( const [ s, dir ] of [ [ - L / 2, - 1 ], [ L / 2, 1 ] ] ) {
+		for ( const [ s, dir ] of faces ) {
 
 			const facing = [ p.u[ 0 ] * dir, 0, p.u[ 1 ] * dir ], ss = s + dir * 0.03;
 			// a point on the arch at a, pushed out from its arc's centre by d

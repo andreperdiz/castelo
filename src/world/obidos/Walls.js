@@ -4885,7 +4885,8 @@ export class Walls {
 		const A0 = C.a0, A1 = C.a1, D_END = C.dEnd, N = 7, LEN = D_END / N, RISE = 0.13, KERB = 0.22;
 		const ROWS = [ 0, 0, 0, 1 ], yaw = Math.atan2( - u[ 1 ], u[ 0 ] );
 		const ground = ( d ) => T.heightAt( ...P( d, C.mid ) ) + 0.08; // (TerrainData's level, back up to the lane's own)
-		let back = ground( 0 ) + 0.03;
+		const F = T.cadeia;
+		let back = ( F ? F.yW : ground( 0 ) ) + 0.03;
 		for ( let i = 0; i < N; i ++ ) {
 
 			const f = i * LEN, b = f + LEN, yf = back + RISE, yb = Math.max( yf, ground( b ) + 0.03 );
@@ -4914,6 +4915,31 @@ export class Walls {
 			}
 
 			back = yb;
+
+		}
+
+		// under the arch (photo references/...-1357-471bd24d-...): from its east face a threshold, then a flight of
+		// grey stone steps up, each with a paler nosing; from the top one, level on to the west face
+		if ( ! F ) return;
+		const H = C.half + 0.05, block = ( d0, d1, top, color, seed ) => {
+
+			const c = P( ( d0 + d1 ) / 2, 0 ), bottom = F.yE - 0.5;
+			kit.vdata = [ seed, 0.6, 0, 0 ];
+			kit.color = color;
+			kit.box( c[ 0 ], ( top + bottom ) / 2, c[ 1 ], d1 - d0, top - bottom, 2 * H, yaw, 'bottom' );
+			this.colliders.addBox( new Vector3( c[ 0 ], ( top + bottom ) / 2, c[ 1 ] ), new Vector3( ( d1 - d0 ) / 2, ( top - bottom ) / 2, H ), yaw, { walkable: true, tag: 'stair' } );
+
+		};
+		const GREY = lin( [ 0.66, 0.65, 0.62 ] ), PALE = lin( [ 0.82, 0.8, 0.75 ] );
+		block( C.dEast - 0.3, F.d0, F.yE + 0.02, GREY, 0.31 );
+		for ( let k = 0; k < F.N; k ++ ) {
+
+			const d0 = F.d0 + k * F.tread, d1 = k === F.N - 1 ? 0.02 : d0 + F.tread + 0.01, top = F.yE + F.rise * ( k + 1 );
+			block( d0, d1, top, GREY, 0.29 + k * 0.03 );
+			const c = P( d0 + 0.08, 0 );
+			kit.vdata = [ 0.43 + k * 0.05, 0.55, 0, 0 ];
+			kit.color = PALE;
+			kit.box( c[ 0 ], top - 0.07 + 0.005, c[ 1 ], 0.16, 0.14, 2 * H + 0.01, yaw );
 
 		}
 
