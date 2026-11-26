@@ -2460,12 +2460,12 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 // the Arco da Cadeia's face up the travessa (photo references/...-1336-75eb9309-...): over the arch, a little to
 // its left, a Gothic window of two pointed lights, leaded, in a frame of grey stone; to its right the upper
-// floor's door in a stone frame (the outside stair up to it is the next piece), a carved stone of arms over it
+// floor's door in a stone frame, a carved stone of arms over it, the outside stair up to it (_cadeiaStair)
 Town.prototype._cadeiaFront = function ( { at, L, R, top, crown, kit, n } ) {
 
 	const yaw = Math.atan2( - n[ 1 ], n[ 0 ] ), face = L / 2;
 	// the front goes on past the arch's right jamb, under the door (where the stair will come up to it)
-	const E = 2.7, mid = at( face - 0.3, ( R + E ) / 2 ), g = this.terrain.heightAt( ...at( face, R ) ) - 0.3;
+	const E = 3.1, mid = at( face - 0.3, ( R + E ) / 2 ), g = this.terrain.heightAt( ...at( face, R ) ) - 0.3;
 	kit.color = srgbToLinear( [ 0.93, 0.92, 0.89 ] );
 	kit.vdata = [ E - R, 1, 0.37, 0 ];
 	kit.box( mid[ 0 ], ( g + top ) / 2, mid[ 1 ], E - R, top - g, 0.6, yaw, 'bottom' );
@@ -2522,6 +2522,103 @@ Town.prototype._cadeiaFront = function ( { at, L, R, top, crown, kit, n } ) {
 	const sy = dy + DH + 0.45;
 	part( da - 0.26, da + 0.26, sy, sy + 0.62, 0.05, STONE );
 	part( da - 0.15, da + 0.15, sy + 0.1, sy + 0.38, 0.08, srgbToLinear( [ 0.66, 0.63, 0.58 ] ) );
+	this._cadeiaStair( at, face, dy );
+
+};
+
+// the outside stair up to the Arco da Cadeia's upper door (photo references/...-1336-75eb9309-...): a landing
+// before the door, on stepped stone corbels where it reaches out over the arch; from it the flight down the
+// travessa against the house on the right, steepest at the top, its open side a solid white wall capped a
+// hand over the steps in brown stone, sweeping down to the street. x along that house's front (down the stair),
+// q out from it toward the street
+Town.prototype._cadeiaStair = function ( at, face, H ) {
+
+	const T = this.terrain, kit = this.walls;
+	const F0 = [ 52.2, - 11.9 ], F1 = [ 36.9, - 16.2 ], FL = Math.hypot( F1[ 0 ] - F0[ 0 ], F1[ 1 ] - F0[ 1 ] );
+	const v = [ ( F1[ 0 ] - F0[ 0 ] ) / FL, ( F1[ 1 ] - F0[ 1 ] ) / FL ], c = at( 0, 0 ), mid = at( face + 2, 0 );
+	let w = [ v[ 1 ], - v[ 0 ] ];
+	if ( ( mid[ 0 ] - F0[ 0 ] ) * w[ 0 ] + ( mid[ 1 ] - F0[ 1 ] ) * w[ 1 ] < 0 ) w = [ - w[ 0 ], - w[ 1 ] ];
+	const P = ( x, q ) => [ F0[ 0 ] + v[ 0 ] * x + w[ 0 ] * q, F0[ 1 ] + v[ 1 ] * x + w[ 1 ] * q ];
+	const yaw = Math.atan2( - v[ 1 ], v[ 0 ] );
+	// where the arch's front crosses the house's front
+	const U = [ at( 1, 0 )[ 0 ] - c[ 0 ], at( 1, 0 )[ 1 ] - c[ 1 ] ];
+	const xf = ( face - ( ( F0[ 0 ] - c[ 0 ] ) * U[ 0 ] + ( F0[ 1 ] - c[ 1 ] ) * U[ 1 ] ) ) / ( v[ 0 ] * U[ 0 ] + v[ 1 ] * U[ 1 ] );
+	const WHITE = srgbToLinear( [ 0.92, 0.91, 0.88 ] ), STEP = srgbToLinear( [ 0.6, 0.57, 0.52 ] ), NOSE = srgbToLinear( [ 0.5, 0.32, 0.24 ] );
+	const CORBEL = srgbToLinear( [ 0.66, 0.63, 0.57 ] );
+	const ground = ( x, q ) => T.heightAt( ...P( x, q ) );
+	// a box in the stair's frame; plaster (whitewash) or painted flat; solid to the player, or walkable on top
+	const box = ( x0, x1, q0, q1, y0, y1, color, { plaster = false, walk = null } = {} ) => {
+
+		const [ px, pz ] = P( ( x0 + x1 ) / 2, ( q0 + q1 ) / 2 );
+		kit.color = color;
+		kit.vdata = plaster ? [ x1 - x0, 1, 0.41, 0 ] : [ 0, 0, 0.53, 4 ];
+		kit.box( px, ( y0 + y1 ) / 2, pz, x1 - x0, y1 - y0, q1 - q0, yaw, 'bottom' );
+		if ( walk !== null ) this.colliders.addBox( new Vector3( px, ( y0 + y1 ) / 2, pz ), new Vector3( ( x1 - x0 ) / 2, ( y1 - y0 ) / 2, ( q1 - q0 ) / 2 ), yaw, { walkable: walk, tag: 'stair' } );
+
+	};
+
+	// the landing: from a little into the arch's front (its edge askew to it) out over the arch's right side
+	const QW = 1.1, QP = 1.32, QL = 1.85, X0 = xf - 0.45, XL = xf + 1.3, gL = ground( xf + 0.6, 0.6 ) - 0.3;
+	box( X0, XL, - 0.1, QP, gL, H - 0.2, WHITE, { plaster: true, walk: false } );
+	box( X0, XL, - 0.1, QL, H - 0.2, H, STEP, { walk: true } );
+	box( XL - 0.04, XL + 0.01, QP, QL, H - 0.2, H + 0.01, NOSE );
+	// its edge in brown stone, no parapet (as the photo shows it)
+	box( X0, XL, QL - 0.04, QL + 0.02, H - 0.2, H + 0.02, NOSE );
+	// the corbels under it, each course reaching less far out
+	for ( let k = 0; k < 3; k ++ ) box( xf - 0.2, XL - 0.05, QP, QL - 0.05 - k * 0.2, H - 0.42 - k * 0.22, H - 0.2 - k * 0.22, CORBEL );
+
+	// the flight: from the landing down, each tread a little longer than the one above
+	const RISE = 0.19, xs = [ XL ], tops = [];
+	for ( let k = 0; k < 40; k ++ ) {
+
+		const run = Math.min( 0.36, 0.25 + 0.012 * k ), x0 = xs[ k ], top = H - RISE * ( k + 1 );
+		if ( top < ground( x0 + run / 2, QW / 2 ) + 0.04 ) break;
+		xs.push( x0 + run );
+		tops.push( top );
+
+	}
+
+	const N = tops.length, xEnd = xs[ N ];
+	for ( let k = 0; k < N; k ++ ) {
+
+		const x0 = xs[ k ], x1 = xs[ k + 1 ], foot = Math.min( ground( x0, 0 ), ground( x1, QP ) ) - 0.3;
+		box( x0 - 0.01, x1, - 0.1, QW, foot, tops[ k ], STEP, { walk: true } );
+		box( x1 - 0.05, x1 + 0.005, 0, QW, tops[ k ] - 0.04, tops[ k ] + 0.005, NOSE );
+
+	}
+
+	// the open side: its top running down along the nosings, the outer face whitewashed down to the ground (the
+	// sweep the photo shows), capped in brown stone
+	const yT = ( k ) => H - RISE * k + 0.08;
+	const quad = ( a, b, cc, d, facing, color, uvs ) => {
+
+		kit.color = color;
+		kit.vdata = uvs ? [ xEnd - XL, 1, 0.41, 0 ] : [ 0, 0, 0.53, 4 ];
+		kit.quadFacing( a, b, cc, d, facing, uvs );
+
+	};
+	const out = [ w[ 0 ], 0, w[ 1 ] ], inn = [ - w[ 0 ], 0, - w[ 1 ] ];
+	for ( let k = 0; k < N; k ++ ) {
+
+		const x0 = xs[ k ], x1 = xs[ k + 1 ], y0 = yT( k ), y1 = yT( k + 1 );
+		const g0 = ground( x0, QP + 0.2 ) - 0.3, g1 = ground( x1, QP + 0.2 ) - 0.3;
+		const A = P( x0, QP ), B = P( x1, QP ), Ai = P( x0, QW ), Bi = P( x1, QW );
+		quad( [ A[ 0 ], g0, A[ 1 ] ], [ B[ 0 ], g1, B[ 1 ] ], [ B[ 0 ], y1, B[ 1 ] ], [ A[ 0 ], y0, A[ 1 ] ], out, WHITE,
+			[ [ x0 - XL, g0 - H ], [ x1 - XL, g1 - H ], [ x1 - XL, y1 - H ], [ x0 - XL, y0 - H ] ] );
+		quad( [ Ai[ 0 ], tops[ k ], Ai[ 1 ] ], [ Bi[ 0 ], tops[ k ], Bi[ 1 ] ], [ Bi[ 0 ], y1, Bi[ 1 ] ], [ Ai[ 0 ], y0, Ai[ 1 ] ], inn, WHITE,
+			[ [ x0 - XL, tops[ k ] - H ], [ x1 - XL, tops[ k ] - H ], [ x1 - XL, y1 - H ], [ x0 - XL, y0 - H ] ] );
+		// the cap, a little proud of both faces
+		const C0 = P( x0, QW - 0.03 ), C1 = P( x1, QW - 0.03 ), D0 = P( x0, QP + 0.03 ), D1 = P( x1, QP + 0.03 );
+		quad( [ C0[ 0 ], y0 + 0.07, C0[ 1 ] ], [ C1[ 0 ], y1 + 0.07, C1[ 1 ] ], [ D1[ 0 ], y1 + 0.07, D1[ 1 ] ], [ D0[ 0 ], y0 + 0.07, D0[ 1 ] ], [ 0, 1, 0 ], NOSE );
+		for ( const [ E0, E1, f ] of [ [ C0, C1, inn ], [ D0, D1, out ] ] ) quad( [ E0[ 0 ], y0 - 0.01, E0[ 1 ] ], [ E1[ 0 ], y1 - 0.01, E1[ 1 ] ], [ E1[ 0 ], y1 + 0.07, E1[ 1 ] ], [ E0[ 0 ], y0 + 0.07, E0[ 1 ] ], f, NOSE );
+		const [ px, pz ] = P( ( x0 + x1 ) / 2, ( QW + QP ) / 2 );
+		this.colliders.addBox( new Vector3( px, ( g0 + y0 ) / 2, pz ), new Vector3( ( x1 - x0 ) / 2, ( y0 - g0 ) / 2, ( QP - QW ) / 2 ), yaw, { walkable: false, tag: 'stair' } );
+
+	}
+
+	// its end at the street
+	const E0 = P( xEnd, QW - 0.03 ), E1 = P( xEnd, QP + 0.03 ), gE = ground( xEnd, QP ) - 0.3, yE = yT( N ) + 0.07;
+	quad( [ E0[ 0 ], gE, E0[ 1 ] ], [ E1[ 0 ], gE, E1[ 1 ] ], [ E1[ 0 ], yE, E1[ 1 ] ], [ E0[ 0 ], yE, E0[ 1 ] ], [ v[ 0 ], 0, v[ 1 ] ], WHITE, [ [ 0, gE - H ], [ 0.3, gE - H ], [ 0.3, yE - H ], [ 0, yE - H ] ] );
 
 };
 
