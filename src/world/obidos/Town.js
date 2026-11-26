@@ -55,8 +55,9 @@ const SKIP_ID = new Set( [ 1276312776, 1276312777, 475653566, 1276297062, 142456
 // streets passing under a building (OSM building_passage) built as such: the building split along the
 // passage into its two wings, and over the passage the body joining them, arched on both sides. By the
 // building's id: the passage's street, its half width (Rua Padre António Almeida, between the two wings of
-// the house it runs under, on its way to the Calçada da Misericórdia)
-const PASSAGES = { 299064346: { street: 1177937020, half: 1.3 } };
+// the house it runs under, on its way to the Calçada da Misericórdia; the Travessa Arco da Cadeia, under the
+// big house beside the Igreja da Misericórdia)
+const PASSAGES = { 299064346: { street: 1177937020, half: 1.3 }, 299069498: { street: 1177937022, half: 1.4 } };
 // the Auditório (Casa da Música) without its south wing, where the steps by Porta da Vila are built (its
 // terrace along Rua Direita: Walls._casaDaMusicaTerrace)
 const OUTLINE = { 298902328: [ [ - 64.4, 195.6 ], [ - 68.3, 195.2 ], [ - 76.8, 197.3 ], [ - 75, 206.1 ], [ - 72, 214 ], [ - 70.5, 214.5 ], [ - 60.2, 214.5 ], [ - 64.4, 195.6 ] ],
@@ -2310,7 +2311,7 @@ Town.prototype._passageBody = function ( p, rand ) {
 	const archY = ( a ) => spring + Math.sqrt( Math.max( 0, R * R - a * a ) );
 	kit.color = stone ? [ 1.3, 1.02, 0.68 ] : srgbToLinear( [ 0.93, 0.92, 0.89 ] );
 	kit.vdata = stone ? [ 17.3, 0.45, 0, 0 ] : [ L, 1, 0.31, 0 ];
-	const SUB = 8;
+	const SUB = 16; // (fewer and the vault shows its facets)
 	for ( const [ s, dir ] of [ [ - L / 2, - 1 ], [ L / 2, 1 ] ] ) {
 
 		// a face: from the arch up to the top, in slices across the passage
