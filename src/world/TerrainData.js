@@ -126,7 +126,9 @@ export function cadeiaLane() {
 // the Travessa de Santa Maria up from the top of the Travessa Arco da Cadeia (photo references/...-1422-8d8021fc-...):
 // its first stretch, toward Praça de Santa Maria. A at its foot, u up it, n across it to the left (the square's
 // side, higher, held up by a low wall at aW( d )); the steps' kerbs askew, their right ends further up: a step's
-// line is d + skew * a = const (dp). at( d, a ) the point; atP( dp, a ) the point on step line dp
+// line is d + skew * a = const (dp). at( d, a ) the point; atP( dp, a ) the point on step line dp. Beside it on the
+// left the wall holds up a level cobbled patio (photo references/...-1434-ebe779fa-...), from d0 to d1 along the
+// street and back to a1, where the houses round it stand (Town builds them)
 export function santaMariaTravessa() {
 
 	const st = OSM.streets.find( ( q ) => q.id === 147555795 );
@@ -134,7 +136,8 @@ export function santaMariaTravessa() {
 	const A = st.pts.at( - 1 ), B = st.pts.at( - 2 ), L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] );
 	const u = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], n = [ u[ 1 ], - u[ 0 ] ], skew = 0.33;
 	const at = ( d, a ) => [ A[ 0 ] + u[ 0 ] * d + n[ 0 ] * a, A[ 1 ] + u[ 1 ] * d + n[ 1 ] * a ];
-	return { A, u, n, skew, aR: - 2.4, aW: ( d ) => 1.7 + 0.08 * d, d0: 0.6, d1: 13, N: 6, rise: 0.17, at, atP: ( dp, a ) => at( dp - skew * a, a ) };
+	return { A, u, n, skew, aR: - 2.4, aW: ( d ) => 1.7 + 0.08 * d, d0: 0.6, d1: 13, N: 6, rise: 0.17, at, atP: ( dp, a ) => at( dp - skew * a, a ),
+		patio: { d0: - 7.4, d1: 10.8, a1: 8.0 } };
 
 }
 export const VALE_STEPS = { o: [ 95.4, - 46.79 ], t: [ 0.4315, - 0.9021 ], n: [ - 0.9021, - 0.4315 ], N: 6, run: 3.0, width: 2.6, stretch: 1.5, apron: 0.9, street: [ 97.66, - 46.8 ] };
@@ -1649,25 +1652,48 @@ export class TerrainData {
 
 		}
 
-		this.smTravessa = { steps, foot: prof( S.d0 ) + 0.03 };
+		// (the patio level with the street where they meet, near the top)
+		this.smTravessa = { steps, foot: prof( S.d0 ) + 0.03, patio: steps[ 4 ].yb + 0.04 };
 		const level = ( dp ) => {
 
 			const st = steps.find( ( q ) => dp >= q.d0 && dp < q.d1 );
 			return st ? st.yf : null;
 
 		};
-		this._stroke( [ S.at( S.d0 - 1, - 0.2 ), S.at( S.d1 + 1, - 0.2 ) ], 3.2, 0.8, ( k, t ) => {
+		this._stroke( [ S.at( S.d0 - 6.5, - 0.2 ), S.at( S.d1 + 1, - 0.2 ) ], 3.2, 0.8, ( k, t ) => {
 
 			const x = origin + ( k % res + 0.5 ) * texel, z = origin + ( Math.floor( k / res ) + 0.5 ) * texel;
 			const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ];
 			if ( a > S.aW( d ) + 0.9 ) return; // (the raised side keeps its ground past the wall's thickness)
 			const dp = d + S.skew * a, y = level( dp );
 			if ( y !== null && heights[ k ] > y - 0.1 ) heights[ k ] = lerp( heights[ k ], y - 0.1, t );
-			// before the first step the ground eases to its foot's level across the street (it fell away to the
-			// right, under the first riser)
-			if ( dp < S.d0 && dp > S.d0 - 2.5 ) heights[ k ] = lerp( heights[ k ], this.smTravessa.foot - 0.05, t * smoothstep( S.d0 - 2.5, S.d0 - 0.3, dp ) );
+			// before the first step, down to the planter at the wall's far end, the ground at its foot's level across
+			// the street (it fell away to the right under the first riser, and rose to the left toward the patio)
+			if ( dp < S.d0 && dp > S.d0 - 7.5 ) heights[ k ] = lerp( heights[ k ], this.smTravessa.foot - 0.05, t * smoothstep( S.d0 - 7.5, S.d0 - 6, dp ) );
 
 		} );
+		// the patio: level from just behind the wall's face (the wall is a metre thick: the ground's step to it stays
+		// inside) back under the houses round it, eased off a little past its ends and its back
+		{
+
+			const P = S.patio, y = this.smTravessa.patio - 0.03, F = 0.8;
+			const xs = [ S.at( P.d0 - F, 0 ), S.at( P.d1 + F, 0 ), S.at( P.d0 - F, P.a1 + F ), S.at( P.d1 + F, P.a1 + F ) ];
+			const i0 = Math.max( 0, Math.floor( ( Math.min( ...xs.map( ( q ) => q[ 0 ] ) ) - origin ) / texel ) ), i1 = Math.min( res - 1, Math.ceil( ( Math.max( ...xs.map( ( q ) => q[ 0 ] ) ) - origin ) / texel ) );
+			const j0 = Math.max( 0, Math.floor( ( Math.min( ...xs.map( ( q ) => q[ 1 ] ) ) - origin ) / texel ) ), j1 = Math.min( res - 1, Math.ceil( ( Math.max( ...xs.map( ( q ) => q[ 1 ] ) ) - origin ) / texel ) );
+			for ( let j = j0; j <= j1; j ++ ) for ( let i = i0; i <= i1; i ++ ) {
+
+				const x = origin + ( i + 0.5 ) * texel, z = origin + ( j + 0.5 ) * texel;
+				const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ];
+				if ( a < S.aW( d ) + 0.9 ) continue;
+				const out = Math.max( P.d0 - d, d - P.d1, a - P.a1, 0 );
+				if ( out > F ) continue;
+				const k = j * res + i;
+				heights[ k ] = lerp( heights[ k ], y, 1 - smoothstep( 0, F, out ) );
+
+			}
+
+		}
+
 
 	}
 

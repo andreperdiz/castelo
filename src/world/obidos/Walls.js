@@ -4912,6 +4912,14 @@ export class Walls {
 			back = st.yb;
 
 		} );
+		// on the patio beside it, along the wall's top behind its capping, a strip of setts over the ground's step
+		// up to the patio (inside the wall's thickness)
+		const yP = M.patio + 0.04, D0 = - 4.4, D1 = 10.6;
+		const W3 = ( d, a ) => { const q = S.at( d, a ); return [ q[ 0 ], yP, q[ 1 ] ]; };
+		kit.vdata = ROWS;
+		kit.color = [ 1, 1, 1 ];
+		kit.quadFacing( W3( D0, S.aW( D0 ) + 0.38 ), W3( D1, S.aW( D1 ) + 0.38 ), W3( D1, S.aW( D1 ) + 1.3 ), W3( D0, S.aW( D0 ) + 1.3 ), [ 0, 1, 0 ],
+			[ [ 0, D0 ], [ 0, D1 ], [ 0.92, D1 ], [ 0.92, D0 ] ] );
 
 	}
 
