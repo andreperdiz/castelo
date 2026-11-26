@@ -123,6 +123,20 @@ export function cadeiaLane() {
 	return { o, u, n, a0: - 2.9, a1: 3.4, mid: 0.25, dEnd: 11.9, dEast: - ( L + 0.6 ), half: 1.75, at: ( d, a ) => [ o[ 0 ] + u[ 0 ] * d + n[ 0 ] * a, o[ 1 ] + u[ 1 ] * d + n[ 1 ] * a ] };
 
 }
+// the Travessa de Santa Maria up from the top of the Travessa Arco da Cadeia (photo references/...-1422-8d8021fc-...):
+// its first stretch, toward Praça de Santa Maria. A at its foot, u up it, n across it to the left (the square's
+// side, higher, held up by a low wall at aW( d )); the steps' kerbs askew, their right ends further up: a step's
+// line is d + skew * a = const (dp). at( d, a ) the point; atP( dp, a ) the point on step line dp
+export function santaMariaTravessa() {
+
+	const st = OSM.streets.find( ( q ) => q.id === 147555795 );
+	if ( ! st ) return null;
+	const A = st.pts.at( - 1 ), B = st.pts.at( - 2 ), L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] );
+	const u = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], n = [ u[ 1 ], - u[ 0 ] ], skew = 0.33;
+	const at = ( d, a ) => [ A[ 0 ] + u[ 0 ] * d + n[ 0 ] * a, A[ 1 ] + u[ 1 ] * d + n[ 1 ] * a ];
+	return { A, u, n, skew, aR: - 2.4, aW: ( d ) => 1.7 + 0.08 * d, d0: 0.6, d1: 13, N: 6, rise: 0.17, at, atP: ( dp, a ) => at( dp - skew * a, a ) };
+
+}
 export const VALE_STEPS = { o: [ 95.4, - 46.79 ], t: [ 0.4315, - 0.9021 ], n: [ - 0.9021, - 0.4315 ], N: 6, run: 3.0, width: 2.6, stretch: 1.5, apron: 0.9, street: [ 97.66, - 46.8 ] };
 // the height at du out from the face, dv along it from the foot (null: not the steps'), given the levels
 // (level( k ): step k's, 0 the street's, N the lane's); and how far out round the curves (r, past the apron
@@ -243,6 +257,7 @@ export class TerrainData {
 		this._beneficiado();
 		this._misericordia();
 		this._cadeiaLane();
+		this._santaMariaTravessa();
 		this._santaMariaSquare();
 		this._santaMariaSteps();
 		this._escadariaBiblioteca();
@@ -1610,6 +1625,47 @@ export class TerrainData {
 
 			const d = along( ...pos( k ) ), y = yE + F.rise * clamp( Math.floor( ( d - F.d0 ) / F.tread ), 0, F.N ) - 0.1;
 			if ( heights[ k ] > y ) heights[ k ] = lerp( heights[ k ], y, t );
+
+		} );
+
+	}
+
+	// the Travessa de Santa Maria's first stretch (santaMariaTravessa): its steps' levels from its middle's ground,
+	// each tread tilted up from a riser at its kerb to its back; the ground under them brought down below them, as
+	// far as the low wall on the left. this.smTravessa tells Walls and Town the steps
+	_santaMariaTravessa() {
+
+		const S = santaMariaTravessa();
+		if ( ! S ) return;
+		const { res, texel, origin, heights } = this;
+		const prof = ( d ) => this.heightAt( ...S.at( d, 0 ) );
+		const LEN = ( S.d1 - S.d0 ) / S.N, steps = [];
+		let back = prof( S.d0 ) + 0.03;
+		for ( let i = 0; i < S.N; i ++ ) {
+
+			const d0 = S.d0 + LEN * i, d1 = d0 + LEN, yf = back + S.rise, yb = Math.max( yf, prof( d1 ) + 0.03 );
+			steps.push( { d0, d1, yf, yb } );
+			back = yb;
+
+		}
+
+		this.smTravessa = { steps, foot: prof( S.d0 ) + 0.03 };
+		const level = ( dp ) => {
+
+			const st = steps.find( ( q ) => dp >= q.d0 && dp < q.d1 );
+			return st ? st.yf : null;
+
+		};
+		this._stroke( [ S.at( S.d0 - 1, - 0.2 ), S.at( S.d1 + 1, - 0.2 ) ], 3.2, 0.8, ( k, t ) => {
+
+			const x = origin + ( k % res + 0.5 ) * texel, z = origin + ( Math.floor( k / res ) + 0.5 ) * texel;
+			const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ];
+			if ( a > S.aW( d ) + 0.9 ) return; // (the raised side keeps its ground past the wall's thickness)
+			const dp = d + S.skew * a, y = level( dp );
+			if ( y !== null && heights[ k ] > y - 0.1 ) heights[ k ] = lerp( heights[ k ], y - 0.1, t );
+			// before the first step the ground eases to its foot's level across the street (it fell away to the
+			// right, under the first riser)
+			if ( dp < S.d0 && dp > S.d0 - 2.5 ) heights[ k ] = lerp( heights[ k ], this.smTravessa.foot - 0.05, t * smoothstep( S.d0 - 2.5, S.d0 - 0.3, dp ) );
 
 		} );
 

@@ -3,7 +3,7 @@ import { MeshKit } from './MeshKit.js';
 import { OSM, pointInPolygon, polygonArea, SegmentIndex } from './Geo.js';
 import { orientedBox } from './Walls.js';
 import { mulberry32 } from '../../util/Noise.js';
-import { ORNELAS_MARKERS, SANTA_MARIA_CHAPEL as CH } from '../TerrainData.js';
+import { ORNELAS_MARKERS, SANTA_MARIA_CHAPEL as CH, santaMariaTravessa } from '../TerrainData.js';
 
 // distance from ( x, z ) to the segment a-b
 const segDist = ( x, z, a, b ) => {
@@ -338,6 +338,7 @@ export class Town {
 
 		for ( const f of list ) this._building( f, rand );
 		for ( const p of this.passages ) this._passageBody( p, rand );
+		this._smTravessaWall();
 		this._slabPath( [ [ - 58.5, 236.4 ], [ - 58.7, 241.1 ], [ - 56.6, 246.5 ], [ - 54.6, 261 ] ] );
 		// a narrower one through Porta do Vale's hall and out of it (photo references/...-img-4407)
 		if ( walls?.valePath ) this._slabPath( walls.valePath, 0.62, 0.03 );
@@ -2804,6 +2805,40 @@ Town.prototype._cadeiaEastStair = function ( at, face ) {
 	box( ds - DW / 2 - F, ds + DW / 2 + F, AH - 0.32, AH - 0.1, H + DH, H + DH + F, QUOIN );
 	box( ds - DW / 2, ds + DW / 2, AH - 0.26, AH - 0.16, H, H + DH, srgbToLinear( [ 0.4, 0.24, 0.17 ] ) );
 	for ( let k = 1; k < 4; k ++ ) box( ds - DW / 2 + DW * k / 4 - 0.008, ds - DW / 2 + DW * k / 4 + 0.008, AH - 0.27, AH - 0.26, H, H + DH, srgbToLinear( [ 0.25, 0.15, 0.11 ] ) );
+
+};
+
+// the low wall on the left going up the Travessa de Santa Maria's steps (photo references/...-1422-8d8021fc-...):
+// it holds up the higher ground on the square's side, rising in steps with the street's, each stretch level from
+// one kerb to the next; ochre, a white band along its top, capped with grey stone
+Town.prototype._smTravessaWall = function () {
+
+	const T = this.terrain, S = santaMariaTravessa(), M = T.smTravessa, kit = this.walls;
+	if ( ! S || ! M ) return;
+	const yaw = Math.atan2( - S.u[ 1 ], S.u[ 0 ] ), TH = 1.0; // (thick: over the ground brought down behind its face)
+	const OCHRE = srgbToLinear( [ 0.84, 0.6, 0.2 ] ), WHITE = srgbToLinear( [ 0.9, 0.89, 0.85 ] ), CAP = srgbToLinear( [ 0.62, 0.61, 0.58 ] );
+	// where step line dp meets the wall
+	const meet = ( dp ) => { let d = dp; for ( let i = 0; i < 4; i ++ ) d = dp - S.skew * S.aW( d ); return d; };
+	const piece = ( d0, d1, bottom, top, color, w = TH, walk = false ) => {
+
+		const dm = ( d0 + d1 ) / 2, c = S.at( dm, S.aW( dm ) + w / 2 - ( w - TH ) / 2 );
+		kit.color = color;
+		kit.vdata = [ 0, 0, 0.53, 4 ]; // (flat paint: the plaster's would paint it white over a coloured foot)
+		kit.box( c[ 0 ], ( bottom + top ) / 2, c[ 1 ], d1 - d0, top - bottom, w, yaw, 'bottom' );
+		if ( walk ) this.colliders.addBox( new Vector3( c[ 0 ], ( bottom + top ) / 2, c[ 1 ] ), new Vector3( ( d1 - d0 ) / 2, ( top - bottom ) / 2, w / 2 ), yaw, { walkable: true, tag: 'wall' } );
+
+	};
+	// (a stretch below the first step, at the foot's level, then one per step)
+	const runs = [ { d0: meet( M.steps[ 0 ].d0 ) - 2.5, d1: meet( M.steps[ 0 ].d0 ), y: M.foot } ];
+	for ( const st of M.steps ) runs.push( { d0: meet( st.d0 ), d1: meet( st.d1 ), y: st.yb } );
+	for ( const r of runs ) {
+
+		const dm = ( r.d0 + r.d1 ) / 2, top = Math.max( r.y + 0.35, T.heightAt( ...S.at( dm, S.aW( dm ) + 1.4 ) ) );
+		piece( r.d0, r.d1 + 0.01, r.y - 0.6, top - 0.2, OCHRE, TH, true );
+		piece( r.d0, r.d1 + 0.01, top - 0.2, top, WHITE );
+		piece( r.d0 - 0.02, r.d1 + 0.03, top, top + 0.07, CAP, TH + 0.06 );
+
+	}
 
 };
 
