@@ -128,7 +128,9 @@ export function cadeiaLane() {
 // side, higher, held up by a low wall at aW( d )); the steps' kerbs askew, their right ends further up: a step's
 // line is d + skew * a = const (dp). at( d, a ) the point; atP( dp, a ) the point on step line dp. Beside it on the
 // left the wall holds up a level cobbled patio (photo references/...-1434-ebe779fa-...), from d0 to d1 along the
-// street and back to a1, where the houses round it stand (Town builds them)
+// street and back to a1, where the houses round it stand (Town builds them). From the patio's top end an alley of
+// steps climbs to the square along the church's south wall (photo references/...-2132-716c22e4-...): from base
+// (in d, a) up w, W wide, len long, its left side q > 0 (the patio's side, a low parapet, then the house)
 export function santaMariaTravessa() {
 
 	const st = OSM.streets.find( ( q ) => q.id === 147555795 );
@@ -137,7 +139,8 @@ export function santaMariaTravessa() {
 	const u = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], n = [ u[ 1 ], - u[ 0 ] ], skew = 0.33;
 	const at = ( d, a ) => [ A[ 0 ] + u[ 0 ] * d + n[ 0 ] * a, A[ 1 ] + u[ 1 ] * d + n[ 1 ] * a ];
 	return { A, u, n, skew, aR: - 2.4, aW: ( d ) => 1.7 + 0.08 * d, d0: 0.6, d1: 13, N: 6, rise: 0.17, at, atP: ( dp, a ) => at( dp - skew * a, a ),
-		patio: { d0: - 7.4, d1: 10.8, a1: 8.0 } };
+		patio: { d0: - 7.4, d1: 10.8, a1: 8.0 },
+		alley: { base: [ 9.0, 2.3 ], w: [ - 0.5174, 0.8557 ], l: [ - 0.8557, - 0.5174 ], W: 2.3, len: 9.2, N: 10 } };
 
 }
 export const VALE_STEPS = { o: [ 95.4, - 46.79 ], t: [ 0.4315, - 0.9021 ], n: [ - 0.9021, - 0.4315 ], N: 6, run: 3.0, width: 2.6, stretch: 1.5, apron: 0.9, street: [ 97.66, - 46.8 ] };
@@ -1691,6 +1694,38 @@ export class TerrainData {
 				heights[ k ] = lerp( heights[ k ], y, 1 - smoothstep( 0, F, out ) );
 
 			}
+
+		}
+		// the alley's steps: level treads from the patio's level up to the square's at its top; the ground under
+		// them brought down below them (it is the patio's at their foot, the slope's further up)
+		{
+
+			const Al = S.alley, top = this.heightAt( ...S.at( Al.base[ 0 ] + Al.w[ 0 ] * ( Al.len + 0.8 ), Al.base[ 1 ] + Al.w[ 1 ] * ( Al.len + 0.8 ) ) );
+			// (its treads long at the foot, shorter as it climbs: photo references/...-2132-716c22e4-...)
+			const RUNS = [ 1.4, 1.3, 1.1, 0.95, 0.85, 0.75, 0.75, 0.7, 0.7, 0.7 ], total = RUNS.reduce( ( x, r ) => x + r, 0 );
+			const y0 = this.smTravessa.patio, rise = ( top - y0 ) / RUNS.length, run = Al.len / RUNS.length;
+			const steps = [];
+			let s0 = 0;
+			for ( let k = 0; k < RUNS.length; k ++ ) {
+
+				const s1 = s0 + RUNS[ k ] * Al.len / total;
+				steps.push( { s0, s1, y: y0 + rise * ( k + 1 ) } );
+				s0 = s1;
+
+			}
+
+			this.smTravessa.alley = { steps, top, run, rise };
+			const P0 = S.at( ...Al.base ), w = [ S.u[ 0 ] * Al.w[ 0 ] + S.n[ 0 ] * Al.w[ 1 ], S.u[ 1 ] * Al.w[ 0 ] + S.n[ 1 ] * Al.w[ 1 ] ];
+			const l = [ S.u[ 0 ] * Al.l[ 0 ] + S.n[ 0 ] * Al.l[ 1 ], S.u[ 1 ] * Al.l[ 0 ] + S.n[ 1 ] * Al.l[ 1 ] ];
+			this._stroke( [ P0, [ P0[ 0 ] + w[ 0 ] * ( Al.len + 1 ), P0[ 1 ] + w[ 1 ] * ( Al.len + 1 ) ] ], Al.W / 2 + 0.3, 0.6, ( k, t ) => {
+
+				const x = origin + ( k % res + 0.5 ) * texel, z = origin + ( Math.floor( k / res ) + 0.5 ) * texel;
+				const sv = ( x - P0[ 0 ] ) * w[ 0 ] + ( z - P0[ 1 ] ) * w[ 1 ];
+				const st = steps.find( ( q ) => sv >= q.s0 - 0.3 && sv < q.s1 + 0.3 );
+				const y = sv > Al.len ? top : st ? st.y - rise - 0.1 : null;
+				if ( y !== null && heights[ k ] > y ) heights[ k ] = lerp( heights[ k ], y, t );
+
+			} );
 
 		}
 

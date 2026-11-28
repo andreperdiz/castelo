@@ -4914,12 +4914,40 @@ export class Walls {
 		} );
 		// on the patio beside it, along the wall's top behind its capping, a strip of setts over the ground's step
 		// up to the patio (inside the wall's thickness)
-		const yP = M.patio + 0.04, D0 = - 4.4, D1 = 10.6;
+		const yP = M.patio + 0.04, D0 = - 4.4, D1 = 7.6;
 		const W3 = ( d, a ) => { const q = S.at( d, a ); return [ q[ 0 ], yP, q[ 1 ] ]; };
 		kit.vdata = ROWS;
 		kit.color = [ 1, 1, 1 ];
 		kit.quadFacing( W3( D0, S.aW( D0 ) + 0.38 ), W3( D1, S.aW( D1 ) + 0.38 ), W3( D1, S.aW( D1 ) + 1.3 ), W3( D0, S.aW( D0 ) + 1.3 ), [ 0, 1, 0 ],
 			[ [ 0, D0 ], [ 0, D1 ], [ 0.92, D1 ], [ 0.92, D0 ] ] );
+		// the alley up from the patio's top end to the square, along the church (photo references/...-2132-716c22e4-...):
+		// level cobbled treads, each with a kerb of long grey stones along its front
+		if ( M.alley ) {
+
+			const Al = S.alley, B = M.alley;
+			const AP = ( sv, q ) => S.at( Al.base[ 0 ] + Al.w[ 0 ] * sv + Al.l[ 0 ] * q, Al.base[ 1 ] + Al.w[ 1 ] * sv + Al.l[ 1 ] * q );
+			const A3 = ( sv, q, y ) => { const p = AP( sv, q ); return [ p[ 0 ], y, p[ 1 ] ]; };
+			const p0 = AP( 0, 0 ), p1 = AP( 1, 0 ), wv = [ p1[ 0 ] - p0[ 0 ], p1[ 1 ] - p0[ 1 ] ], yawA = Math.atan2( - wv[ 1 ], wv[ 0 ] );
+			const H = Al.W / 2 + 0.1, K = 0.26;
+			let below = M.patio;
+			B.steps.forEach( ( st, i ) => {
+
+				const foot = below - 0.5, c = AP( ( st.s0 + st.s1 ) / 2, 0 );
+				kit.vdata = ROWS;
+				kit.color = [ 1, 1, 1 ];
+				const r0 = i * 0.29;
+				kit.quadFacing( A3( st.s0 + K, - H, st.y ), A3( st.s1 + 0.01, - H, st.y ), A3( st.s1 + 0.01, H, st.y ), A3( st.s0 + K, H, st.y ), [ 0, 1, 0 ],
+					[ [ - H + r0, st.s0 + K ], [ - H + r0, st.s1 ], [ H + r0, st.s1 ], [ H + r0, st.s0 + K ] ] );
+				kit.vdata = [ 0.33 + i * 0.07, 0.25, 0, 0 ];
+				kit.color = lin( [ 0.84, 0.83, 0.79 ] ); // (paler, less weathered than the street's: photo references/...-2132-...)
+				kit.quadFacing( A3( st.s0, - H, st.y ), A3( st.s0 + K, - H, st.y ), A3( st.s0 + K, H, st.y ), A3( st.s0, H, st.y ), [ 0, 1, 0 ] );
+				kit.quadFacing( A3( st.s0, - H, foot ), A3( st.s0, H, foot ), A3( st.s0, H, st.y ), A3( st.s0, - H, st.y ), [ - wv[ 0 ], 0, - wv[ 1 ] ] );
+				this.colliders.addBox( new Vector3( c[ 0 ], ( st.y + foot ) / 2, c[ 1 ] ), new Vector3( ( st.s1 - st.s0 ) / 2 + 0.01, ( st.y - foot ) / 2, H ), yawA, { walkable: true, tag: 'stair' } );
+				below = st.y;
+
+			} );
+
+		}
 
 	}
 
