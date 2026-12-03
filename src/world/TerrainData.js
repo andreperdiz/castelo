@@ -131,6 +131,36 @@ export function cadeiaLane() {
 // street and back to a1, where the wall holding up the square's ground stands (Town builds it). From the patio's top end an alley of
 // steps climbs to the square along the church's south wall (photo references/...-2132-716c22e4-...): from base
 // (in d, a) up w, W wide, len long, its left side q > 0 (the patio's side, a low parapet, then the house)
+// the ground round the patio beside the Travessa de Santa Maria as solid plates, not the terrain's 1 m grid
+// (which can't make a sharp edge: where it was levelled it left gaps at the floors laid over it). Walls lays
+// them; the terrain is brought down under them. In (d, a):
+//  - the patio: between lo( d ) (the street wall's capping, or past its end the steps' ends) and hi( d ) (its
+//    back wall, or near the alley the parapet's side), from d0 to d1
+//  - the square behind its wall and the alley's top: a polygon at the square's level; its edges against the
+//    walls and the alley's top step closed, the others open, where the ground comes up to meet it
+function smPlates( S ) {
+
+	const Al = S.alley, B = S.wallBack, OUT = 3.0, TOP = Al.len;
+	const AP = ( sv, q ) => [ Al.base[ 0 ] + Al.w[ 0 ] * sv + Al.l[ 0 ] * q, Al.base[ 1 ] + Al.w[ 1 ] * sv + Al.l[ 1 ] * q ];
+	// the parapet's side toward the patio: q = W / 2 + 0.42
+	const Pq = Al.W / 2 + 0.42, P0 = AP( 0, Pq ), Pd = Al.w[ 1 ] / Al.w[ 0 ];
+	const parapetA = ( d ) => P0[ 1 ] + ( d - P0[ 0 ] ) * Pd;
+	const back = S.wall[ 1 ][ 1 ]; // (the back wall's face, a = 6.6)
+	const lo = ( d ) => S.aW( d ) + ( d < S.patio.dWall ? 0.38 : 0.25 ), hi = ( d ) => Math.min( back, parapetA( d ) );
+	// (to where the parapet's side meets the steps' ends)
+	let d1 = S.patio.dWall;
+	while ( hi( d1 + 0.01 ) > lo( d1 + 0.01 ) ) d1 += 0.01;
+	const patio = { d0: S.wall[ 0 ][ 0 ], d1, lo, hi };
+	// the square's polygon, round from the far end's back corner by the planter
+	const left = Al.W / 2, wEnd = S.wall.at( - 1 );
+	const pts = [ [ B[ 0 ][ 0 ] - OUT, B[ 0 ][ 1 ] ], B[ 0 ], B[ 1 ], B[ 2 ], B[ 3 ], wEnd, AP( TOP, - left ), AP( TOP + OUT, - left ), AP( TOP + OUT, left ) ];
+	pts.push( [ pts.at( - 1 )[ 0 ] - 1.2, B[ 1 ][ 1 ] + OUT ], [ B[ 1 ][ 0 ] - OUT, B[ 1 ][ 1 ] + OUT ] );
+	// (open: past them the ground eases to the square's level; 'edge': only within, the ground outside left be)
+	const open = [ 'edge', false, false, false, false, false, true, true, true, true, true ];
+	return { patio, square: { pts, open } };
+
+}
+
 // the back line of a wall whose face runs along pts (its face on the right going along, its back th behind it):
 // each corner where the back lines of the stretches either side meet, the ends square
 function wallBackLine( pts, th ) {
@@ -165,7 +195,7 @@ export function santaMariaTravessa() {
 	const u = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], n = [ u[ 1 ], - u[ 0 ] ], skew = 0.33;
 	const at = ( d, a ) => [ A[ 0 ] + u[ 0 ] * d + n[ 0 ] * a, A[ 1 ] + u[ 1 ] * d + n[ 1 ] * a ];
 	const wall = [ [ - 6.0, 2.3 ], [ - 6.0, 6.6 ], [ 5.05, 6.6 ], [ 3.26, 9.57 ] ], wallTh = 0.6;
-	return { A, u, n, skew, aR: - 2.4, aW: ( d ) => 1.7 + 0.08 * d, d0: 0.6, d1: 13, N: 6, rise: 0.17, at, atP: ( dp, a ) => at( dp - skew * a, a ),
+	const S = { A, u, n, skew, aR: - 2.4, aW: ( d ) => 1.7 + 0.08 * d, d0: 0.6, d1: 13, N: 6, rise: 0.17, at, atP: ( dp, a ) => at( dp - skew * a, a ),
 		wallBack: wallBackLine( wall, wallTh ),
 		// (the wall beside the street ends at dWall, its top there flush with the street: the patio's level)
 		patio: { d0: - 7.6, d1: 10.8, a1: 8.0, dWall: 3.8 }, // (on under the wall's thickness and a little past it)
@@ -173,6 +203,8 @@ export function santaMariaTravessa() {
 		// and its back's (mitred where it turns)
 		wall, wallTh,
 		alley: { base: [ 9.0, 2.3 ], w: [ - 0.5174, 0.8557 ], l: [ - 0.8557, - 0.5174 ], W: 2.3, len: 9.2, N: 10 } };
+	S.plates = smPlates( S );
+	return S;
 
 }
 export const VALE_STEPS = { o: [ 95.4, - 46.79 ], t: [ 0.4315, - 0.9021 ], n: [ - 0.9021, - 0.4315 ], N: 6, run: 3.0, width: 2.6, stretch: 1.5, apron: 0.9, street: [ 97.66, - 46.8 ] };
@@ -1800,6 +1832,48 @@ export class TerrainData {
 
 		}
 
+
+		// last, under the plates (smPlates) the ground brought down out of sight: under the patio's all over (its
+		// edges are walls and the steps' ends); under the square's, and past its open edges eased to its level
+		{
+
+			const PL = S.plates, yP = this.smTravessa.patio, yS = this.smTravessa.square, poly = PL.square.pts, open = PL.square.open;
+			const toW = ( q ) => S.at( q[ 0 ], q[ 1 ] ), polyW = poly.map( toW );
+			const xs = polyW.concat( [ S.at( PL.patio.d0 - 1, 0 ), S.at( PL.patio.d1 + 1, 0 ), S.at( PL.patio.d0 - 1, 8 ), S.at( PL.patio.d1 + 1, 8 ) ] );
+			const F = 3;
+			const i0 = Math.max( 0, Math.floor( ( Math.min( ...xs.map( ( q ) => q[ 0 ] ) ) - F - origin ) / texel ) ), i1 = Math.min( res - 1, Math.ceil( ( Math.max( ...xs.map( ( q ) => q[ 0 ] ) ) + F - origin ) / texel ) );
+			const j0 = Math.max( 0, Math.floor( ( Math.min( ...xs.map( ( q ) => q[ 1 ] ) ) - F - origin ) / texel ) ), j1 = Math.min( res - 1, Math.ceil( ( Math.max( ...xs.map( ( q ) => q[ 1 ] ) ) + F - origin ) / texel ) );
+			for ( let j = j0; j <= j1; j ++ ) for ( let i = i0; i <= i1; i ++ ) {
+
+				const x = origin + ( i + 0.5 ) * texel, z = origin + ( j + 0.5 ) * texel, k = j * res + i;
+				const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ];
+				const P = PL.patio;
+				// (on under the walls round it and a texel past their backs, so the ground behind can't pull its edge up
+				// through the plate; the square's plate covers it there)
+				const hiP = P.hi( d ), lim = hiP >= S.wall[ 1 ][ 1 ] - 1e-6 ? 7.6 : hiP + 0.3; // (under the back wall, or by the parapet)
+				if ( d > P.d0 - 1.6 && d < P.d1 + 0.3 && a > P.lo( d ) - 0.2 && a < lim ) {
+
+					heights[ k ] = yP - 0.3;
+					continue;
+
+				}
+
+				let dOpen = Infinity, dEdge = Infinity;
+				for ( let e = 0; e < polyW.length; e ++ ) {
+
+					if ( ! open[ e ] ) continue;
+					const [ dd ] = segmentDistance( x, z, polyW[ e ], polyW[ ( e + 1 ) % polyW.length ] );
+					dEdge = Math.min( dEdge, dd );
+					if ( open[ e ] === true ) dOpen = Math.min( dOpen, dd );
+
+				}
+
+				if ( pointInPolygon( x, z, polyW ) ) heights[ k ] = yS - 0.3 * smoothstep( 0.4, 1.3, dEdge );
+				else if ( dOpen < F ) heights[ k ] = lerp( heights[ k ], yS, 1 - smoothstep( 0.5, F, dOpen ) );
+
+			}
+
+		}
 
 	}
 

@@ -4906,7 +4906,7 @@ export class Walls {
 				const e0 = Math.max( st.d0, S.patio.dWall + S.skew * aL );
 				kit.vdata = [ 0.51 + i * 0.07, 0.65, 0, 0 ];
 				kit.color = GRANITE;
-				kit.quadFacing( V( e0, aL, M.patio - 0.1 ), V( st.d1, aL, M.patio - 0.1 ), V( st.d1, aL, st.yb ), V( e0, aL, y( e0 ) ), [ S.n[ 0 ], 0, S.n[ 1 ] ] );
+				kit.quadFacing( V( e0, aL, M.patio - 0.45 ), V( st.d1, aL, M.patio - 0.45 ), V( st.d1, aL, st.yb ), V( e0, aL, y( e0 ) ), [ S.n[ 0 ], 0, S.n[ 1 ] ] );
 
 			}
 
@@ -4922,33 +4922,92 @@ export class Walls {
 			back = st.yb;
 
 		} );
-		// on the patio beside it, along the wall's top behind its capping, a strip of setts over the ground's step
-		// up to the patio (inside the wall's thickness)
-		const yP = M.patio + 0.04, D0 = - 4.4, D1 = S.patio.dWall;
-		const W3 = ( d, a ) => { const q = S.at( d, a ); return [ q[ 0 ], yP, q[ 1 ] ]; };
-		kit.vdata = ROWS;
-		kit.color = [ 1, 1, 1 ];
-		kit.quadFacing( W3( D0, S.aW( D0 ) + 0.38 ), W3( D1, S.aW( D1 ) + 0.38 ), W3( D1, S.aW( D1 ) + 1.3 ), W3( D0, S.aW( D0 ) + 1.3 ), [ 0, 1, 0 ],
-			[ [ 0, D0 ], [ 0, D1 ], [ 0.92, D1 ], [ 0.92, D0 ] ] );
-		// behind the wall round the patio (Town._smPatioWall), on the square's side, a strip of setts at the
-		// square's level over the ground's step down under it (as behind the terrace's wall): along its whole back,
-		// from corner to mitred corner
-		if ( S.wall && M.square !== undefined ) {
+		// the ground round the patio as solid plates of setts (TerrainData's smPlates; the terrain is brought down
+		// under them): the patio, and the square behind its wall with the alley's top, each with a floor to walk on
+		if ( S.plates && M.square !== undefined ) {
 
-			const Ws = S.wall, Bk = S.wallBack, yS = M.square + 0.02, OUT = 2.2; // (as far as the ground is back up to it)
-			for ( let i = 0; i + 1 < Ws.length; i ++ ) {
+			const PL = S.plates, yawS = Math.atan2( - S.u[ 1 ], S.u[ 0 ] );
+			const W3p = ( d, a, y ) => { const q = S.at( d, a ); return [ q[ 0 ], y, q[ 1 ] ]; };
+			const floor = ( d0, d1, a0, a1, y ) => {
 
-				const A = Ws[ i ], B = Ws[ i + 1 ], L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] ), t = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], f = [ t[ 1 ], - t[ 0 ] ];
-				// (on out past the back's ends a little at the far end's outer corner, under the next stretch's strip;
-				// not at the corner by the alley, where it would show in it)
-				const a0 = Bk[ i ], b0 = Bk[ i + 1 ], exA = i === 1 ? 0.6 : 0, exB = i === 0 ? 0.6 : 0;
-				const P2 = ( p, e, k ) => { const q = S.at( p[ 0 ] + t[ 0 ] * e - f[ 0 ] * k, p[ 1 ] + t[ 1 ] * e - f[ 1 ] * k ); return [ q[ 0 ], yS + i * 0.003, q[ 1 ] ]; };
-				kit.vdata = ROWS;
-				kit.color = [ 1, 1, 1 ];
-				kit.quadFacing( P2( a0, - exA, 0 ), P2( b0, exB, 0 ), P2( b0, exB, OUT ), P2( a0, - exA, OUT ), [ 0, 1, 0 ], [ [ - exA, 0 ], [ L + exB, 0 ], [ L + exB, OUT ], [ - exA, OUT ] ] );
-				const m = [ ( a0[ 0 ] + b0[ 0 ] ) / 2 - f[ 0 ] * OUT / 2, ( a0[ 1 ] + b0[ 1 ] ) / 2 - f[ 1 ] * OUT / 2 ], c = S.at( ...m ), w0 = S.at( 0, 0 ), w1 = S.at( t[ 0 ], t[ 1 ] );
-				const lb = Math.hypot( b0[ 0 ] - a0[ 0 ], b0[ 1 ] - a0[ 1 ] ) + exA + exB;
-				this.colliders.addBox( new Vector3( c[ 0 ], yS - 1, c[ 1 ] ), new Vector3( lb / 2, 1, OUT / 2 ), Math.atan2( - ( w1[ 1 ] - w0[ 1 ] ), w1[ 0 ] - w0[ 0 ] ), { walkable: true, tag: 'wall' } );
+				const c = S.at( ( d0 + d1 ) / 2, ( a0 + a1 ) / 2 );
+				this.colliders.addBox( new Vector3( c[ 0 ], y - 0.5, c[ 1 ] ), new Vector3( ( d1 - d0 ) / 2, 0.5, ( a1 - a0 ) / 2 ), yawS, { walkable: true, tag: 'ground' } );
+
+			};
+			kit.vdata = ROWS;
+			kit.color = [ 1, 1, 1 ];
+			// the patio, in slices across it
+			{
+
+				const P = PL.patio, y = M.patio + 0.02, STEP = 0.25;
+				for ( let d = P.d0; d < P.d1 - 1e-3; d += STEP ) {
+
+					const e = Math.min( P.d1, d + STEP ), l0 = P.lo( d ), l1 = P.lo( e ), h0 = Math.max( l0, P.hi( d ) ), h1 = Math.max( l1, P.hi( e ) );
+					kit.quadFacing( W3p( d, l0, y ), W3p( e, l1, y ), W3p( e, h1, y ), W3p( d, h0, y ), [ 0, 1, 0 ], [ [ l0, d ], [ l1, e ], [ h1, e ], [ h0, d ] ] );
+					floor( d, e, Math.min( l0, l1 ), Math.max( h0, h1 ), y );
+
+				}
+
+			}
+
+			// the square's polygon, in triangles (ear clipping), and its floor in runs along scanlines
+			{
+
+				const pts = PL.square.pts, y = M.square + 0.02;
+				const area2 = ( a, b, c ) => ( b[ 0 ] - a[ 0 ] ) * ( c[ 1 ] - a[ 1 ] ) - ( b[ 1 ] - a[ 1 ] ) * ( c[ 0 ] - a[ 0 ] );
+				let idx = pts.map( ( _, i ) => i );
+				const sgn = Math.sign( pts.reduce( ( acc, p, i ) => acc + area2( [ 0, 0 ], p, pts[ ( i + 1 ) % pts.length ] ), 0 ) );
+				const inTri = ( p, a, b, c ) => sgn * area2( a, b, p ) > 0 && sgn * area2( b, c, p ) > 0 && sgn * area2( c, a, p ) > 0;
+				let guard = 0;
+				while ( idx.length > 3 && guard ++ < 200 ) {
+
+					for ( let k = 0; k < idx.length; k ++ ) {
+
+						const ia = idx[ ( k + idx.length - 1 ) % idx.length ], ib = idx[ k ], ic = idx[ ( k + 1 ) % idx.length ];
+						const a = pts[ ia ], b = pts[ ib ], c = pts[ ic ];
+						if ( sgn * area2( a, b, c ) <= 1e-9 ) continue;
+						if ( idx.some( ( j ) => j !== ia && j !== ib && j !== ic && inTri( pts[ j ], a, b, c ) ) ) continue;
+						kit.quadFacing( W3p( ...a, y ), W3p( ...b, y ), W3p( ...c, y ), W3p( ...c, y ), [ 0, 1, 0 ], [ [ a[ 1 ], a[ 0 ] ], [ b[ 1 ], b[ 0 ] ], [ c[ 1 ], c[ 0 ] ], [ c[ 1 ], c[ 0 ] ] ] );
+						idx.splice( k, 1 );
+						break;
+
+					}
+
+				}
+
+				if ( idx.length === 3 ) {
+
+					const [ a, b, c ] = idx.map( ( i ) => pts[ i ] );
+					kit.quadFacing( W3p( ...a, y ), W3p( ...b, y ), W3p( ...c, y ), W3p( ...c, y ), [ 0, 1, 0 ], [ [ a[ 1 ], a[ 0 ] ], [ b[ 1 ], b[ 0 ] ], [ c[ 1 ], c[ 0 ] ], [ c[ 1 ], c[ 0 ] ] ] );
+
+				}
+
+				const inside = ( d, a ) => {
+
+					let r = false;
+					for ( let i = 0, j = pts.length - 1; i < pts.length; j = i ++ ) {
+
+						const [ di, ai ] = pts[ i ], [ dj, aj ] = pts[ j ];
+						if ( ( ai > a ) !== ( aj > a ) && d < ( dj - di ) * ( a - ai ) / ( aj - ai ) + di ) r = ! r;
+
+					}
+
+					return r;
+
+				};
+				const ds = pts.map( ( p ) => p[ 0 ] ), as = pts.map( ( p ) => p[ 1 ] ), G = 0.5;
+				for ( let d = Math.min( ...ds ); d < Math.max( ...ds ); d += G ) {
+
+					let run = null;
+					for ( let a = Math.min( ...as ); a <= Math.max( ...as ) + G; a += G / 2 ) {
+
+						const inn = a <= Math.max( ...as ) && inside( d + G / 2, a );
+						if ( inn && run === null ) run = a;
+						if ( ! inn && run !== null ) { floor( d, d + G, run, a, y ); run = null; }
+
+					}
+
+				}
 
 			}
 
