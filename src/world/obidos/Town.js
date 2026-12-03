@@ -2977,8 +2977,9 @@ Town.prototype._smPatioWall = function () {
 		const f = [ t[ 1 ], - t[ 0 ] ], Ab = S.wallBack[ i ], Bb = S.wallBack[ i + 1 ]; // (mitred where it turns)
 		const wf = ( q ) => { const p0 = S.at( 0, 0 ), p = S.at( q[ 0 ], q[ 1 ] ); return [ p[ 0 ] - p0[ 0 ], 0, p[ 1 ] - p0[ 1 ] ]; };
 		const face = wf( f ), u1 = u0 + L, alley = i === W.length - 2;
-		// (up the alley its top slopes down to the square's ground at the alley's top, as the parapet below it does)
-		const YA = Y, YB = alley ? M.square + 0.3 : Y;
+		// (up the alley only as high as the square's ground behind it, its top flush with it, from where it leaves
+		// the patio's tall wall: as marked on a screenshot)
+		const YA = alley ? M.square + 0.02 : Y, YB = YA;
 		// (the plaster's foot band in the kit's colour: ochre on the patio's side, none up the alley's)
 		kit.color = alley ? WHITE : OCHRE;
 		kit.vdata = [ L, 1, 0.71 + i * 0.1, 0 ];
@@ -2987,7 +2988,16 @@ Town.prototype._smPatioWall = function () {
 		kit.quadFacing( V( Ab, B0 ), V( Bb, B0 ), V( Bb, YB ), V( Ab, YA ), [ - face[ 0 ], 0, - face[ 2 ] ], [ [ u0, 3 ], [ u1, 3 ], [ u1, 3 + YB - B0 ], [ u0, 3 + YA - B0 ] ] );
 		kit.quadFacing( V( A, YA ), V( B, YB ), V( Bb, YB ), V( Ab, YA ), [ 0, 1, 0 ], [ [ u0, 8 ], [ u1, 8 ], [ u1, 8.6 ], [ u0, 8.6 ] ] );
 		const c = S.at( ( A[ 0 ] + B[ 0 ] + Ab[ 0 ] + Bb[ 0 ] ) / 4, ( A[ 1 ] + B[ 1 ] + Ab[ 1 ] + Bb[ 1 ] ) / 4 ), dir = wf( t );
-		this.colliders.addBox( new Vector3( c[ 0 ], ( B0 + Y ) / 2, c[ 1 ] ), new Vector3( L / 2, ( Y - B0 ) / 2, TH / 2 ), Math.atan2( - dir[ 2 ], dir[ 0 ] ), { walkable: false, tag: 'wall' } );
+		this.colliders.addBox( new Vector3( c[ 0 ], ( B0 + YA ) / 2, c[ 1 ] ), new Vector3( L / 2, ( YA - B0 ) / 2, TH / 2 ), Math.atan2( - dir[ 2 ], dir[ 0 ] ), { walkable: alley, tag: 'wall' } );
+		// (the tall wall's end over the low one where they meet, across the mitre)
+		if ( i + 2 === W.length - 1 && YA > M.square + 0.02 ) {
+
+			kit.color = WHITE;
+			kit.vdata = [ TH, 1, 0.75, 0 ];
+			const yl = M.square + 0.02;
+			kit.quadFacing( V( B, yl ), V( Bb, yl ), V( Bb, YA ), V( B, YA ), dir, [ [ 0, yl - P + 5 ], [ TH, yl - P + 5 ], [ TH, YA - P + 5 ], [ 0, YA - P + 5 ] ] );
+
+		}
 		// its open ends: at the far end against the planter, and at the alley's top
 		for ( const [ E, Eb, first ] of [ [ A, Ab, i === 0 ], [ B, Bb, i === W.length - 2 ] ] ) {
 
