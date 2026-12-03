@@ -4931,20 +4931,24 @@ export class Walls {
 		kit.quadFacing( W3( D0, S.aW( D0 ) + 0.38 ), W3( D1, S.aW( D1 ) + 0.38 ), W3( D1, S.aW( D1 ) + 1.3 ), W3( D0, S.aW( D0 ) + 1.3 ), [ 0, 1, 0 ],
 			[ [ 0, D0 ], [ 0, D1 ], [ 0.92, D1 ], [ 0.92, D0 ] ] );
 		// behind the wall round the patio (Town._smPatioWall), on the square's side, a strip of setts at the
-		// square's level over the ground's step down to the patio under it (as behind the terrace's wall)
+		// square's level over the ground's step down under it (as behind the terrace's wall): along its whole back,
+		// from corner to mitred corner
 		if ( S.wall && M.square !== undefined ) {
 
-			const Ws = S.wall, TH = S.wallTh, yS = M.square + 0.02;
-			for ( let i = 0; i + 2 < Ws.length; i ++ ) {
+			const Ws = S.wall, Bk = S.wallBack, yS = M.square + 0.02, OUT = 2.2; // (as far as the ground is back up to it)
+			for ( let i = 0; i + 1 < Ws.length; i ++ ) {
 
 				const A = Ws[ i ], B = Ws[ i + 1 ], L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] ), t = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], f = [ t[ 1 ], - t[ 0 ] ];
-				const Q = ( e, k ) => { const p = S.at( A[ 0 ] + t[ 0 ] * e - f[ 0 ] * k, A[ 1 ] + t[ 1 ] * e - f[ 1 ] * k ); return [ p[ 0 ], yS, p[ 1 ] ]; };
-				const e0 = - TH - 1.4, e1 = L + ( i + 3 < Ws.length ? TH + 1.4 : 0 );
+				// (on out past the back's ends a little at the far end's outer corner, under the next stretch's strip;
+				// not at the corner by the alley, where it would show in it)
+				const a0 = Bk[ i ], b0 = Bk[ i + 1 ], exA = i === 1 ? 0.6 : 0, exB = i === 0 ? 0.6 : 0;
+				const P2 = ( p, e, k ) => { const q = S.at( p[ 0 ] + t[ 0 ] * e - f[ 0 ] * k, p[ 1 ] + t[ 1 ] * e - f[ 1 ] * k ); return [ q[ 0 ], yS + i * 0.003, q[ 1 ] ]; };
 				kit.vdata = ROWS;
 				kit.color = [ 1, 1, 1 ];
-				kit.quadFacing( Q( e0, TH ), Q( e1, TH ), Q( e1, TH + 1.4 ), Q( e0, TH + 1.4 ), [ 0, 1, 0 ], [ [ e0, 0 ], [ e1, 0 ], [ e1, 1.4 ], [ e0, 1.4 ] ] );
-				const c = S.at( A[ 0 ] + t[ 0 ] * ( e0 + e1 ) / 2 - f[ 0 ] * ( TH + 0.7 ), A[ 1 ] + t[ 1 ] * ( e0 + e1 ) / 2 - f[ 1 ] * ( TH + 0.7 ) ), w0 = S.at( 0, 0 ), w1 = S.at( t[ 0 ], t[ 1 ] );
-				this.colliders.addBox( new Vector3( c[ 0 ], yS - 1, c[ 1 ] ), new Vector3( ( e1 - e0 ) / 2, 1, 0.7 ), Math.atan2( - ( w1[ 1 ] - w0[ 1 ] ), w1[ 0 ] - w0[ 0 ] ), { walkable: true, tag: 'wall' } );
+				kit.quadFacing( P2( a0, - exA, 0 ), P2( b0, exB, 0 ), P2( b0, exB, OUT ), P2( a0, - exA, OUT ), [ 0, 1, 0 ], [ [ - exA, 0 ], [ L + exB, 0 ], [ L + exB, OUT ], [ - exA, OUT ] ] );
+				const m = [ ( a0[ 0 ] + b0[ 0 ] ) / 2 - f[ 0 ] * OUT / 2, ( a0[ 1 ] + b0[ 1 ] ) / 2 - f[ 1 ] * OUT / 2 ], c = S.at( ...m ), w0 = S.at( 0, 0 ), w1 = S.at( t[ 0 ], t[ 1 ] );
+				const lb = Math.hypot( b0[ 0 ] - a0[ 0 ], b0[ 1 ] - a0[ 1 ] ) + exA + exB;
+				this.colliders.addBox( new Vector3( c[ 0 ], yS - 1, c[ 1 ] ), new Vector3( lb / 2, 1, OUT / 2 ), Math.atan2( - ( w1[ 1 ] - w0[ 1 ] ), w1[ 0 ] - w0[ 0 ] ), { walkable: true, tag: 'wall' } );
 
 			}
 
@@ -4972,6 +4976,9 @@ export class Walls {
 				kit.color = lin( [ 0.84, 0.83, 0.79 ] ); // (paler, less weathered than the street's: photo references/...-2132-...)
 				kit.quadFacing( A3( st.s0, - H, st.y ), A3( st.s0 + K, - H, st.y ), A3( st.s0 + K, H, st.y ), A3( st.s0, H, st.y ), [ 0, 1, 0 ] );
 				kit.quadFacing( A3( st.s0, - H, foot ), A3( st.s0, H, foot ), A3( st.s0, H, st.y ), A3( st.s0, - H, st.y ), [ - wv[ 0 ], 0, - wv[ 1 ] ] );
+				// its sides, down below the ground (they show at the top, past the church's corner, where it is open)
+				const lv = [ - wv[ 1 ], wv[ 0 ] ];
+				for ( const q of [ - H, H ] ) kit.quadFacing( A3( st.s0, q, foot ), A3( st.s1 + 0.01, q, foot ), A3( st.s1 + 0.01, q, st.y ), A3( st.s0, q, st.y ), [ lv[ 0 ] * Math.sign( q ), 0, lv[ 1 ] * Math.sign( q ) ] );
 				this.colliders.addBox( new Vector3( c[ 0 ], ( st.y + foot ) / 2, c[ 1 ] ), new Vector3( ( st.s1 - st.s0 ) / 2 + 0.01, ( st.y - foot ) / 2, H ), yawA, { walkable: true, tag: 'stair' } );
 				below = st.y;
 

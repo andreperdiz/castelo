@@ -2974,28 +2974,20 @@ Town.prototype._smPatioWall = function () {
 
 		const A = W[ i ], B = W[ i + 1 ], L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] ), t = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ];
 		// (its face toward the patio or the alley: right of the way along it; its back TH behind, toward the square)
-		const f = [ t[ 1 ], - t[ 0 ] ], Ab = [ A[ 0 ] - f[ 0 ] * TH, A[ 1 ] - f[ 1 ] * TH ], Bb = [ B[ 0 ] - f[ 0 ] * TH, B[ 1 ] - f[ 1 ] * TH ];
+		const f = [ t[ 1 ], - t[ 0 ] ], Ab = S.wallBack[ i ], Bb = S.wallBack[ i + 1 ]; // (mitred where it turns)
 		const wf = ( q ) => { const p0 = S.at( 0, 0 ), p = S.at( q[ 0 ], q[ 1 ] ); return [ p[ 0 ] - p0[ 0 ], 0, p[ 1 ] - p0[ 1 ] ]; };
 		const face = wf( f ), u1 = u0 + L, alley = i === W.length - 2;
+		// (up the alley its top slopes down to the square's ground at the alley's top, as the parapet below it does)
+		const YA = Y, YB = alley ? M.square + 0.3 : Y;
 		// (the plaster's foot band in the kit's colour: ochre on the patio's side, none up the alley's)
 		kit.color = alley ? WHITE : OCHRE;
 		kit.vdata = [ L, 1, 0.71 + i * 0.1, 0 ];
-		kit.quadFacing( V( A, B0 ), V( B, B0 ), V( B, Y ), V( A, Y ), face, [ [ u0, B0 - P ], [ u1, B0 - P ], [ u1, Y - P ], [ u0, Y - P ] ] );
+		kit.quadFacing( V( A, B0 ), V( B, B0 ), V( B, YB ), V( A, YA ), face, [ [ u0, B0 - P ], [ u1, B0 - P ], [ u1, YB - P ], [ u0, YA - P ] ] );
 		kit.color = WHITE;
-		kit.quadFacing( V( Ab, B0 ), V( Bb, B0 ), V( Bb, Y ), V( Ab, Y ), [ - face[ 0 ], 0, - face[ 2 ] ], [ [ u0, 3 ], [ u1, 3 ], [ u1, 3 + Y - B0 ], [ u0, 3 + Y - B0 ] ] );
-		kit.quadFacing( V( A, Y ), V( B, Y ), V( Bb, Y ), V( Ab, Y ), [ 0, 1, 0 ], [ [ u0, 8 ], [ u1, 8 ], [ u1, 8.6 ], [ u0, 8.6 ] ] );
+		kit.quadFacing( V( Ab, B0 ), V( Bb, B0 ), V( Bb, YB ), V( Ab, YA ), [ - face[ 0 ], 0, - face[ 2 ] ], [ [ u0, 3 ], [ u1, 3 ], [ u1, 3 + YB - B0 ], [ u0, 3 + YA - B0 ] ] );
+		kit.quadFacing( V( A, YA ), V( B, YB ), V( Bb, YB ), V( Ab, YA ), [ 0, 1, 0 ], [ [ u0, 8 ], [ u1, 8 ], [ u1, 8.6 ], [ u0, 8.6 ] ] );
 		const c = S.at( ( A[ 0 ] + B[ 0 ] + Ab[ 0 ] + Bb[ 0 ] ) / 4, ( A[ 1 ] + B[ 1 ] + Ab[ 1 ] + Bb[ 1 ] ) / 4 ), dir = wf( t );
 		this.colliders.addBox( new Vector3( c[ 0 ], ( B0 + Y ) / 2, c[ 1 ] ), new Vector3( L / 2, ( Y - B0 ) / 2, TH / 2 ), Math.atan2( - dir[ 2 ], dir[ 0 ] ), { walkable: false, tag: 'wall' } );
-		// (the corner past its end: a square of wall where the next one turns)
-		if ( i + 2 < W.length ) {
-
-			const cc = S.at( B[ 0 ] - f[ 0 ] * TH / 2 + t[ 0 ] * TH / 2, B[ 1 ] - f[ 1 ] * TH / 2 + t[ 1 ] * TH / 2 );
-			kit.color = WHITE;
-			kit.vdata = [ 1, 1, 0.77, 0 ];
-			kit.box( cc[ 0 ], ( B0 + Y ) / 2, cc[ 1 ], TH, Y - B0, TH, Math.atan2( - dir[ 2 ], dir[ 0 ] ), 'bottom' );
-
-		}
-
 		// its open ends: at the far end against the planter, and at the alley's top
 		for ( const [ E, Eb, first ] of [ [ A, Ab, i === 0 ], [ B, Bb, i === W.length - 2 ] ] ) {
 
@@ -3003,7 +2995,8 @@ Town.prototype._smPatioWall = function () {
 			kit.color = WHITE;
 			kit.vdata = [ TH, 1, 0.73, 0 ];
 			const out = E === A ? [ - dir[ 0 ], 0, - dir[ 2 ] ] : dir;
-			kit.quadFacing( V( E, B0 ), V( Eb, B0 ), V( Eb, Y ), V( E, Y ), out, [ [ 0, B0 - P + 5 ], [ TH, B0 - P + 5 ], [ TH, Y - P + 5 ], [ 0, Y - P + 5 ] ] );
+			const yE = E === A ? YA : YB;
+			kit.quadFacing( V( E, B0 ), V( Eb, B0 ), V( Eb, yE ), V( E, yE ), out, [ [ 0, B0 - P + 5 ], [ TH, B0 - P + 5 ], [ TH, yE - P + 5 ], [ 0, yE - P + 5 ] ] );
 
 		}
 

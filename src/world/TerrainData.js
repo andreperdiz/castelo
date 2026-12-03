@@ -131,6 +131,32 @@ export function cadeiaLane() {
 // street and back to a1, where the wall holding up the square's ground stands (Town builds it). From the patio's top end an alley of
 // steps climbs to the square along the church's south wall (photo references/...-2132-716c22e4-...): from base
 // (in d, a) up w, W wide, len long, its left side q > 0 (the patio's side, a low parapet, then the house)
+// the back line of a wall whose face runs along pts (its face on the right going along, its back th behind it):
+// each corner where the back lines of the stretches either side meet, the ends square
+function wallBackLine( pts, th ) {
+
+	const seg = [];
+	for ( let i = 0; i + 1 < pts.length; i ++ ) {
+
+		const A = pts[ i ], B = pts[ i + 1 ], L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] ), t = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ];
+		seg.push( { p: [ A[ 0 ] - t[ 1 ] * th, A[ 1 ] + t[ 0 ] * th ], t } );
+
+	}
+
+	return pts.map( ( P, j ) => {
+
+		if ( j === 0 ) return seg[ 0 ].p;
+		const s0 = seg[ j - 1 ];
+		if ( j === pts.length - 1 ) return [ P[ 0 ] - s0.t[ 1 ] * th, P[ 1 ] + s0.t[ 0 ] * th ];
+		// (where s0's back line meets the next's)
+		const s1 = seg[ j ], den = s0.t[ 0 ] * s1.t[ 1 ] - s0.t[ 1 ] * s1.t[ 0 ];
+		const r = ( ( s1.p[ 0 ] - s0.p[ 0 ] ) * s1.t[ 1 ] - ( s1.p[ 1 ] - s0.p[ 1 ] ) * s1.t[ 0 ] ) / den;
+		return [ s0.p[ 0 ] + s0.t[ 0 ] * r, s0.p[ 1 ] + s0.t[ 1 ] * r ];
+
+	} );
+
+}
+
 export function santaMariaTravessa() {
 
 	const st = OSM.streets.find( ( q ) => q.id === 147555795 );
@@ -138,11 +164,14 @@ export function santaMariaTravessa() {
 	const A = st.pts.at( - 1 ), B = st.pts.at( - 2 ), L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] );
 	const u = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], n = [ u[ 1 ], - u[ 0 ] ], skew = 0.33;
 	const at = ( d, a ) => [ A[ 0 ] + u[ 0 ] * d + n[ 0 ] * a, A[ 1 ] + u[ 1 ] * d + n[ 1 ] * a ];
+	const wall = [ [ - 6.0, 2.3 ], [ - 6.0, 6.6 ], [ 5.05, 6.6 ], [ 3.26, 9.57 ] ], wallTh = 0.6;
 	return { A, u, n, skew, aR: - 2.4, aW: ( d ) => 1.7 + 0.08 * d, d0: 0.6, d1: 13, N: 6, rise: 0.17, at, atP: ( dp, a ) => at( dp - skew * a, a ),
+		wallBack: wallBackLine( wall, wallTh ),
 		// (the wall beside the street ends at dWall, its top there flush with the street: the patio's level)
 		patio: { d0: - 7.6, d1: 10.8, a1: 8.0, dWall: 3.8 }, // (on under the wall's thickness and a little past it)
-		// the retaining wall round the patio and up the alley's left side: its face's corners (d, a), 0.6 thick
-		wall: [ [ - 6.0, 2.3 ], [ - 6.0, 6.6 ], [ 5.05, 6.6 ], [ 3.26, 9.57 ] ], wallTh: 0.6,
+		// the retaining wall round the patio and up the alley's left side: its face's corners (d, a), 0.6 thick,
+		// and its back's (mitred where it turns)
+		wall, wallTh,
 		alley: { base: [ 9.0, 2.3 ], w: [ - 0.5174, 0.8557 ], l: [ - 0.8557, - 0.5174 ], W: 2.3, len: 9.2, N: 10 } };
 
 }
@@ -1758,7 +1787,8 @@ export class TerrainData {
 			this.smTravessa.alley = { steps, top, run, rise };
 			const P0 = S.at( ...Al.base ), w = [ S.u[ 0 ] * Al.w[ 0 ] + S.n[ 0 ] * Al.w[ 1 ], S.u[ 1 ] * Al.w[ 0 ] + S.n[ 1 ] * Al.w[ 1 ] ];
 			const l = [ S.u[ 0 ] * Al.l[ 0 ] + S.n[ 0 ] * Al.l[ 1 ], S.u[ 1 ] * Al.l[ 0 ] + S.n[ 1 ] * Al.l[ 1 ] ];
-			this._stroke( [ P0, [ P0[ 0 ] + w[ 0 ] * ( Al.len + 1 ), P0[ 1 ] + w[ 1 ] * ( Al.len + 1 ) ] ], Al.W / 2 + 0.3, 0.6, ( k, t ) => {
+			// (not past its sides: the square's ground behind the wall on its left stays up)
+			this._stroke( [ P0, [ P0[ 0 ] + w[ 0 ] * ( Al.len + 1 ), P0[ 1 ] + w[ 1 ] * ( Al.len + 1 ) ] ], Al.W / 2, 0.3, ( k, t ) => {
 
 				const x = origin + ( k % res + 0.5 ) * texel, z = origin + ( Math.floor( k / res ) + 0.5 ) * texel;
 				const sv = ( x - P0[ 0 ] ) * w[ 0 ] + ( z - P0[ 1 ] ) * w[ 1 ];
