@@ -4900,6 +4900,16 @@ export class Walls {
 			kit.color = GRANITE;
 			kit.quadFacing( V( st.d0, aR, st.yf ), V( st.d0 + KERB, aR, y( st.d0 + KERB ) ), V( st.d0 + KERB, aL, y( st.d0 + KERB ) ), V( st.d0, aL, st.yf ), [ 0, 1, 0 ] );
 			kit.quadFacing( V( st.d0, aR, back - 0.06 ), V( st.d0, aL, back - 0.06 ), V( st.d0, aL, st.yf ), V( st.d0, aR, st.yf ), [ - upS[ 0 ], 0, - upS[ 1 ] ] );
+			// past the wall beside it, its end open to the patio below: a face of grey stone down to it
+			if ( st.d1 - S.skew * aL > S.patio.dWall ) {
+
+				const e0 = Math.max( st.d0, S.patio.dWall + S.skew * aL );
+				kit.vdata = [ 0.51 + i * 0.07, 0.65, 0, 0 ];
+				kit.color = GRANITE;
+				kit.quadFacing( V( e0, aL, M.patio - 0.1 ), V( st.d1, aL, M.patio - 0.1 ), V( st.d1, aL, st.yb ), V( e0, aL, y( e0 ) ), [ S.n[ 0 ], 0, S.n[ 1 ] ] );
+
+			}
+
 			// walkable in four pieces up its tilt, square to the kerbs
 			const w = ( aL - aR ) * kl; // (the kerb's length across)
 			for ( let j = 0; j < 4; j ++ ) {
@@ -4914,7 +4924,7 @@ export class Walls {
 		} );
 		// on the patio beside it, along the wall's top behind its capping, a strip of setts over the ground's step
 		// up to the patio (inside the wall's thickness)
-		const yP = M.patio + 0.04, D0 = - 4.4, D1 = 7.6;
+		const yP = M.patio + 0.04, D0 = - 4.4, D1 = S.patio.dWall;
 		const W3 = ( d, a ) => { const q = S.at( d, a ); return [ q[ 0 ], yP, q[ 1 ] ]; };
 		kit.vdata = ROWS;
 		kit.color = [ 1, 1, 1 ];
@@ -4949,7 +4959,7 @@ export class Walls {
 			const A3 = ( sv, q, y ) => { const p = AP( sv, q ); return [ p[ 0 ], y, p[ 1 ] ]; };
 			const p0 = AP( 0, 0 ), p1 = AP( 1, 0 ), wv = [ p1[ 0 ] - p0[ 0 ], p1[ 1 ] - p0[ 1 ] ], yawA = Math.atan2( - wv[ 1 ], wv[ 0 ] );
 			const H = Al.W / 2 + 0.1, K = 0.26;
-			let below = M.patio;
+			let below = M.alleyFoot;
 			B.steps.forEach( ( st, i ) => {
 
 				const foot = below - 0.5, c = AP( ( st.s0 + st.s1 ) / 2, 0 );

@@ -139,7 +139,8 @@ export function santaMariaTravessa() {
 	const u = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], n = [ u[ 1 ], - u[ 0 ] ], skew = 0.33;
 	const at = ( d, a ) => [ A[ 0 ] + u[ 0 ] * d + n[ 0 ] * a, A[ 1 ] + u[ 1 ] * d + n[ 1 ] * a ];
 	return { A, u, n, skew, aR: - 2.4, aW: ( d ) => 1.7 + 0.08 * d, d0: 0.6, d1: 13, N: 6, rise: 0.17, at, atP: ( dp, a ) => at( dp - skew * a, a ),
-		patio: { d0: - 7.0, d1: 10.8, a1: 7.4 }, // (on under the wall's thickness)
+		// (the wall beside the street ends at dWall, its top there flush with the street: the patio's level)
+		patio: { d0: - 7.6, d1: 10.8, a1: 8.0, dWall: 3.8 }, // (on under the wall's thickness and a little past it)
 		// the retaining wall round the patio and up the alley's left side: its face's corners (d, a), 0.6 thick
 		wall: [ [ - 6.0, 2.3 ], [ - 6.0, 6.6 ], [ 5.05, 6.6 ], [ 3.26, 9.57 ] ], wallTh: 0.6,
 		alley: { base: [ 9.0, 2.3 ], w: [ - 0.5174, 0.8557 ], l: [ - 0.8557, - 0.5174 ], W: 2.3, len: 9.2, N: 10 } };
@@ -1657,8 +1658,10 @@ export class TerrainData {
 
 		}
 
-		// (the patio level with the street where they meet, near the top)
-		this.smTravessa = { steps, foot: prof( S.d0 ) + 0.03, patio: steps[ 4 ].yb + 0.04 };
+		// (the patio level with the street where the wall beside it ends, flush with its top there; the alley
+		// starting from the street's level by its mouth, higher)
+		const dpW = S.patio.dWall + S.skew * S.aW( S.patio.dWall ), stW = steps.find( ( q ) => dpW >= q.d0 && dpW < q.d1 ) || steps[ 0 ];
+		this.smTravessa = { steps, foot: prof( S.d0 ) + 0.03, patio: stW.yf - 0.04, alleyFoot: steps[ 4 ].yb + 0.04 };
 		const level = ( dp ) => {
 
 			const st = steps.find( ( q ) => dp >= q.d0 && dp < q.d1 );
@@ -1689,7 +1692,8 @@ export class TerrainData {
 
 				const x = origin + ( i + 0.5 ) * texel, z = origin + ( j + 0.5 ) * texel;
 				const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ];
-				if ( a < S.aW( d ) + 0.9 ) continue;
+				// (behind the wall's thickness; past its end, right up to the steps' ends)
+				if ( a < S.aW( d ) + ( d > P.dWall + 0.5 ? 0.3 : 0.9 ) ) continue;
 				const out = Math.max( P.d0 - d, d - P.d1, a - P.a1, 0 );
 				if ( out > F ) continue;
 				const k = j * res + i;
@@ -1708,7 +1712,7 @@ export class TerrainData {
 
 				// (past the wall's back: beyond the far end's, or the back's and clear of the alley and its wall)
 				const q = ( d - Al.base[ 0 ] ) * Al.l[ 0 ] + ( a - Al.base[ 1 ] ) * Al.l[ 1 ];
-				return ( d < - 7.0 && a > 2.3 ) || ( a > 7.4 && q > Al.W / 2 + 0.6 );
+				return ( d < - 7.6 && a > 2.3 ) || ( a > 8.0 && q > Al.W / 2 + 0.6 );
 
 			};
 			const F = 1.5, xs = [ S.at( - 12.5, 1 ), S.at( 7, 1 ), S.at( - 12.5, 12.5 ), S.at( 7, 12.5 ) ];
@@ -1724,7 +1728,7 @@ export class TerrainData {
 				const k = j * res + i;
 				heights[ k ] = Math.max( heights[ k ], lerp( heights[ k ], top, 1 - smoothstep( 0, F, out ) ) );
 				// (and right behind the wall at the square's level exactly, where the slope was higher too)
-				const near = Math.min( a > 7.4 ? a - 7.2 : 99, d < - 7.0 ? - 6.6 - d : 99 );
+				const near = Math.min( a > 8.0 ? a - 7.2 : 99, d < - 7.6 ? - 6.6 - d : 99 );
 				heights[ k ] = lerp( heights[ k ], top, 1 - smoothstep( 2.5, 5, near ) );
 
 			}
@@ -1740,7 +1744,7 @@ export class TerrainData {
 			const Al = S.alley, top = this.heightAt( ...S.at( Al.base[ 0 ] + Al.w[ 0 ] * ( Al.len + 0.8 ), Al.base[ 1 ] + Al.w[ 1 ] * ( Al.len + 0.8 ) ) );
 			// (its treads long at the foot, shorter as it climbs: photo references/...-2132-716c22e4-...)
 			const RUNS = [ 1.4, 1.3, 1.1, 0.95, 0.85, 0.75, 0.75, 0.7, 0.7, 0.7 ], total = RUNS.reduce( ( x, r ) => x + r, 0 );
-			const y0 = this.smTravessa.patio, rise = ( top - y0 ) / RUNS.length, run = Al.len / RUNS.length;
+			const y0 = this.smTravessa.alleyFoot, rise = ( top - y0 ) / RUNS.length, run = Al.len / RUNS.length;
 			const steps = [];
 			let s0 = 0;
 			for ( let k = 0; k < RUNS.length; k ++ ) {

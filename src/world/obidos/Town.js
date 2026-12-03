@@ -2811,7 +2811,8 @@ Town.prototype._cadeiaEastStair = function ( at, face ) {
 
 // the low wall on the left going up the Travessa de Santa Maria's steps, and the patio it holds up (photos
 // references/...-1422-8d8021fc-..., -1434-ebe779fa-...): its top level with the patio, which is level with the
-// street near the top, so it grows as the street falls; ochre, a white band along its top, capped with grey
+// street where the wall ends a third of the way up (past it the steps' ends open onto the patio), so it grows as
+// the street falls; ochre, a white band along its top, capped with grey
 // stones. At its far end a square planter, higher, a small tree in it. On the patio, along the wall at its back
 // (_smPatioWall), two stone benches, a slab leant on it, a block of stone; the door of the annex under the
 // square, in a stone frame, at the far end
@@ -2832,7 +2833,7 @@ Town.prototype._smTravessaWall = function () {
 		if ( walk !== null ) this.colliders.addBox( new Vector3( c[ 0 ], ( bottom + top ) / 2, c[ 1 ] ), new Vector3( ( d1 - d0 ) / 2, ( top - bottom ) / 2, ( a1 - a0 ) / 2 ), yaw, { walkable: walk, tag: 'wall' } );
 
 	};
-	const P = M.patio + 0.04, bottom = M.foot - 1.2, D0 = - 4.4, D1 = 7.6; // (to the alley's mouth)
+	const P = M.patio + 0.04, bottom = M.foot - 1.2, D0 = - 4.4, D1 = S.patio.dWall; // (to where its top meets the street's)
 	// the wall, in stretches (its face follows aW)
 	for ( let d = D0; d < D1 - 1e-3; d += 1.5 ) {
 
