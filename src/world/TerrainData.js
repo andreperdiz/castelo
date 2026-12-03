@@ -128,7 +128,7 @@ export function cadeiaLane() {
 // side, higher, held up by a low wall at aW( d )); the steps' kerbs askew, their right ends further up: a step's
 // line is d + skew * a = const (dp). at( d, a ) the point; atP( dp, a ) the point on step line dp. Beside it on the
 // left the wall holds up a level cobbled patio (photo references/...-1434-ebe779fa-...), from d0 to d1 along the
-// street and back to a1, where the houses round it stand (Town builds them). From the patio's top end an alley of
+// street and back to a1, where the wall holding up the square's ground stands (Town builds it). From the patio's top end an alley of
 // steps climbs to the square along the church's south wall (photo references/...-2132-716c22e4-...): from base
 // (in d, a) up w, W wide, len long, its left side q > 0 (the patio's side, a low parapet, then the house)
 export function santaMariaTravessa() {
@@ -139,7 +139,9 @@ export function santaMariaTravessa() {
 	const u = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], n = [ u[ 1 ], - u[ 0 ] ], skew = 0.33;
 	const at = ( d, a ) => [ A[ 0 ] + u[ 0 ] * d + n[ 0 ] * a, A[ 1 ] + u[ 1 ] * d + n[ 1 ] * a ];
 	return { A, u, n, skew, aR: - 2.4, aW: ( d ) => 1.7 + 0.08 * d, d0: 0.6, d1: 13, N: 6, rise: 0.17, at, atP: ( dp, a ) => at( dp - skew * a, a ),
-		patio: { d0: - 7.4, d1: 10.8, a1: 8.0 },
+		patio: { d0: - 7.0, d1: 10.8, a1: 7.4 }, // (on under the wall's thickness)
+		// the retaining wall round the patio and up the alley's left side: its face's corners (d, a), 0.6 thick
+		wall: [ [ - 6.0, 2.3 ], [ - 6.0, 6.6 ], [ 5.05, 6.6 ], [ 3.26, 9.57 ] ], wallTh: 0.6,
 		alley: { base: [ 9.0, 2.3 ], w: [ - 0.5174, 0.8557 ], l: [ - 0.8557, - 0.5174 ], W: 2.3, len: 9.2, N: 10 } };
 
 }
@@ -1696,6 +1698,41 @@ export class TerrainData {
 			}
 
 		}
+		// behind the wall round the patio the ground at the square's level (where the alley comes out on it),
+		// rising on to the slope's own where that is higher; the step down to the patio's level under and just
+		// behind the wall, where Walls lays a strip of setts at the square's level over it
+		{
+
+			const Al = S.alley, top = this.heightAt( ...S.at( Al.base[ 0 ] + Al.w[ 0 ] * ( Al.len + 0.8 ), Al.base[ 1 ] + Al.w[ 1 ] * ( Al.len + 0.8 ) ) );
+			const behind = ( d, a ) => {
+
+				// (past the wall's back: beyond the far end's, or the back's and clear of the alley and its wall)
+				const q = ( d - Al.base[ 0 ] ) * Al.l[ 0 ] + ( a - Al.base[ 1 ] ) * Al.l[ 1 ];
+				return ( d < - 7.0 && a > 2.3 ) || ( a > 7.4 && q > Al.W / 2 + 0.6 );
+
+			};
+			const F = 1.5, xs = [ S.at( - 12.5, 1 ), S.at( 7, 1 ), S.at( - 12.5, 12.5 ), S.at( 7, 12.5 ) ];
+			const i0 = Math.max( 0, Math.floor( ( Math.min( ...xs.map( ( q ) => q[ 0 ] ) ) - origin ) / texel ) ), i1 = Math.min( res - 1, Math.ceil( ( Math.max( ...xs.map( ( q ) => q[ 0 ] ) ) - origin ) / texel ) );
+			const j0 = Math.max( 0, Math.floor( ( Math.min( ...xs.map( ( q ) => q[ 1 ] ) ) - origin ) / texel ) ), j1 = Math.min( res - 1, Math.ceil( ( Math.max( ...xs.map( ( q ) => q[ 1 ] ) ) - origin ) / texel ) );
+			for ( let j = j0; j <= j1; j ++ ) for ( let i = i0; i <= i1; i ++ ) {
+
+				const x = origin + ( i + 0.5 ) * texel, z = origin + ( j + 0.5 ) * texel;
+				const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ];
+				if ( ! behind( d, a ) ) continue;
+				const out = Math.max( - 11 - d, a - 11, 0 );
+				if ( out > F ) continue;
+				const k = j * res + i;
+				heights[ k ] = Math.max( heights[ k ], lerp( heights[ k ], top, 1 - smoothstep( 0, F, out ) ) );
+				// (and right behind the wall at the square's level exactly, where the slope was higher too)
+				const near = Math.min( a > 7.4 ? a - 7.2 : 99, d < - 7.0 ? - 6.6 - d : 99 );
+				heights[ k ] = lerp( heights[ k ], top, 1 - smoothstep( 2.5, 5, near ) );
+
+			}
+
+			this.smTravessa.square = top;
+
+		}
+
 		// the alley's steps: level treads from the patio's level up to the square's at its top; the ground under
 		// them brought down below them (it is the patio's at their foot, the slope's further up)
 		{

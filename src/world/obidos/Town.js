@@ -110,16 +110,9 @@ const TELHEIRO = { wall: [ [ - 10.44, - 60.88 ], [ 5.86, - 58.78 ] ], depth: 2.2
 // the ridge's direction (x, z) where the footprint's box would turn it the other way: the annex's along its front
 const RIDGE = { '299063419a': [ 0, 1 ], '299063419c': [ 0, 1 ], '147555812n': [ 1, 0 ], '147555812c': [ 1, 0 ], '147555812a': [ 1, 0 ], '147555812s': [ 1, 0 ] };
 // (and these keep that outline: the walls' clear lines would push their street corners in behind the curtain)
-// the houses round the patio beside the Travessa de Santa Maria's steps (photo references/...-1434-ebe779fa-...),
-// not in OSM: one L-shaped block, its long side along the patio's back (the tall white house with the ochre foot,
-// a door at its far end) and its short side across the patio's far end (two windows in stone frames); its near
-// end along the alley that climbs from the patio to the square (photo references/...-2132-716c22e4-...)
-const SMT = santaMariaTravessa();
-const SM_PATIO_HOUSE = SMT && { id: 'smPatio', building: 'house',
-	pts: [ [ - 6.0, 2.3 ], [ - 6.0, 6.6 ], [ 5.0, 6.6 ], [ 2.9, 10.1 ], [ - 10.2, 10.1 ], [ - 10.2, 2.3 ] ].map( ( [ d, a ] ) => SMT.at( d, a ) ) };
-const KEEP_OUTLINE = new Set( [ 299072134, 299064033, 'smPatio' ] );
+const KEEP_OUTLINE = new Set( [ 299072134, 299064033 ] );
 // (and these keep their corners on OSM's street lines too: the Misericórdia's on the old Praça line by the stair)
-const KEEP_STREET_CORNERS = new Set( [ 299064033, 'smPatio' ] );
+const KEEP_STREET_CORNERS = new Set( [ 299064033 ] );
 // as in the photos: the Casa da Música is white with strong blue trim, two storeys
 const PAINT = { 298902328: [ 0.08, 0.2, 0.72 ],
 	// the house on the left going up Travessa do Beneficiado: yellow (photo references/...-ruaperpendiculara)
@@ -144,8 +137,6 @@ const PAINT = { 298902328: [ 0.08, 0.2, 0.72 ],
 	299088405: [ 0.88, 0.66, 0.2 ],
 	// down the Travessa Arco da Cadeia from the arch, on the left looking up (photo references/...-1357-471bd24d-...): a black foot
 	299069527: [ 0.05, 0.05, 0.06 ],
-	// the house round the patio beside the Travessa de Santa Maria's steps: an ochre foot (photo references/...-1434-...)
-	smPatio: [ 0.84, 0.6, 0.2 ],
 	// behind Praça de Santa Maria's terrace (photo references/...-1113-...): window surrounds of grey stone
 	299063325: [ 0.7, 0.66, 0.58 ], '299063419a': [ 0.93, 0.92, 0.89 ], '299063419b': [ 0.7, 0.66, 0.58 ], '299063419d': [ 0.7, 0.66, 0.58 ], '299063419e': [ 0.7, 0.66, 0.58 ], 298877060: [ 0.88, 0.66, 0.2 ], '147555812n': [ 0.82, 0.72, 0.55 ], '147555812a': [ 0.82, 0.72, 0.55 ], '147555812s': [ 0.82, 0.72, 0.55 ], '147555812e': [ 0.82, 0.72, 0.55 ], '147555812c': [ 0.6, 0.58, 0.53 ], '299063419c': [ 0.7, 0.66, 0.58 ] };
 // where a street passes under a house (PASSAGES), a wing's own paint, by a point in it: the Arco da Cadeia's
@@ -193,10 +184,8 @@ const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5
 	// and the Museu Municipal's side down the lane south of Praça de Santa Maria (Town._santaMariaFronts)
 	299063768: [ [ - 6, - 23.33 ], [ - 11, - 24.24 ], [ 0, - 22.24 ], [ 2.5, - 21.78 ], [ 5, - 21.3 ], [ 8, - 20.77 ] ],
 	// and the fronts along the outside stair just below the Arco da Cadeia, plain but for its door (Town._cadeiaEastStair)
-	299069498: [ [ 60.42, - 8.09 ] ], 299069527: [ [ 65.24, - 5.89 ] ],
-	// and that house's long side along the patio: plain but for its door (Town._smTravessaWall)
-	smPatio: SMT ? [ SMT.at( 0.9, 6.6 ) ] : [] };
-const STOREYS = { 298902328: 2, smPatio: 2,
+	299069498: [ [ 60.42, - 8.09 ] ], 299069527: [ [ 65.24, - 5.89 ] ] };
+const STOREYS = { 298902328: 2,
 	// Casa da Picva, outside Porta Este: one storey (photos references/...-img-4392, -inicio-de-rua-...)
 	299088208: 1,
 	// the houses either side of the top of Rua Porta do Vale: one storey (photo references/...-img-4397)
@@ -243,7 +232,7 @@ export class Town {
 		// footprints, cleaned, with a grid for "is this point inside another building" queries
 		const list = [];
 		this.passages = [];
-		for ( const b0 of SM_PATIO_HOUSE ? [ ...OSM.buildings, SM_PATIO_HOUSE ] : OSM.buildings ) for ( let poly of this._pieces( b0 ) ) {
+		for ( const b0 of OSM.buildings ) for ( let poly of this._pieces( b0 ) ) {
 
 			const b = poly.part ? { ...b0, id: poly.part } : b0;
 			if ( SKIP.has( b.building ) || SKIP_MAN_MADE.has( b.man_made ) || SKIP_ID.has( b.id ) ) continue;
@@ -350,6 +339,7 @@ export class Town {
 		for ( const f of list ) this._building( f, rand );
 		for ( const p of this.passages ) this._passageBody( p, rand );
 		this._smTravessaWall();
+		this._smPatioWall();
 		this._slabPath( [ [ - 58.5, 236.4 ], [ - 58.7, 241.1 ], [ - 56.6, 246.5 ], [ - 54.6, 261 ] ] );
 		// a narrower one through Porta do Vale's hall and out of it (photo references/...-img-4407)
 		if ( walls?.valePath ) this._slabPath( walls.valePath, 0.62, 0.03 );
@@ -2822,9 +2812,9 @@ Town.prototype._cadeiaEastStair = function ( at, face ) {
 // the low wall on the left going up the Travessa de Santa Maria's steps, and the patio it holds up (photos
 // references/...-1422-8d8021fc-..., -1434-ebe779fa-...): its top level with the patio, which is level with the
 // street near the top, so it grows as the street falls; ochre, a white band along its top, capped with grey
-// stones. At its far end a square planter, higher, a small tree in it. On the patio, along the house at its back,
-// two stone benches, a slab leant on the wall, a block of stone by the church's corner; the house's door, in a
-// stone frame, at the far end
+// stones. At its far end a square planter, higher, a small tree in it. On the patio, along the wall at its back
+// (_smPatioWall), two stone benches, a slab leant on it, a block of stone; the door of the annex under the
+// square, in a stone frame, at the far end
 Town.prototype._smTravessaWall = function () {
 
 	const T = this.terrain, S = santaMariaTravessa(), M = T.smTravessa, kit = this.walls;
@@ -2879,7 +2869,7 @@ Town.prototype._smTravessaWall = function () {
 
 	}
 
-	// on the patio, along the house at its back (its front at a = 6.6)
+	// on the patio, along the wall at its back (its face at a = 6.6)
 	const AB = 6.6;
 	box( - 4.2 - 0.62, - 4.2 + 0.62, AB - 0.06, AB - 0.01, P - 0.02, P + 2.25, STONE );
 	box( - 4.2 - 0.47, - 4.2 + 0.47, AB - 0.12, AB - 0.04, P, P + 2.1, DOOR );
@@ -2891,7 +2881,7 @@ Town.prototype._smTravessaWall = function () {
 
 	}
 
-	// the slab leant on the wall, and the block of stone at the house's corner by the alley
+	// the slab leant on the wall, and the block of stone at its corner by the alley
 	{
 
 		const c = S.at( 2.8, AB - 0.25 );
@@ -2903,7 +2893,8 @@ Town.prototype._smTravessaWall = function () {
 	}
 
 	// the alley's left side (photo references/...-2132-716c22e4-...): from the ochre wall's end to the house's corner
-	// a thick low parapet, whitewashed and rounded over, its top climbing with the steps; on the patio's side it
+	// a thick low parapet, whitewashed and rounded over, its top climbing with the steps (on from there the wall
+	// round the patio is that side); on the patio's side it
 	// stands as a wall down to the patio. A stone trough against it there
 	const Al = S.alley, B = M.alley;
 	if ( Al && B ) {
@@ -2911,7 +2902,7 @@ Town.prototype._smTravessaWall = function () {
 		const AP = ( sv, q ) => S.at( Al.base[ 0 ] + Al.w[ 0 ] * sv + Al.l[ 0 ] * q, Al.base[ 1 ] + Al.w[ 1 ] * sv + Al.l[ 1 ] * q );
 		const p0 = AP( 0, 0 ), p1 = AP( 1, 0 ), wv = [ p1[ 0 ] - p0[ 0 ], p1[ 1 ] - p0[ 1 ] ], q1 = AP( 0, 1 ), lv = [ q1[ 0 ] - p0[ 0 ], q1[ 1 ] - p0[ 1 ] ];
 		const yawA = Math.atan2( - wv[ 1 ], wv[ 0 ] );
-		// (from where the alley's left edge crosses the ochre wall's line to the house's corner)
+		// (from where the alley's left edge crosses the ochre wall's line to the patio wall's corner)
 		const Q0 = Al.W / 2, Q1 = Q0 + 0.42, S0 = 0.8, S1 = 5.7, N = 12;
 		const V = ( sv, q, y ) => { const p = AP( sv, q ); return [ p[ 0 ], y, p[ 1 ] ]; };
 		// (its top a smooth slope along the line of the nosings)
@@ -2958,6 +2949,85 @@ Town.prototype._smTravessaWall = function () {
 			this.colliders.addBox( new Vector3( c[ 0 ], ( P + Y ) / 2, c[ 1 ] ), new Vector3( ( s1 - s0 ) / 2, ( Y - P ) / 2, ( qb - qa ) / 2 ), yawA, { walkable: true, tag: 'wall' } );
 
 		}
+
+	}
+
+};
+
+// the wall round the patio beside the Travessa de Santa Maria's steps (photos references/...-1434-ebe779fa-...,
+// -2132-716c22e4-...): no house, a retaining wall like the one round Praça de Santa Maria's terrace, holding the
+// square's ground up behind it (TerrainData fills it to the square's level) and standing about a metre over it;
+// whitewashed, 0.6 m thick, its top flat, an ochre foot on the patio's side. Across the patio's far end, along
+// its back, and on up the alley's left side past the parapet. In it, the annex under the square: its door at the
+// patio's far end (_smTravessaWall), two windows in stone frames across the far end
+Town.prototype._smPatioWall = function () {
+
+	const T = this.terrain, S = santaMariaTravessa(), M = T.smTravessa, kit = this.walls;
+	if ( ! S || ! M || ! S.wall || M.square === undefined ) return;
+	const P = M.patio + 0.04, Y = M.square + 1.0, B0 = M.patio - 0.6, TH = S.wallTh;
+	const OCHRE = srgbToLinear( [ 0.84, 0.6, 0.2 ] ), WHITE = srgbToLinear( [ 0.92, 0.91, 0.88 ] );
+	const V = ( q, y ) => { const p = S.at( q[ 0 ], q[ 1 ] ); return [ p[ 0 ], y, p[ 1 ] ]; };
+	const W = S.wall;
+	let u0 = 0;
+	for ( let i = 0; i + 1 < W.length; i ++ ) {
+
+		const A = W[ i ], B = W[ i + 1 ], L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] ), t = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ];
+		// (its face toward the patio or the alley: right of the way along it; its back TH behind, toward the square)
+		const f = [ t[ 1 ], - t[ 0 ] ], Ab = [ A[ 0 ] - f[ 0 ] * TH, A[ 1 ] - f[ 1 ] * TH ], Bb = [ B[ 0 ] - f[ 0 ] * TH, B[ 1 ] - f[ 1 ] * TH ];
+		const wf = ( q ) => { const p0 = S.at( 0, 0 ), p = S.at( q[ 0 ], q[ 1 ] ); return [ p[ 0 ] - p0[ 0 ], 0, p[ 1 ] - p0[ 1 ] ]; };
+		const face = wf( f ), u1 = u0 + L, alley = i === W.length - 2;
+		// (the plaster's foot band in the kit's colour: ochre on the patio's side, none up the alley's)
+		kit.color = alley ? WHITE : OCHRE;
+		kit.vdata = [ L, 1, 0.71 + i * 0.1, 0 ];
+		kit.quadFacing( V( A, B0 ), V( B, B0 ), V( B, Y ), V( A, Y ), face, [ [ u0, B0 - P ], [ u1, B0 - P ], [ u1, Y - P ], [ u0, Y - P ] ] );
+		kit.color = WHITE;
+		kit.quadFacing( V( Ab, B0 ), V( Bb, B0 ), V( Bb, Y ), V( Ab, Y ), [ - face[ 0 ], 0, - face[ 2 ] ], [ [ u0, 3 ], [ u1, 3 ], [ u1, 3 + Y - B0 ], [ u0, 3 + Y - B0 ] ] );
+		kit.quadFacing( V( A, Y ), V( B, Y ), V( Bb, Y ), V( Ab, Y ), [ 0, 1, 0 ], [ [ u0, 8 ], [ u1, 8 ], [ u1, 8.6 ], [ u0, 8.6 ] ] );
+		const c = S.at( ( A[ 0 ] + B[ 0 ] + Ab[ 0 ] + Bb[ 0 ] ) / 4, ( A[ 1 ] + B[ 1 ] + Ab[ 1 ] + Bb[ 1 ] ) / 4 ), dir = wf( t );
+		this.colliders.addBox( new Vector3( c[ 0 ], ( B0 + Y ) / 2, c[ 1 ] ), new Vector3( L / 2, ( Y - B0 ) / 2, TH / 2 ), Math.atan2( - dir[ 2 ], dir[ 0 ] ), { walkable: false, tag: 'wall' } );
+		// (the corner past its end: a square of wall where the next one turns)
+		if ( i + 2 < W.length ) {
+
+			const cc = S.at( B[ 0 ] - f[ 0 ] * TH / 2 + t[ 0 ] * TH / 2, B[ 1 ] - f[ 1 ] * TH / 2 + t[ 1 ] * TH / 2 );
+			kit.color = WHITE;
+			kit.vdata = [ 1, 1, 0.77, 0 ];
+			kit.box( cc[ 0 ], ( B0 + Y ) / 2, cc[ 1 ], TH, Y - B0, TH, Math.atan2( - dir[ 2 ], dir[ 0 ] ), 'bottom' );
+
+		}
+
+		// its open ends: at the far end against the planter, and at the alley's top
+		for ( const [ E, Eb, first ] of [ [ A, Ab, i === 0 ], [ B, Bb, i === W.length - 2 ] ] ) {
+
+			if ( ! first ) continue;
+			kit.color = WHITE;
+			kit.vdata = [ TH, 1, 0.73, 0 ];
+			const out = E === A ? [ - dir[ 0 ], 0, - dir[ 2 ] ] : dir;
+			kit.quadFacing( V( E, B0 ), V( Eb, B0 ), V( Eb, Y ), V( E, Y ), out, [ [ 0, B0 - P + 5 ], [ TH, B0 - P + 5 ], [ TH, Y - P + 5 ], [ 0, Y - P + 5 ] ] );
+
+		}
+
+		u0 = u1;
+
+	}
+
+	// the annex's two windows across the far end: grey stone frames, small panes
+	const STONE = srgbToLinear( [ 0.72, 0.7, 0.65 ] ), GLASS = srgbToLinear( [ 0.08, 0.09, 0.1 ] ), BAR = srgbToLinear( [ 0.88, 0.88, 0.86 ] );
+	const yawF = ( () => { const p0 = S.at( 0, 0 ), p1 = S.at( 0, 1 ); return Math.atan2( - ( p1[ 1 ] - p0[ 1 ] ), p1[ 0 ] - p0[ 0 ] ); } )();
+	const pane = ( a0, a1, y0, y1, proud, color ) => {
+
+		const c = S.at( W[ 0 ][ 0 ] + proud / 2, ( a0 + a1 ) / 2 );
+		kit.color = color;
+		kit.vdata = [ 0, 0, 0.53, 4 ];
+		kit.box( c[ 0 ], ( y0 + y1 ) / 2, c[ 1 ], a1 - a0, y1 - y0, proud, yawF );
+
+	};
+	for ( const a of [ 3.3, 5.0 ] ) {
+
+		const y0 = P + 1.7, w = 0.85, h = 1.05;
+		pane( a - w / 2 - 0.2, a + w / 2 + 0.2, y0 - 0.2, y0 + h + 0.2, 0.07, STONE );
+		pane( a - w / 2, a + w / 2, y0, y0 + h, 0.09, GLASS );
+		for ( let k = 1; k < 3; k ++ ) pane( a - w / 2 + w * k / 3 - 0.015, a - w / 2 + w * k / 3 + 0.015, y0, y0 + h, 0.1, BAR );
+		for ( let k = 1; k < 3; k ++ ) pane( a - w / 2, a + w / 2, y0 + h * k / 3 - 0.015, y0 + h * k / 3 + 0.015, 0.1, BAR );
 
 	}
 

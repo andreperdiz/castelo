@@ -4920,6 +4920,26 @@ export class Walls {
 		kit.color = [ 1, 1, 1 ];
 		kit.quadFacing( W3( D0, S.aW( D0 ) + 0.38 ), W3( D1, S.aW( D1 ) + 0.38 ), W3( D1, S.aW( D1 ) + 1.3 ), W3( D0, S.aW( D0 ) + 1.3 ), [ 0, 1, 0 ],
 			[ [ 0, D0 ], [ 0, D1 ], [ 0.92, D1 ], [ 0.92, D0 ] ] );
+		// behind the wall round the patio (Town._smPatioWall), on the square's side, a strip of setts at the
+		// square's level over the ground's step down to the patio under it (as behind the terrace's wall)
+		if ( S.wall && M.square !== undefined ) {
+
+			const Ws = S.wall, TH = S.wallTh, yS = M.square + 0.02;
+			for ( let i = 0; i + 2 < Ws.length; i ++ ) {
+
+				const A = Ws[ i ], B = Ws[ i + 1 ], L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] ), t = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], f = [ t[ 1 ], - t[ 0 ] ];
+				const Q = ( e, k ) => { const p = S.at( A[ 0 ] + t[ 0 ] * e - f[ 0 ] * k, A[ 1 ] + t[ 1 ] * e - f[ 1 ] * k ); return [ p[ 0 ], yS, p[ 1 ] ]; };
+				const e0 = - TH - 1.4, e1 = L + ( i + 3 < Ws.length ? TH + 1.4 : 0 );
+				kit.vdata = ROWS;
+				kit.color = [ 1, 1, 1 ];
+				kit.quadFacing( Q( e0, TH ), Q( e1, TH ), Q( e1, TH + 1.4 ), Q( e0, TH + 1.4 ), [ 0, 1, 0 ], [ [ e0, 0 ], [ e1, 0 ], [ e1, 1.4 ], [ e0, 1.4 ] ] );
+				const c = S.at( A[ 0 ] + t[ 0 ] * ( e0 + e1 ) / 2 - f[ 0 ] * ( TH + 0.7 ), A[ 1 ] + t[ 1 ] * ( e0 + e1 ) / 2 - f[ 1 ] * ( TH + 0.7 ) ), w0 = S.at( 0, 0 ), w1 = S.at( t[ 0 ], t[ 1 ] );
+				this.colliders.addBox( new Vector3( c[ 0 ], yS - 1, c[ 1 ] ), new Vector3( ( e1 - e0 ) / 2, 1, 0.7 ), Math.atan2( - ( w1[ 1 ] - w0[ 1 ] ), w1[ 0 ] - w0[ 0 ] ), { walkable: true, tag: 'wall' } );
+
+			}
+
+		}
+
 		// the alley up from the patio's top end to the square, along the church (photo references/...-2132-716c22e4-...):
 		// level cobbled treads, each with a kerb of long grey stones along its front
 		if ( M.alley ) {
