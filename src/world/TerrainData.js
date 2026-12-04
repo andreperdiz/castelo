@@ -1695,10 +1695,12 @@ export class TerrainData {
 			if ( heights[ k ] > y ) heights[ k ] = lerp( heights[ k ], y, t );
 
 		} );
-		// (each tread's floor no higher than its front)
+		// (under the cobbles falling between the arches: the night photo from under the west arch,
+		// references/...-dentrodoarcodacadeia, shows no steps there)
+		F.slope = ( d ) => yE + ( yW - yE ) * clamp( ( d - C.dEast ) / - C.dEast, 0, 1 );
 		this._stroke( [ C.at( C.dEast - 0.3, 0 ), C.at( - 0.3, 0 ) ], C.half + 0.1, 0.8, ( k, t ) => {
 
-			const d = along( ...pos( k ) ), y = yE + F.rise * clamp( Math.floor( ( d - F.d0 ) / F.tread ), 0, F.N ) - 0.1;
+			const d = along( ...pos( k ) ), y = F.slope( d ) - 0.15;
 			if ( heights[ k ] > y ) heights[ k ] = lerp( heights[ k ], y, t );
 
 		} );

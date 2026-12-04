@@ -5240,31 +5240,20 @@ export class Walls {
 
 		}
 
-		// under the arch (photo references/...-1357-471bd24d-...): from its east face a threshold, then a flight of
-		// grey stone steps up, each with a paler nosing; from the top one, level on to the west face
-		if ( ! F ) return;
-		const H = C.half + 0.05, block = ( d0, d1, top, color, seed ) => {
+		// between the arches (the night photo from under the west arch, references/...-dentrodoarcodacadeia): calçada
+		// falling from the west face to the east, no steps
+		if ( ! F?.slope ) return;
+		const H = C.half + 0.05, d0 = C.dEast - 0.3, d1 = 0.02, NS = 12;
+		kit.vdata = ROWS;
+		kit.color = [ 1, 1, 1 ];
+		for ( let k = 0; k < NS; k ++ ) {
 
-			const c = P( ( d0 + d1 ) / 2, 0 ), bottom = F.yE - 0.5;
-			kit.vdata = [ seed, 0.6, 0, 0 ];
-			kit.color = color;
-			kit.box( c[ 0 ], ( top + bottom ) / 2, c[ 1 ], d1 - d0, top - bottom, 2 * H, yaw, 'bottom' );
-			this.colliders.addBox( new Vector3( c[ 0 ], ( top + bottom ) / 2, c[ 1 ] ), new Vector3( ( d1 - d0 ) / 2, ( top - bottom ) / 2, H ), yaw, { walkable: true, tag: 'stair' } );
-
-		};
-		const GREY = lin( [ 0.66, 0.65, 0.62 ] ), PALE = lin( [ 0.82, 0.8, 0.75 ] );
-		block( C.dEast - 0.3, F.d0, F.yE + 0.02, GREY, 0.31 );
-		for ( let k = 0; k < F.N; k ++ ) {
-
-			const d0 = F.d0 + k * F.tread, d1 = k === F.N - 1 ? 0.02 : d0 + F.tread + 0.01, top = F.yE + F.rise * ( k + 1 );
-			block( d0, d1, top, GREY, 0.29 + k * 0.03 );
-			const c = P( d0 + 0.08, 0 );
-			kit.vdata = [ 0.43 + k * 0.05, 0.55, 0, 0 ];
-			kit.color = PALE;
-			kit.box( c[ 0 ], top - 0.07 + 0.005, c[ 1 ], 0.16, 0.14, 2 * H + 0.01, yaw );
+			const a0 = d0 + ( d1 - d0 ) * k / NS, a1 = d0 + ( d1 - d0 ) * ( k + 1 ) / NS, y0 = F.slope( a0 ) + 0.02, y1 = F.slope( a1 ) + 0.02;
+			kit.quadFacing( V( a0, - H, y0 ), V( a1, - H, y1 ), V( a1, H, y1 ), V( a0, H, y0 ), [ 0, 1, 0 ], [ [ - H, a0 ], [ - H, a1 ], [ H, a1 ], [ H, a0 ] ] );
+			const c = P( ( a0 + a1 ) / 2, 0 ), ym = ( y0 + y1 ) / 2;
+			this.colliders.addBox( new Vector3( c[ 0 ], ym - 0.5, c[ 1 ] ), new Vector3( ( a1 - a0 ) / 2 + 0.01, 0.5, H ), yaw, { walkable: true, tag: 'ground' } );
 
 		}
-
 	}
 
 	// The Igreja da Misericórdia's front to its Largo (photo references/...-1512-...; Town leaves it without painted

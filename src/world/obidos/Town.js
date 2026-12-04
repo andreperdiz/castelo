@@ -66,10 +66,13 @@ const SKIP_ID = new Set( [ 1276312776, 1276312777, 475653566, 1276297062, 142456
 // at across from the middle, springing spring over the street, depth thick); eastStair, the method that builds
 // what stands before that face. The Arco da Cadeia's east face as the photos from below show it (references/
 // ...-1357-471bd24d-... and one from just past it): round, from the wing's wall on the right (looking up) to
-// behind the outside stair on the left, which hides its left half from further down
+// behind the outside stair on the left, which hides its left half from further down. court: no vault all the way,
+// the body over the passage only from s0 to the west face, open between it and the east wall; its fit, the method
+// that furnishes that space (the night photo from under the west arch, references/...-dentrodoarcodacadeia)
 const PASSAGES = { 299064346: { street: 1177937020, half: 1.3 },
 	299069498: { street: 1177937022, half: 1.75, shift: - 0.4, spring: 1.55, point: 1.25, ring: [ 1.05, 0.74, 0.5 ], front: '_cadeiaFront',
-		levels: 'cadeia', springEast: 2.4, east: { half: 1.2, at: 0.3, spring: 2.6, depth: 0.6 }, eastStair: '_cadeiaEastStair' } };
+		levels: 'cadeia', springEast: 2.4, east: { half: 1.2, at: 0.3, spring: 2.6, depth: 0.6 }, eastStair: '_cadeiaEastStair',
+		court: { s0: 2.4, fit: '_cadeiaCourt' } } };
 // the Auditório (Casa da Música) without its south wing, where the steps by Porta da Vila are built (its
 // terrace along Rua Direita: Walls._casaDaMusicaTerrace)
 const OUTLINE = { 298902328: [ [ - 64.4, 195.6 ], [ - 68.3, 195.2 ], [ - 76.8, 197.3 ], [ - 75, 206.1 ], [ - 72, 214 ], [ - 70.5, 214.5 ], [ - 60.2, 214.5 ], [ - 64.4, 195.6 ] ],
@@ -189,7 +192,7 @@ const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5
 	// and the Museu Municipal's side down the lane south of Praça de Santa Maria (Town._santaMariaFronts)
 	299063768: [ [ - 6, - 23.33 ], [ - 11, - 24.24 ], [ 0, - 22.24 ], [ 2.5, - 21.78 ], [ 5, - 21.3 ], [ 8, - 20.77 ] ],
 	// and the fronts along the outside stair just below the Arco da Cadeia, plain but for its door (Town._cadeiaEastStair)
-	299069498: [ [ 60.42, - 8.09 ] ], 299069527: [ [ 65.24, - 5.89 ] ],
+	299069498: [ [ 60.42, - 8.09 ], [ 55.7, - 11.4 ], [ 57.26, - 14.52 ] ], 299069527: [ [ 65.24, - 5.89 ] ], // (and the walls of the court between the arches)
 	// and the fronts up the Travessa Arco da Cadeia from the arch on the right (Town._cadeiaLeftFront)
 	299083837: [ [ 52.3, - 17.95 ] ], 299083836: [ [ 47.7, - 20.4 ] ],
 	// and the white-doored house's front along it, plain but for its door and the window over the stair
@@ -455,6 +458,21 @@ export class Town {
 			kit.vdata = [ 1, 0, 0, 0 ];
 			kit.box( x, y, z, 0.22, 0.46, 0.22, yaw, 'top bottom' );
 			this.lights.push( { position: new Vector3( x, y - 0.05, z ), color: warm, intensity: 7, range: 13, kind: 'lantern', flicker: 0.05 } );
+
+		}
+
+		// lanterns placed by hand (the court between the Arco da Cadeia's arches: _cadeiaCourt), on a wall at
+		// ( px, pz ) facing ( nx, nz ), y up
+		for ( const { px, pz, nx, nz, y } of this.extraLanterns || [] ) {
+
+			const lx = px + nx * 0.32, lz = pz + nz * 0.32, yaw = Math.atan2( - nz, nx );
+			kit.vdata = [ 0, 0, 0, 0 ];
+			kit.box( px + nx * 0.17, y + 0.28, pz + nz * 0.17, 0.34, 0.04, 0.04, yaw );
+			kit.box( lx, y + 0.2, lz, 0.26, 0.05, 0.26, yaw );
+			kit.box( lx, y - 0.2, lz, 0.2, 0.05, 0.2, yaw );
+			kit.vdata = [ 1, 0, 0, 0 ];
+			kit.box( lx, y, lz, 0.2, 0.36, 0.2, yaw, 'top bottom' );
+			this.lights.push( { position: new Vector3( lx + nx * 0.25, y - 0.05, lz + nz * 0.25 ), color: warm, intensity: 7, range: 11, kind: 'lantern', flicker: 0.05 } );
 
 		}
 
@@ -2435,7 +2453,9 @@ Town.prototype._passageBody = function ( p, rand ) {
 	kit.vdata = stone ? [ 17.3, 0.45, 0, 0 ] : [ L, 1, 0.31, 0 ];
 	const SUB = 16; // (fewer and the vault shows its facets)
 	const faces = O.east ? [ [ L / 2, 1 ] ] : [ [ - L / 2, - 1 ], [ L / 2, 1 ] ];
-	for ( const [ s, dir ] of faces ) {
+	// (with a court the body is only over the west part; its inner face looks into the court)
+	const sB = O.court ? O.court.s0 : - L / 2;
+	for ( const [ s, dir ] of O.court ? [ ...faces, [ sB, - 1 ] ] : faces ) {
 
 		// a face: from the arch up to the top, in slices across the passage
 		for ( let k = 0; k < SUB; k ++ ) {
@@ -2452,8 +2472,8 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 		// the soffit
 		const a0 = - R + 2 * R * k / SUB, a1 = a0 + 2 * R / SUB;
-		const P0 = at( - L / 2, a0 ), P1 = at( - L / 2, a1 ), Q0 = at( L / 2, a0 ), Q1 = at( L / 2, a1 );
-		kit.quadFacing( [ P0[ 0 ], archY( a0 ), P0[ 1 ] ], [ P1[ 0 ], archY( a1 ), P1[ 1 ] ], [ Q1[ 0 ], archY( a1, L / 2 ), Q1[ 1 ] ], [ Q0[ 0 ], archY( a0, L / 2 ), Q0[ 1 ] ], [ 0, - 1, 0 ] );
+		const P0 = at( sB, a0 ), P1 = at( sB, a1 ), Q0 = at( L / 2, a0 ), Q1 = at( L / 2, a1 );
+		kit.quadFacing( [ P0[ 0 ], archY( a0, sB ), P0[ 1 ] ], [ P1[ 0 ], archY( a1, sB ), P1[ 1 ] ], [ Q1[ 0 ], archY( a1, L / 2 ), Q1[ 1 ] ], [ Q0[ 0 ], archY( a0, L / 2 ), Q0[ 1 ] ], [ 0, - 1, 0 ] );
 
 	}
 
@@ -2478,7 +2498,7 @@ Town.prototype._passageBody = function ( p, rand ) {
 			// (the slice's middle decides whether it is the arch's or beside it)
 			const open = Math.abs( ( a0 + a1 ) / 2 - c2 ) < r2, y0 = open ? low( a0 ) : gE - 0.3, y1 = open ? low( a1 ) : gE - 0.3;
 			kit.quadFacing( V( s0, a0, y0 ), V( s0, a1, y1 ), V( s0, a1, top ), V( s0, a0, top ), out, [ [ a0 + R, y0 - g ], [ a1 + R, y1 - g ], [ a1 + R, top - g ], [ a0 + R, top - g ] ] );
-			const v0 = archY( a0, s1 ), v1 = archY( a1, s1 );
+			const v0 = O.court ? top : archY( a0, s1 ), v1 = O.court ? top : archY( a1, s1 );
 			if ( v0 > y0 || v1 > y1 ) kit.quadFacing( V( s1, a0, y0 ), V( s1, a1, y1 ), V( s1, a1, Math.max( y1, v1 ) ), V( s1, a0, Math.max( y0, v0 ) ), inn );
 			if ( open ) kit.quadFacing( V( s0, a0, y0 ), V( s0, a1, y1 ), V( s1, a1, y1 ), V( s1, a0, y0 ), [ 0, - 1, 0 ] );
 
@@ -2488,6 +2508,29 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 			const a = c2 + side * r2;
 			kit.quadFacing( V( s0, a, gE - 0.3 ), V( s1, a, gE - 0.3 ), V( s1, a, sp ), V( s0, a, sp ), [ - p.n[ 0 ] * side, 0, - p.n[ 1 ] * side ] );
+
+		}
+
+		if ( O.court ) {
+
+			// its top, open to the sky over the court; solid over its arch
+			kit.quadFacing( V( s0, - R, top ), V( s0, R, top ), V( s1, R, top ), V( s1, - R, top ), [ 0, 1, 0 ] );
+			// on its court side a ring of rough voussoirs round the arch, as the night photo shows it
+			const sk2 = this.stoneWalls, hs = ( k ) => { const x = Math.sin( k * 12.9898 + 7.3 ) * 43758.5453; return x - Math.floor( x ); };
+			sk2.vdata = [ 17.3, 0.6, 0, 0 ];
+			const NV = 21, sF = s1 + 0.04;
+			for ( let k = 0; k < NV; k ++ ) {
+
+				const g = 0.012 / r2, t0 = Math.PI * k / NV + ( k ? g : 0 ), t1 = Math.PI * ( k + 1 ) / NV - ( k < NV - 1 ? g : 0 ), W = 0.24 + 0.1 * hs( k );
+				const qv = ( t, rr, ss ) => V( ss, c2 + Math.cos( t ) * rr, sp + Math.sin( t ) * rr );
+				sk2.color = [ 1.0, 0.8, 0.6 ].map( ( v, i ) => ( v + ( [ 0.9, 0.84, 0.74 ][ i ] - v ) * hs( k + 0.5 ) * 0.4 ) * ( 0.72 + 0.38 * hs( k + 1.7 ) ) );
+				sk2.quadFacing( qv( t0, r2, sF ), qv( t1, r2, sF ), qv( t1, r2 + W, sF ), qv( t0, r2 + W, sF ), inn );
+				const tm = ( t0 + t1 ) / 2, rd = [ Math.cos( tm ), Math.sin( tm ) ], od = at( 0, rd[ 0 ] ), o0 = at( 0, 0 );
+				sk2.quadFacing( qv( t0, r2 + W, s1 ), qv( t1, r2 + W, s1 ), qv( t1, r2 + W, sF ), qv( t0, r2 + W, sF ), [ od[ 0 ] - o0[ 0 ], rd[ 1 ], od[ 1 ] - o0[ 1 ] ] );
+
+			}
+			const m = at( ( s0 + s1 ) / 2, 0 ), y0 = sp + r2;
+			this.colliders.addBox( new Vector3( m[ 0 ], ( y0 + top ) / 2, m[ 1 ] ), new Vector3( E.depth / 2, ( top - y0 ) / 2, R ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
 
 		}
 
@@ -2652,10 +2695,10 @@ Town.prototype._passageBody = function ( p, rand ) {
 	// its roof: a gable along the passage, eaves over the wings' walls
 	roof.color = [ 1, 1, 1 ];
 	roof.vdata = [ rand(), 0.5, 0, 0 ];
-	const RISE = 1.0, ridge = [ at( - L / 2, 0 ), at( L / 2, 0 ) ];
+	const RISE = 1.0, ridge = [ at( sB, 0 ), at( L / 2, 0 ) ];
 	for ( const side of [ - 1, 1 ] ) {
 
-		const e0 = at( - L / 2, side * ( R + 0.35 ) ), e1 = at( L / 2, side * ( R + 0.35 ) );
+		const e0 = at( sB, side * ( R + 0.35 ) ), e1 = at( L / 2, side * ( R + 0.35 ) );
 		roof.quadFacing( [ ridge[ 0 ][ 0 ], top + RISE, ridge[ 0 ][ 1 ] ], [ ridge[ 1 ][ 0 ], top + RISE, ridge[ 1 ][ 1 ] ], [ e1[ 0 ], top - 0.1, e1[ 1 ] ], [ e0[ 0 ], top - 0.1, e0[ 1 ] ],
 			[ p.n[ 0 ] * side * 0.7, 1, p.n[ 1 ] * side * 0.7 ], [ [ 0, 0 ], [ L, 0 ], [ L, R + 0.6 ], [ 0, R + 0.6 ] ] );
 
@@ -2665,11 +2708,13 @@ Town.prototype._passageBody = function ( p, rand ) {
 	const STEPS = O.spring ? 4 : 1;
 	for ( let i = 0; i < STEPS; i ++ ) {
 
-		const s0 = - L / 2 + L * i / STEPS, s1 = s0 + L / STEPS, mid = at( ( s0 + s1 ) / 2, 0 );
+		const s0 = sB + ( L / 2 - sB ) * i / STEPS, s1 = s0 + ( L / 2 - sB ) / STEPS, mid = at( ( s0 + s1 ) / 2, 0 );
 		const y0 = O.spring ? Math.max( archY( 0, s0 ), archY( 0, s1 ) ) : spring;
-		this.colliders.addBox( new Vector3( mid[ 0 ], ( y0 + top ) / 2, mid[ 1 ] ), new Vector3( L / STEPS / 2, ( top - y0 ) / 2, R ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
+		this.colliders.addBox( new Vector3( mid[ 0 ], ( y0 + top ) / 2, mid[ 1 ] ), new Vector3( ( s1 - s0 ) / 2, ( top - y0 ) / 2, R ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
 
 	}
+
+	if ( O.court?.fit ) this[ O.court.fit ]( { at, L, R, sW: sB, sE: - L / 2 + ( O.east ? O.east.depth : 0 ), u: p.u, n: p.n } );
 
 };
 
@@ -2876,6 +2921,94 @@ Town.prototype._cadeiaStair = function ( at, face, H ) {
 		box( WX - WW / 2, WX + WW / 2, - 0.1, 0.09, WY, WY + WH, srgbToLinear( [ 0.1, 0.11, 0.12 ] ) );
 		for ( let k = 0; k <= 2; k ++ ) box( WX - WW / 2 + WW * k / 2 - 0.02, WX - WW / 2 + WW * k / 2 + 0.02, - 0.1, 0.1, WY, WY + WH, DOOR );
 		for ( let k = 0; k <= 3; k ++ ) box( WX - WW / 2, WX + WW / 2, - 0.1, 0.1, WY + WH * k / 3 - 0.02, WY + WH * k / 3 + 0.02, DOOR );
+
+	}
+
+};
+
+// the court between the Arco da Cadeia's arches (the night photo from under the west arch, references/
+// ...-dentrodoarcodacadeia): open to the sky between the house over the west arch and the east wall, its floor
+// the cobbles falling between the two (Walls lays them). On the right going down the Bar Arco da Cadeia's door,
+// a lantern over it, before it a raised terrace with two steps up at its near end, a red table and chairs on it,
+// a low white wall with an iron gate at its far end; on the left a stone ledge to sit on along the wall,
+// cushions on it, a wooden door over it by the west arch
+Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n } ) {
+
+	const T = this.terrain, F = T.cadeia, kit = this.walls;
+	if ( ! F ) return;
+	const floorY = ( s ) => F.yE + ( F.yW - F.yE ) * ( s + L / 2 ) / L;
+	const yaw = Math.atan2( - u[ 1 ], u[ 0 ] );
+	const box = ( s0, s1, a0, a1, y0, y1, color, { plaster = false, walk = null } = {} ) => {
+
+		const c = at( ( s0 + s1 ) / 2, ( a0 + a1 ) / 2 ), ls = Math.abs( s1 - s0 ), la = Math.abs( a1 - a0 );
+		kit.color = color;
+		kit.vdata = plaster ? [ ls, 1, 0.57, 0 ] : [ 0, 0, 0.53, 4 ];
+		kit.box( c[ 0 ], ( y0 + y1 ) / 2, c[ 1 ], ls, y1 - y0, la, yaw, 'bottom' );
+		if ( walk !== null ) this.colliders.addBox( new Vector3( c[ 0 ], ( y0 + y1 ) / 2, c[ 1 ] ), new Vector3( ls / 2, ( y1 - y0 ) / 2, la / 2 ), yaw, { walkable: walk, tag: 'house' } );
+
+	};
+	const STONE = srgbToLinear( [ 0.74, 0.7, 0.62 ] ), PALE = srgbToLinear( [ 0.82, 0.79, 0.72 ] ), WHITE = srgbToLinear( [ 0.92, 0.91, 0.88 ] );
+	const RED = srgbToLinear( [ 0.62, 0.12, 0.1 ] ), DARK = srgbToLinear( [ 0.12, 0.08, 0.07 ] ), IRON = srgbToLinear( [ 0.05, 0.05, 0.05 ] );
+	const WOOD = srgbToLinear( [ 0.36, 0.22, 0.14 ] ), CUSHION = srgbToLinear( [ 0.55, 0.3, 0.16 ] ), FRAME = srgbToLinear( [ 0.7, 0.68, 0.62 ] );
+	// the terrace before the bar, on the right going down (+a)
+	const t0 = sE + 0.1, t1 = - 1.0, A0 = 0.5, yT = floorY( t1 ) + 0.42;
+	box( t0, t1, A0, R + 0.05, floorY( t0 ) - 0.3, yT - 0.06, STONE, { walk: true } );
+	box( t0, t1, A0 - 0.02, R + 0.05, yT - 0.06, yT, PALE, { walk: true } );
+	// two steps up at its near end
+	box( t1, t1 + 0.32, A0 + 0.15, R + 0.05, floorY( t1 ) - 0.3, yT - 0.14, STONE, { walk: true } );
+	box( t1 + 0.32, t1 + 0.62, A0 + 0.15, R + 0.05, floorY( t1 + 0.4 ) - 0.3, Math.max( floorY( t1 + 0.62 ) + 0.02, yT - 0.28 ), STONE, { walk: true } );
+	// the low white wall at its far end along its edge, an iron gate beside it
+	box( t0, t0 + 0.9, A0 - 0.12, A0 + 0.06, floorY( t0 ) - 0.3, yT + 0.85, WHITE, { plaster: true, walk: false } );
+	for ( let k = 0; k < 6; k ++ ) box( t0 + 0.95 + k * 0.1, t0 + 0.97 + k * 0.1, A0 - 0.05, A0 - 0.02, yT, yT + 0.85, IRON );
+	box( t0 + 0.92, t0 + 1.55, A0 - 0.06, A0 - 0.01, yT + 0.8, yT + 0.85, IRON );
+	// the red table and two chairs on it
+	{
+
+		const ts = ( t0 + t1 ) / 2 + 0.3, ta = ( A0 + R ) / 2 + 0.05;
+		box( ts - 0.35, ts + 0.35, ta - 0.3, ta + 0.3, yT + 0.7, yT + 0.75, RED );
+		for ( const [ ds, da ] of [ [ - 0.3, - 0.25 ], [ 0.3, - 0.25 ], [ - 0.3, 0.25 ], [ 0.3, 0.25 ] ] ) box( ts + ds - 0.02, ts + ds + 0.02, ta + da - 0.02, ta + da + 0.02, yT, yT + 0.7, DARK );
+		for ( const ds of [ - 0.75, 0.75 ] ) {
+
+			box( ts + ds - 0.2, ts + ds + 0.2, ta - 0.2, ta + 0.2, yT + 0.42, yT + 0.46, RED );
+			box( ts + ds + Math.sign( ds ) * 0.18, ts + ds + Math.sign( ds ) * 0.2, ta - 0.2, ta + 0.2, yT + 0.46, yT + 0.9, DARK );
+			for ( const da of [ - 0.17, 0.17 ] ) box( ts + ds - 0.17, ts + ds - 0.15, ta + da - 0.01, ta + da + 0.01, yT, yT + 0.42, DARK );
+
+		}
+
+	}
+
+	// the bar's door in the right wall, in a stone frame, the lantern over it
+	{
+
+		const ds = ( t0 + t1 ) / 2 - 0.4, DW = 0.9, DH = 2.15, Fw = 0.15, aw = R - 0.02;
+		box( ds - DW / 2 - Fw, ds + DW / 2 + Fw, aw - 0.06, aw + 0.02, yT, yT + DH + Fw, FRAME );
+		box( ds - DW / 2, ds + DW / 2, aw - 0.08, aw - 0.04, yT, yT + DH, WOOD );
+		const pW = at( ds, R );
+		( this.extraLanterns ||= [] ).push( { px: pW[ 0 ], pz: pW[ 1 ], nx: - n[ 0 ], nz: - n[ 1 ], y: yT + DH + 0.75 } );
+
+	}
+
+	// on the left (-a) the stone ledge along the wall, cushions on it, the wooden door over it by the west arch
+	{
+
+		const l0 = - 0.6, l1 = sW - 0.05, yL = floorY( ( l0 + l1 ) / 2 ) + 0.48;
+		box( l0, l1, - R - 0.05, - R + 0.5, floorY( l0 ) - 0.3, yL - 0.06, STONE, { walk: true } );
+		box( l0 - 0.03, l1, - R - 0.05, - R + 0.53, yL - 0.06, yL, PALE, { walk: true } );
+		for ( const cs of [ l0 + 0.5, l0 + 1.1, l1 - 0.6 ] ) box( cs - 0.24, cs + 0.24, - R + 0.02, - R + 0.46, yL, yL + 0.16, CUSHION );
+		const dd = l1 - 0.7, DW = 0.85, DH = 2.0, aw = - R + 0.02;
+		box( dd - DW / 2 - 0.12, dd + DW / 2 + 0.12, aw - 0.02, aw + 0.05, yL, yL + DH + 0.12, FRAME );
+		box( dd - DW / 2, dd + DW / 2, aw + 0.03, aw + 0.07, yL, yL + DH, WOOD );
+
+	}
+
+	// the court's side walls plain cream, without the painted feet of the houses' outer fronts (night photo)
+	for ( const side of [ - 1, 1 ] ) {
+
+		const a = side * ( R - 0.01 ), A = at( sE, a ), B = at( sW, a ), y0 = floorY( sE ) - 0.4, y1 = floorY( sW ) + 3.2, len = sW - sE;
+		kit.color = srgbToLinear( [ 0.9, 0.87, 0.8 ] );
+		kit.vdata = [ len, 1, 0.63 + side * 0.1, 0 ];
+		kit.quadFacing( [ A[ 0 ], y0, A[ 1 ] ], [ B[ 0 ], y0, B[ 1 ] ], [ B[ 0 ], y1, B[ 1 ] ], [ A[ 0 ], y1, A[ 1 ] ], [ - n[ 0 ] * side, 0, - n[ 1 ] * side ],
+			[ [ 0, - 3 ], [ len, - 3 ], [ len, y1 - y0 - 3 ], [ 0, y1 - y0 - 3 ] ] );
 
 	}
 
