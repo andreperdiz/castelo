@@ -2957,7 +2957,8 @@ Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n } ) {
 	// two steps up at its near end
 	box( t1, t1 + 0.32, A0 + 0.15, R + 0.05, floorY( t1 ) - 0.3, yT - 0.14, STONE, { walk: true } );
 	box( t1 + 0.32, t1 + 0.62, A0 + 0.15, R + 0.05, floorY( t1 + 0.4 ) - 0.3, Math.max( floorY( t1 + 0.62 ) + 0.02, yT - 0.28 ), STONE, { walk: true } );
-	// an iron railing along its edge from its far end to the steps (as asked over a screenshot: no wall there)
+	// an iron railing in an L round the seat: along its edge from the steps to its far end and across that to the
+	// wall (as asked over screenshots: no wall there)
 	{
 
 		const r0 = t0 + 0.02, r1 = t1 - 0.04, ar = A0 + 0.03, HR = 0.9;
@@ -2973,6 +2974,20 @@ Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n } ) {
 
 		const c = at( ( r0 + r1 ) / 2, ar );
 		this.colliders.addBox( new Vector3( c[ 0 ], yT + HR / 2, c[ 1 ] ), new Vector3( ( r1 - r0 ) / 2, HR / 2, 0.04 ), yaw, { walkable: false, tag: 'rail' } );
+		// and on round the far end to the wall, in an L round the seat
+		const q0 = ar, q1 = R - 0.02, sr = r0;
+		box( sr - 0.025, sr + 0.025, q0, q1, yT + HR - 0.04, yT + HR, IRON );
+		box( sr - 0.015, sr + 0.015, q0, q1, yT + 0.1, yT + 0.13, IRON );
+		const NQ = Math.round( ( q1 - q0 ) / 0.12 );
+		for ( let k = 1; k <= NQ; k ++ ) {
+
+			const ak = q0 + ( q1 - q0 ) * k / NQ, w = k === NQ ? 0.03 : 0.012;
+			box( sr - w, sr + w, ak - w, ak + w, yT, yT + HR, IRON );
+
+		}
+
+		const ce = at( sr, ( q0 + q1 ) / 2 );
+		this.colliders.addBox( new Vector3( ce[ 0 ], yT + HR / 2, ce[ 1 ] ), new Vector3( 0.04, HR / 2, ( q1 - q0 ) / 2 ), yaw, { walkable: false, tag: 'rail' } );
 
 	}
 
