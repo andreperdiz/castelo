@@ -3,7 +3,7 @@ import { MeshKit } from './MeshKit.js';
 import { OSM, pointInPolygon, polygonArea, SegmentIndex } from './Geo.js';
 import { orientedBox } from './Walls.js';
 import { mulberry32 } from '../../util/Noise.js';
-import { ORNELAS_MARKERS, SANTA_MARIA_CHAPEL as CH, santaMariaTravessa } from '../TerrainData.js';
+import { ORNELAS_MARKERS, SANTA_MARIA_CHAPEL as CH, santaMariaTravessa, cadeiaLane } from '../TerrainData.js';
 
 // distance from ( x, z ) to the segment a-b
 const segDist = ( x, z, a, b ) => {
@@ -137,6 +137,9 @@ const PAINT = { 298902328: [ 0.08, 0.2, 0.72 ],
 	299088405: [ 0.88, 0.66, 0.2 ],
 	// down the Travessa Arco da Cadeia from the arch, on the left looking up (photo references/...-1357-471bd24d-...): a black foot
 	299069527: [ 0.05, 0.05, 0.06 ],
+	// up the Travessa Arco da Cadeia from the arch, on the right going up: the small house by the arch ochre, the
+	// next one blue (photo references/...-1336-...; their fronts Town._cadeiaLeftFront)
+	299083837: [ 0.84, 0.6, 0.2 ], 299083836: [ 0.1, 0.27, 0.78 ],
 	// behind Praça de Santa Maria's terrace (photo references/...-1113-...): window surrounds of grey stone
 	299063325: [ 0.7, 0.66, 0.58 ], '299063419a': [ 0.93, 0.92, 0.89 ], '299063419b': [ 0.7, 0.66, 0.58 ], '299063419d': [ 0.7, 0.66, 0.58 ], '299063419e': [ 0.7, 0.66, 0.58 ], 298877060: [ 0.88, 0.66, 0.2 ], '147555812n': [ 0.82, 0.72, 0.55 ], '147555812a': [ 0.82, 0.72, 0.55 ], '147555812s': [ 0.82, 0.72, 0.55 ], '147555812e': [ 0.82, 0.72, 0.55 ], '147555812c': [ 0.6, 0.58, 0.53 ], '299063419c': [ 0.7, 0.66, 0.58 ] };
 // where a street passes under a house (PASSAGES), a wing's own paint, by a point in it: the Arco da Cadeia's
@@ -184,7 +187,9 @@ const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5
 	// and the Museu Municipal's side down the lane south of Praça de Santa Maria (Town._santaMariaFronts)
 	299063768: [ [ - 6, - 23.33 ], [ - 11, - 24.24 ], [ 0, - 22.24 ], [ 2.5, - 21.78 ], [ 5, - 21.3 ], [ 8, - 20.77 ] ],
 	// and the fronts along the outside stair just below the Arco da Cadeia, plain but for its door (Town._cadeiaEastStair)
-	299069498: [ [ 60.42, - 8.09 ] ], 299069527: [ [ 65.24, - 5.89 ] ] };
+	299069498: [ [ 60.42, - 8.09 ] ], 299069527: [ [ 65.24, - 5.89 ] ],
+	// and the fronts up the Travessa Arco da Cadeia from the arch on the right (Town._cadeiaLeftFront)
+	299083837: [ [ 52.3, - 17.95 ] ], 299083836: [ [ 47.7, - 20.4 ] ] };
 const STOREYS = { 298902328: 2,
 	// Casa da Picva, outside Porta Este: one storey (photos references/...-img-4392, -inicio-de-rua-...)
 	299088208: 1,
@@ -363,6 +368,7 @@ export class Town {
 		this._ornelasGardenWall( list );
 		this._ornelasFork( list );
 		this._santaMariaFronts( list );
+		this._cadeiaLeftFront( list );
 		this.edges = list;
 		this._lanterns( materials, rand );
 
@@ -604,6 +610,85 @@ export class Town {
 
 		};
 		return { at, out, ground, plaster, part, opening, pot, STONE };
+
+	}
+
+	// Up the Travessa Arco da Cadeia from the arch, on the right going up (on the left looking down at the arch from
+	// its top, photo references/...-1336-75eb9309-...): one house painted ochre across the whole front of the small
+	// house by the arch and the first two metres of the next: an ochre foot, an ochre band up each corner, a green
+	// door half glazed in an ochre frame with two stone steps down to the lane, a tall arched niche either side of
+	// it, a window over it in an ochre frame; then a blue band up the next house, white over a blue foot
+	_cadeiaLeftFront( list ) {
+
+		const find = ( id ) => list.find( ( q ) => q.b.id === id );
+		const fa = find( 299083837 ), fb = find( 299083836 ), C = cadeiaLane(), F = this.terrain.cadeia;
+		if ( ! fa || ! fb || ! C || ! F?.steps ) return;
+		const OCHRE = srgbToLinear( [ 0.84, 0.6, 0.2 ] ), BLUE = srgbToLinear( [ 0.1, 0.27, 0.78 ] ), WHITE = [ 0.93, 0.92, 0.89 ];
+		const GREEN = srgbToLinear( [ 0.08, 0.22, 0.19 ] ), GLASS = srgbToLinear( [ 0.08, 0.09, 0.1 ] ), BAR = srgbToLinear( [ 0.9, 0.9, 0.87 ] );
+		const NICHE = srgbToLinear( [ 0.8, 0.8, 0.77 ] ), STEP = srgbToLinear( [ 0.62, 0.61, 0.57 ] );
+		// the lane's tread before a point (its steps' levels, TerrainData's)
+		const lane = ( x, z ) => {
+
+			const d = ( x - C.o[ 0 ] ) * C.u[ 0 ] + ( z - C.o[ 1 ] ) * C.u[ 1 ], st = F.steps.find( ( q ) => d >= q.f && d < q.b ) || ( d < 0 ? F.steps[ 0 ] : F.steps.at( - 1 ) );
+			return st.yf + ( st.yb - st.yf ) * Math.min( 1, Math.max( 0, ( d - st.f ) / ( st.b - st.f ) ) );
+
+		};
+		// the small house by the arch: its whole front
+		{
+
+			const tools = this._frontTools( fa, [ [ 54.1, - 16.8 ], [ 50.5, - 19.1 ] ] ), { out, plaster, part } = tools;
+			const L = Math.hypot( 3.6, 2.3 ), g = ( t ) => lane( ...out( t, 0.8 ) );
+			plaster( 0, L, [ 0.84, 0.6, 0.2 ], 0.37 );
+			part( 0, 0.4, fa.base, fa.roofH( 53.9, - 17 ), 0.06, OCHRE );
+			// the door, near its far end, two steps up from the lane
+			const td = 3.75, DW = 0.92, DH = 2.1, F2 = 0.16, gd = g( td ), y0 = gd + 0.36;
+			part( td - DW / 2 - F2, td + DW / 2 + F2, y0 - 0.02, y0 + DH + F2, 0.05, OCHRE );
+			part( td - DW / 2, td + DW / 2, y0, y0 + DH, 0.07, GREEN );
+			part( td - DW / 2 + 0.1, td + DW / 2 - 0.1, y0 + DH * 0.5, y0 + DH - 0.12, 0.08, GLASS );
+			part( td - 0.015, td + 0.015, y0 + DH * 0.5, y0 + DH - 0.12, 0.085, BAR );
+			for ( const k of [ 0.62, 0.75, 0.88 ] ) part( td - DW / 2 + 0.1, td + DW / 2 - 0.1, y0 + DH * k - 0.012, y0 + DH * k + 0.012, 0.085, BAR );
+			part( td - DW / 2 - 0.12, td + DW / 2 + 0.12, gd - 0.3, gd + 0.18, 0.62, STEP );
+			part( td - DW / 2 - 0.08, td + DW / 2 + 0.08, gd - 0.3, gd + 0.36, 0.32, STEP );
+			const [ cx, cz ] = out( td, 0.31 ), yaw = tools.at( td ).yaw;
+			this.colliders.addBox( new Vector3( cx, ( gd - 0.3 + gd + 0.18 ) / 2, cz ), new Vector3( DW / 2 + 0.12, 0.24, 0.31 ), yaw, { walkable: true, tag: 'porch' } );
+			// the window over it, in an ochre frame, white sashes
+			const yw = y0 + DH + 2.0; // (the upper floor's, as high as the photo has it)
+			part( td - 0.52, td + 0.52, yw - 0.14, yw + 1.24, 0.05, OCHRE );
+			part( td - 0.38, td + 0.38, yw, yw + 1.1, 0.06, GLASS );
+			part( td - 0.02, td + 0.02, yw, yw + 1.1, 0.07, BAR );
+			for ( const k of [ 0.33, 0.66 ] ) part( td - 0.38, td + 0.38, yw + 1.1 * k - 0.015, yw + 1.1 * k + 0.015, 0.07, BAR );
+			// the arched niche on the arch's side of the door
+			this._cadeiaNiche( part, 1.5, g( 1.5 ) + 1.2, NICHE );
+
+		}
+
+		// the next house: its first two metres ochre, the other niche, the ochre band at the corner, then blue
+		{
+
+			const tools = this._frontTools( fb, [ [ 50.5, - 19.1 ], [ 44.9, - 21.7 ] ] ), { out, plaster, part } = tools;
+			const L = Math.hypot( 5.6, 2.6 ), g = ( t ) => lane( ...out( t, 0.8 ) );
+			plaster( 0, 1.93, [ 0.84, 0.6, 0.2 ], 0.39 );
+			plaster( 1.93, L, [ 0.1, 0.27, 0.78 ], 0.41 );
+			const top = fb.roofH( ...out( 1.9, - 0.3 ) );
+			part( 1.16, 1.93, fb.base, top, 0.06, OCHRE );
+			part( 1.93, 2.73, fb.base, top, 0.06, BLUE );
+			this._cadeiaNiche( part, 0.9, g( 0.9 ) + 1.2, NICHE );
+
+		}
+
+	}
+
+	// a tall blind niche with a round head, set in a whitewashed front (its shade a little darker), at t along it
+	_cadeiaNiche( part, t, y0, color ) {
+
+		const w = 0.48, h = 1.25, N = 8;
+		part( t - w / 2, t + w / 2, y0, y0 + h, 0.012, color );
+		for ( let k = 0; k < N; k ++ ) {
+
+			const x0 = - w / 2 + w * k / N, x1 = x0 + w / N, xm = ( x0 + x1 ) / 2;
+			part( t + x0, t + x1, y0 + h - 0.01, y0 + h + Math.sqrt( Math.max( 0, ( w / 2 ) ** 2 - xm * xm ) ), 0.012, color );
+
+		}
 
 	}
 
