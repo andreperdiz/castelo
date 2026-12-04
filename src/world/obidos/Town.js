@@ -2930,7 +2930,7 @@ Town.prototype._cadeiaStair = function ( at, face, H ) {
 // ...-dentrodoarcodacadeia): open to the sky between the house over the west arch and the east wall, its floor
 // the cobbles falling between the two (Walls lays them). On the right going down a raised terrace with two steps
 // up at its near end, the Bar Arco da Cadeia's door just past them with a lantern over it, on the terrace a seat
-// in an L with red cushions and a small black table, a low white wall with an iron gate at its far end; on the left a stone ledge to sit on along the wall,
+// in an L with red cushions and a small black table, an iron railing along its edge; on the left a stone ledge to sit on along the wall,
 // cushions on it, a wooden door over it by the west arch
 Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n } ) {
 
@@ -2957,10 +2957,25 @@ Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n } ) {
 	// two steps up at its near end
 	box( t1, t1 + 0.32, A0 + 0.15, R + 0.05, floorY( t1 ) - 0.3, yT - 0.14, STONE, { walk: true } );
 	box( t1 + 0.32, t1 + 0.62, A0 + 0.15, R + 0.05, floorY( t1 + 0.4 ) - 0.3, Math.max( floorY( t1 + 0.62 ) + 0.02, yT - 0.28 ), STONE, { walk: true } );
-	// the low white wall at its far end along its edge, an iron gate beside it
-	box( t0, t0 + 0.9, A0 - 0.12, A0 + 0.06, floorY( t0 ) - 0.3, yT + 0.85, WHITE, { plaster: true, walk: false } );
-	for ( let k = 0; k < 6; k ++ ) box( t0 + 0.95 + k * 0.1, t0 + 0.97 + k * 0.1, A0 - 0.05, A0 - 0.02, yT, yT + 0.85, IRON );
-	box( t0 + 0.92, t0 + 1.55, A0 - 0.06, A0 - 0.01, yT + 0.8, yT + 0.85, IRON );
+	// an iron railing along its edge from its far end to the steps (as asked over a screenshot: no wall there)
+	{
+
+		const r0 = t0 + 0.02, r1 = t1 - 0.04, ar = A0 + 0.03, HR = 0.9;
+		box( r0, r1, ar - 0.025, ar + 0.025, yT + HR - 0.04, yT + HR, IRON );
+		box( r0, r1, ar - 0.015, ar + 0.015, yT + 0.1, yT + 0.13, IRON );
+		const NP = Math.round( ( r1 - r0 ) / 0.12 );
+		for ( let k = 0; k <= NP; k ++ ) {
+
+			const sk = r0 + ( r1 - r0 ) * k / NP, w = k % 8 === 0 || k === NP ? 0.03 : 0.012;
+			box( sk - w, sk + w, ar - w, ar + w, yT, yT + HR, IRON );
+
+		}
+
+		const c = at( ( r0 + r1 ) / 2, ar );
+		this.colliders.addBox( new Vector3( c[ 0 ], yT + HR / 2, c[ 1 ] ), new Vector3( ( r1 - r0 ) / 2, HR / 2, 0.04 ), yaw, { walkable: false, tag: 'rail' } );
+
+	}
+
 	// on it a seat in an L along its edge and across its far end, red cushions on a whitewashed base, a small
 	// black table before it (as marked on a screenshot over the night photo)
 	{
