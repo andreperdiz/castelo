@@ -6,7 +6,7 @@ import { srgb, terrainShadingModule } from '../terrain/TerrainShading.js';
 // Procedural materials for the walls and the houses of Óbidos (no textures: patterns from the mesh
 // uvs, which are in metres, plus the shared detail noise texture for breakup). The geometry carries
 //   tint  vec3  stone tone / trim paint colour (the barra and the window surrounds)
-//   vdata vec4  stone:   x seed, y weathering 0..1, w 1 = setts in rows (townRowSetts)
+//   vdata vec4  stone:   x seed, y weathering 0..1, w 1 = setts in rows (townRowSetts), 2 = calçada (townCobbles)
 //               plaster: x facade length (m), y storeys, z seed, w 1 = facade with windows and doors
 //                        (0 = a blank wall), plus 0.4 x the ground's slope along it (-0.95..0.95);
 //                        w 2-4: the finishes of townTiles (azulejos, a painted vault, flat paint)
@@ -21,6 +21,8 @@ import { srgb, terrainShadingModule } from '../terrain/TerrainShading.js';
 //                                                       flat paint in the trim colour (stone dressings),
 //                                                       or boards (wood, d.w = 5)
 //   fn townRoof( uv, seed, age, px ) -> TownSurf        Roman (canudo) terracotta tiles in channels
+//   fn townCobbles( uv, px ) -> TownSurf                 calçada: rough setts laid at random, mossy joints
+//                                                       (stone vdata.w 2)
 // TownSurf { albedo, rough, hd (bump height, m), ao }.
 const C = {
 	// the setts of the ground (GroundShading), for townRowSetts
@@ -29,6 +31,8 @@ const C = {
 	settDark: srgb( 0.34, 0.34, 0.33 ),
 	settWarm: srgb( 0.56, 0.51, 0.44 ),
 	settJoint: srgb( 0.4, 0.36, 0.29 ),
+	// moss in the joints of the steps' calçada (townCobbles; photo references/...-1336-75eb9309-...)
+	moss: srgb( 0.34, 0.4, 0.2 ),
 	stoneA: srgb( 0.66, 0.65, 0.6 ),
 	stoneB: srgb( 0.56, 0.55, 0.51 ),
 	stoneC: srgb( 0.7, 0.66, 0.57 ),
@@ -156,6 +160,46 @@ fn townRowSetts( uv: vec2f, px: f32 ) -> TownSurf {
 	o.rough = 0.9;
 	o.hd = mix( smoothstep( 0.0, 0.04, e ) * 0.016 - joint * 0.006, 0.0, fade );
 	o.ao = 1.0;
+	return o;
+}
+
+// calçada laid at random (the steps round the Arco da Cadeia; photo references/...-1336-75eb9309-...): roughly
+// squared stones of about 9 to 16 cm in the ground's colours, a few pale, a few dark, joints of earth greening
+// with moss in patches; far off, where the stones are too small to see, blotches of their tones and of the moss
+// rather than one flat grey. uv in metres
+fn townCobbles( uv: vec2f, px: f32 ) -> TownSurf {
+	let cs = 0.13;
+	let p = uv / cs;
+	let ip = floor( p ); let fp = fract( p );
+	var d1 = 9.0; var d2 = 9.0; var id = vec2f( 0.0 );
+	for ( var j: i32 = - 1; j <= 1; j = j + 1 ) {
+		for ( var i: i32 = - 1; i <= 1; i = i + 1 ) {
+			let g = vec2f( f32( i ), f32( j ) );
+			let o = vec2f( townHash( ip + g ), townHash( ip + g + 17.3 ) ) * 0.7 + 0.15;
+			let r = g + o - fp;
+			// (a squarish distance: cut setts, not pebbles)
+			let dd = max( abs( r.x ), abs( r.y ) ) * 0.65 + length( r ) * 0.35;
+			if ( dd < d1 ) { d2 = d1; d1 = dd; id = ip + g; } else if ( dd < d2 ) { d2 = dd; }
+		}
+	}
+	let e = ( d2 - d1 ) * cs * 0.5;
+	var col = mix( TC_settMid, TC_settLight * 1.1, townHash( id ) );
+	col = mix( col, TC_settDark, smoothstep( 0.82, 0.96, townHash( id + 5.1 ) ) );
+	col = mix( col, TC_settWarm, smoothstep( 0.55, 0.85, townHash( id + 4.4 ) ) * 0.45 );
+	let n = townNoise( uv / 0.9 );
+	let moss = smoothstep( 0.42, 0.72, n.y );
+	let joint = 1.0 - smoothstep( 0.004, 0.012 + px, e );
+	col = mix( col, mix( TC_settJoint, TC_moss, moss * 0.85 ), joint * 0.9 );
+	let pxS = px / cs;
+	let fade = smoothstep( 0.12, 0.4, pxS );
+	let far = mix( mix( TC_settMid, TC_settLight, n.x ), TC_settJoint, 0.2 );
+	col = mix( col, mix( far, TC_moss, moss * 0.2 ), fade );
+	var o: TownSurf;
+	o.em = vec3f( 0.0 );
+	o.albedo = col;
+	o.rough = 0.92;
+	o.hd = mix( smoothstep( 0.0, 0.03, e ) * 0.022 - joint * 0.008, 0.0, fade );
+	o.ao = mix( 1.0, 0.75, joint * ( 1.0 - fade ) );
 	return o;
 }
 
@@ -410,7 +454,7 @@ export function createTownMaterials() {
 		stone: make( 'TownStone', /* wgsl */`
 	${ PX }
 	var t = townMasonry( in.uv, in.vs.vData.x, in.vs.vData.y, px );
-	if ( in.vs.vData.w > 0.5 ) { t = townRowSetts( in.uv, px ); }
+	if ( in.vs.vData.w > 1.5 ) { t = townCobbles( in.uv, px ); } else if ( in.vs.vData.w > 0.5 ) { t = townRowSetts( in.uv, px ); }
 	s.albedo = t.albedo * in.vs.vTint;
 	s.roughness = t.rough;
 	s.normal = terrainPerturbNormal( in.P, in.N, t.hd, 1.0 );

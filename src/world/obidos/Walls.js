@@ -4961,7 +4961,7 @@ export class Walls {
 		// (the steps' own axis: square to their kerbs)
 		const k = [ - S.n[ 0 ] + S.skew * S.u[ 0 ], - S.n[ 1 ] + S.skew * S.u[ 1 ] ], kl = Math.hypot( ...k ), up = [ - k[ 1 ] / kl, k[ 0 ] / kl ];
 		const upS = up[ 0 ] * S.u[ 0 ] + up[ 1 ] * S.u[ 1 ] > 0 ? up : [ - up[ 0 ], - up[ 1 ] ], cosT = upS[ 0 ] * S.u[ 0 ] + upS[ 1 ] * S.u[ 1 ];
-		const yaw = Math.atan2( - upS[ 1 ], upS[ 0 ] ), ROWS = [ 0, 0, 0, 1 ], KERB = 0.28, GRANITE = lin( [ 0.6, 0.6, 0.57 ] );
+		const yaw = Math.atan2( - upS[ 1 ], upS[ 0 ] ), ROWS = [ 0, 0, 0, 2 ], KERB = 0.28, GRANITE = lin( [ 0.6, 0.6, 0.57 ] ); // (calçada laid at random)
 		let back = M.foot;
 		M.steps.forEach( ( st, i ) => {
 
@@ -5197,7 +5197,7 @@ export class Walls {
 		const V = ( d, a, y ) => { const q = P( d, a ); return [ q[ 0 ], y, q[ 1 ] ]; };
 		// (from the left-hand houses' fronts, under them a little, to past the stair's foot on the right)
 		const A0 = C.a0, A1 = C.a1, D_END = C.dEnd, N = 7, LEN = D_END / N, RISE = 0.13, KERB = 0.22;
-		const ROWS = [ 0, 0, 0, 1 ], yaw = Math.atan2( - u[ 1 ], u[ 0 ] );
+		const ROWS = [ 0, 0, 0, 2 ], yaw = Math.atan2( - u[ 1 ], u[ 0 ] ); // (calçada laid at random: photo -1336-)
 		const ground = ( d ) => T.heightAt( ...P( d, C.mid ) ) + 0.08; // (TerrainData's level, back up to the lane's own)
 		const F = T.cadeia, SM = santaMariaTravessa(), KK = SM && SM.kink;
 		let back = ( F ? F.yW : ground( 0 ) ) + 0.03;
