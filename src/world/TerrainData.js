@@ -203,6 +203,11 @@ export function santaMariaTravessa() {
 		// and its back's (mitred where it turns)
 		wall, wallTh,
 		alley: { base: [ 9.0, 2.3 ], w: [ - 0.5174, 0.8557 ], l: [ - 0.8557, - 0.5174 ], W: 2.3, len: 9.2, N: 10 } };
+	// the bend's diagonal step (marked on a screenshot): its kerb from the corner of the house on the right going up,
+	// across the junction to by the planter; above it the Travessa de Santa Maria's first tread, below it the Travessa
+	// Arco da Cadeia's last, widened out to it. side( x, z ) > 0 above it
+	const K1 = [ 45.59, - 22.21 ], K2 = [ 41.18, - 19.13 ];
+	S.kink = { p1: K1, p2: K2, side: ( x, z ) => ( K2[ 0 ] - K1[ 0 ] ) * ( z - K1[ 1 ] ) - ( K2[ 1 ] - K1[ 1 ] ) * ( x - K1[ 0 ] ) };
 	S.plates = smPlates( S );
 	return S;
 
@@ -1697,6 +1702,19 @@ export class TerrainData {
 			if ( heights[ k ] > y ) heights[ k ] = lerp( heights[ k ], y, t );
 
 		} );
+		// the treads up the lane from the arch (Walls lays them): their levels, from its middle's ground, each tilted
+		// up from a low riser at its kerb; the Travessa de Santa Maria's steps go on from the last
+		const ground = ( d ) => this.heightAt( ...C.at( d, C.mid ) ) + 0.08, LS = C.dEnd / 7, steps = [];
+		let back = yW + 0.03;
+		for ( let i = 0; i < 7; i ++ ) {
+
+			const f = i * LS, b = f + LS, yf = back + 0.13, yb = Math.max( yf, ground( b ) + 0.03 );
+			steps.push( { f, b, yf, yb } );
+			back = yb;
+
+		}
+
+		F.steps = steps;
 
 	}
 
@@ -1710,7 +1728,9 @@ export class TerrainData {
 		const { res, texel, origin, heights } = this;
 		const prof = ( d ) => this.heightAt( ...S.at( d, 0 ) );
 		const LEN = ( S.d1 - S.d0 ) / S.N, steps = [];
-		let back = prof( S.d0 ) + 0.03;
+		// (from the Travessa Arco da Cadeia's last tread, one riser up at the bend's diagonal kerb)
+		const foot = this.cadeia?.steps ? this.cadeia.steps.at( - 1 ).yb : prof( S.d0 ) + 0.03;
+		let back = foot;
 		for ( let i = 0; i < S.N; i ++ ) {
 
 			const d0 = S.d0 + LEN * i, d1 = d0 + LEN, yf = back + S.rise, yb = Math.max( yf, prof( d1 ) + 0.03 );
@@ -1722,7 +1742,7 @@ export class TerrainData {
 		// (the patio level with the street where the wall beside it ends, flush with its top there; the alley
 		// starting from the street's level by its mouth, higher)
 		const dpW = S.patio.dWall + S.skew * S.aW( S.patio.dWall ), stW = steps.find( ( q ) => dpW >= q.d0 && dpW < q.d1 ) || steps[ 0 ];
-		this.smTravessa = { steps, foot: prof( S.d0 ) + 0.03, patio: stW.yf - 0.04, alleyFoot: steps[ 4 ].yb + 0.04 };
+		this.smTravessa = { steps, foot, patio: stW.yf - 0.04, alleyFoot: steps[ 4 ].yb + 0.04 };
 		const level = ( dp ) => {
 
 			const st = steps.find( ( q ) => dp >= q.d0 && dp < q.d1 );
@@ -1734,11 +1754,12 @@ export class TerrainData {
 			const x = origin + ( k % res + 0.5 ) * texel, z = origin + ( Math.floor( k / res ) + 0.5 ) * texel;
 			const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ];
 			if ( a > S.aW( d ) + 0.9 ) return; // (the raised side keeps its ground past the wall's thickness)
-			const dp = d + S.skew * a, y = level( dp );
-			if ( y !== null && heights[ k ] > y - 0.1 ) heights[ k ] = lerp( heights[ k ], y - 0.1, t );
-			// before the first step, down to the planter at the wall's far end, the ground at its foot's level across
-			// the street (it fell away to the right under the first riser, and rose to the left toward the patio)
-			if ( dp < S.d0 && dp > S.d0 - 7.5 ) heights[ k ] = lerp( heights[ k ], this.smTravessa.foot - 0.05, t * smoothstep( S.d0 - 7.5, S.d0 - 6, dp ) );
+			// (above the bend's diagonal kerb the first tread reaches down to it; below it the Travessa Arco da
+			// Cadeia's last, at the foot's level, down to the planter at the wall's far end)
+			const dp = d + S.skew * a, up = S.kink.side( x, z ) > 0, y = up && dp < steps[ 0 ].d1 ? steps[ 0 ].yf : level( dp );
+			if ( up && y !== null && heights[ k ] > y - 0.1 ) heights[ k ] = lerp( heights[ k ], y - 0.1, t );
+			// (only down: below the kerb the Travessa Arco da Cadeia's treads are lower still)
+			if ( ! up && dp < S.d0 + 3 && dp > S.d0 - 7.5 && heights[ k ] > this.smTravessa.foot - 0.1 ) heights[ k ] = lerp( heights[ k ], this.smTravessa.foot - 0.1, t * smoothstep( S.d0 - 7.5, S.d0 - 6, dp ) );
 
 		} );
 		// the patio: level from just behind the wall's face (the wall is a metre thick: the ground's step to it stays
@@ -1872,6 +1893,26 @@ export class TerrainData {
 				else if ( dOpen < F ) heights[ k ] = lerp( heights[ k ], yS, 1 - smoothstep( 0.5, F, dOpen ) );
 
 			}
+
+		}
+
+		// and under the bend's two treads, out of sight: below its diagonal kerb the Travessa Arco da Cadeia's last
+		// (its lane's end widened toward the planter), above it the Travessa de Santa Maria's first
+		{
+
+			const C = cadeiaLane(), yA = this.smTravessa.foot - 0.15, yB = this.smTravessa.steps[ 0 ].yf - 0.15, d1 = this.smTravessa.steps[ 0 ].d1;
+			this._stroke( [ S.at( - 7, 0 ), S.at( 4, - 0.5 ) ], 3.6, 0.5, ( k ) => {
+
+				const x = origin + ( k % res + 0.5 ) * texel, z = origin + ( Math.floor( k / res ) + 0.5 ) * texel;
+				const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ];
+				const dc = ( x - C.o[ 0 ] ) * C.u[ 0 ] + ( z - C.o[ 1 ] ) * C.u[ 1 ], ac = ( x - C.o[ 0 ] ) * C.n[ 0 ] + ( z - C.o[ 1 ] ) * C.n[ 1 ];
+				if ( S.kink.side( x, z ) > 0 ) {
+
+					if ( a > S.aR - 0.3 && a < S.aW( d ) + 0.5 && d + S.skew * a < d1 ) heights[ k ] = Math.min( heights[ k ], yB );
+
+				} else if ( dc > C.dEnd - 2 && ac > C.a0 - 0.3 && ac < 5.3 ) heights[ k ] = Math.min( heights[ k ], yA );
+
+			} );
 
 		}
 

@@ -45,6 +45,40 @@ const clamp01 = ( v ) => Math.min( 1, Math.max( 0, v ) );
 const segDist = ( x, z, a, b ) => segmentDistance( x, z, a, b )[ 0 ];
 
 // a bar of iron into kit from a to b ([ x, y, z ]), w thick (square in section)
+// a convex polygon of points [ x, z ] cut to where f( p ) >= 0, f linear (Sutherland-Hodgman)
+function clipConvex( poly, f ) {
+
+	const out = [];
+	for ( let i = 0; i < poly.length; i ++ ) {
+
+		const a = poly[ i ], b = poly[ ( i + 1 ) % poly.length ], fa = f( a ), fb = f( b );
+		if ( fa >= 0 ) out.push( a );
+		if ( ( fa >= 0 ) !== ( fb >= 0 ) ) {
+
+			const t = fa / ( fa - fb );
+			out.push( [ a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * t, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * t ] );
+
+		}
+
+	}
+
+	return out;
+
+}
+
+// a convex polygon of points [ x, z ] laid flat (or tilted: yAt( p )) as a fan of triangles facing up, uv( p )
+function layConvex( kit, poly, yAt, uv ) {
+
+	const V = ( p ) => [ p[ 0 ], yAt( p ), p[ 1 ] ];
+	for ( let i = 1; i + 1 < poly.length; i ++ ) {
+
+		const a = poly[ 0 ], b = poly[ i ], c = poly[ i + 1 ];
+		kit.quadFacing( V( a ), V( b ), V( c ), V( c ), [ 0, 1, 0 ], uv && [ uv( a ), uv( b ), uv( c ), uv( c ) ] );
+
+	}
+
+}
+
 function ironBar( kit, a, b, w ) {
 
 	const dx = b[ 0 ] - a[ 0 ], dz = b[ 2 ] - a[ 2 ], l = Math.hypot( dx, dz );
@@ -4872,6 +4906,49 @@ export class Walls {
 
 	}
 
+	// the Travessa de Santa Maria's first tread, from the bend's diagonal kerb (marked on a screenshot: from the
+	// corner of the house on the right across the junction to by the planter) up to its second kerb; the kerb a
+	// row of long grey stones along the diagonal, its riser down to the Travessa Arco da Cadeia's last tread
+	_smBendTread( { S, M, st, KERB, ROWS, GRANITE, yaw } ) {
+
+		const kit = this.kit, KK = S.kink, aR = S.aR, aL = S.aW( 0 ) + 0.25;
+		const up = ( p ) => KK.side( p[ 0 ], p[ 1 ] ), kd = Math.hypot( KK.p2[ 0 ] - KK.p1[ 0 ], KK.p2[ 1 ] - KK.p1[ 1 ] );
+		const loc = ( p ) => { const d = ( p[ 0 ] - S.A[ 0 ] ) * S.u[ 0 ] + ( p[ 1 ] - S.A[ 1 ] ) * S.u[ 1 ], a = ( p[ 0 ] - S.A[ 0 ] ) * S.n[ 0 ] + ( p[ 1 ] - S.A[ 1 ] ) * S.n[ 1 ]; return [ d, a, d + S.skew * a ]; };
+		const y = ( p ) => st.yf + ( st.yb - st.yf ) * clamp01( ( loc( p )[ 2 ] - st.d0 ) / ( st.d1 - st.d0 ) );
+		const lane = [ [ - 8, aR ], [ st.d1, aR ], [ st.d1, aL ], [ - 8, aL ] ].map( ( [ dp, a ] ) => S.atP( dp, a ) );
+		const tread = clipConvex( clipConvex( lane, up ), ( p ) => up( p ) - KERB * kd );
+		const kerb = clipConvex( clipConvex( lane, up ), ( p ) => KERB * kd - up( p ) );
+		kit.vdata = ROWS;
+		kit.color = [ 1, 1, 1 ];
+		if ( tread.length >= 3 ) layConvex( kit, tread, y, ( p ) => { const l = loc( p ); return [ l[ 1 ] + 0.2, l[ 2 ] + 0.2 ]; } );
+		kit.vdata = [ 0.37, 0.65, 0, 0 ];
+		kit.color = GRANITE;
+		if ( kerb.length >= 3 ) layConvex( kit, kerb, () => st.yf );
+		// the riser along the diagonal, between where it meets the lane's sides
+		const onK = clipConvex( lane, up ).filter( ( p ) => Math.abs( up( p ) ) < 1e-6 * kd + 1e-6 );
+		if ( onK.length >= 2 ) {
+
+			const [ E0, E1 ] = onK, nk = [ - ( KK.p2[ 1 ] - KK.p1[ 1 ] ) / kd, ( KK.p2[ 0 ] - KK.p1[ 0 ] ) / kd ], lo = M.foot - 0.35;
+			const sgn = up( [ E0[ 0 ] + nk[ 0 ], E0[ 1 ] + nk[ 1 ] ] ) > 0 ? - 1 : 1;
+			kit.quadFacing( [ E0[ 0 ], lo, E0[ 1 ] ], [ E1[ 0 ], lo, E1[ 1 ] ], [ E1[ 0 ], st.yf, E1[ 1 ] ], [ E0[ 0 ], st.yf, E0[ 1 ] ], [ nk[ 0 ] * sgn, 0, nk[ 1 ] * sgn ] );
+
+		}
+
+		// walkable, in strips along the street
+		const all = clipConvex( lane, up );
+		for ( let d = - 8; d < st.d1 + 1; d += 0.5 ) {
+
+			const strip = clipConvex( all, ( p ) => loc( p )[ 0 ] - d );
+			const s2 = clipConvex( strip, ( p ) => d + 0.5 - loc( p )[ 0 ] );
+			if ( s2.length < 3 ) continue;
+			const ls = s2.map( loc ), a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) );
+			const c = S.at( d + 0.25, ( a0 + a1 ) / 2 ), top = st.yf;
+			this.colliders.addBox( new Vector3( c[ 0 ], top - 0.5, c[ 1 ] ), new Vector3( 0.26, 0.5, ( a1 - a0 ) / 2 ), Math.atan2( - S.u[ 1 ], S.u[ 0 ] ), { walkable: true, tag: 'stair' } );
+
+		}
+
+	}
+
 	// The Travessa de Santa Maria's steps up from the top of the Travessa Arco da Cadeia (photo references/...-1422-
 	// 8d8021fc-...; TerrainData plans them and brings the ground down under them): long cobbled treads, each with a
 	// kerb of long grey stones along its front, askew to the street, their right ends further up; from the right
@@ -4887,6 +4964,14 @@ export class Walls {
 		const yaw = Math.atan2( - upS[ 1 ], upS[ 0 ] ), ROWS = [ 0, 0, 0, 1 ], KERB = 0.28, GRANITE = lin( [ 0.6, 0.6, 0.57 ] );
 		let back = M.foot;
 		M.steps.forEach( ( st, i ) => {
+
+			if ( i === 0 && S.kink ) {
+
+				this._smBendTread( { S, M, st, V, KERB, ROWS, GRANITE, yaw, kl, cosT, upS } );
+				back = st.yb;
+				return;
+
+			}
 
 			const aR = S.aR, aL = S.aW( ( st.d0 + st.d1 ) / 2 ) + 0.25, len = st.d1 - st.d0;
 			const y = ( dp ) => st.yf + ( st.yb - st.yf ) * ( dp - st.d0 ) / len, foot = Math.min( back, st.yf ) - 0.4;
@@ -5047,6 +5132,59 @@ export class Walls {
 
 	}
 
+	// the Travessa Arco da Cadeia's last tread, at the bend into the Travessa de Santa Maria (marked on screenshots):
+	// a long level fan from its kerb across the lane out to the bend's diagonal kerb, where the next street's
+	// first tread begins (its kerb and riser _smTravessaSteps lays); widened on the outside of the bend, past where
+	// the lane's own end was, toward the planter
+	_cadeiaBendTread( { C, P, V, f, yf, yb, back, KERB, ROWS, yaw, i, KK } ) {
+
+		const kit = this.kit, A0 = C.a0, A1 = C.a1, B = C.dEnd, BX = B + 2.8, AX = 5.0;
+		const down = ( p ) => - KK.side( p[ 0 ], p[ 1 ] ); // (below the bend's kerb)
+		const loc = ( p ) => { const o = C.o; return [ ( p[ 0 ] - o[ 0 ] ) * C.u[ 0 ] + ( p[ 1 ] - o[ 1 ] ) * C.u[ 1 ], ( p[ 0 ] - o[ 0 ] ) * C.n[ 0 ] + ( p[ 1 ] - o[ 1 ] ) * C.n[ 1 ] ]; };
+		const y = ( p ) => Math.min( yb, yf + ( yb - yf ) * ( loc( p )[ 0 ] - f ) / ( B - f ) );
+		kit.vdata = ROWS;
+		kit.color = [ 1, 1, 1 ];
+		const uv = ( p ) => { const l = loc( p ); return [ l[ 1 ] + i * 0.37, l[ 0 ] + i * 0.37 ]; };
+		const pieces = [ [ [ f + KERB, A0 ], [ B, A0 ], [ B, A1 ], [ f + KERB, A1 ] ], [ [ B, A0 ], [ BX, A0 ], [ BX, AX ], [ B, AX ] ], [ [ f + KERB, A1 ], [ B, A1 ], [ B, AX ], [ f + KERB + 1.2, AX ] ] ];
+		const kept = pieces.map( ( q ) => clipConvex( q.map( ( [ d, a ] ) => P( d, a ) ), down ) ).filter( ( q ) => q.length >= 3 );
+		for ( const q of kept ) layConvex( kit, q, y, uv );
+		// its kerb (pale worn limestone) and riser, as far as the bend's kerb
+		kit.vdata = [ 0.43 + i * 0.05, 0.55, 0, 0 ];
+		kit.color = lin( [ 0.86, 0.84, 0.79 ] );
+		const kerb = clipConvex( [ [ f, A0 ], [ f + KERB, A0 ], [ f + KERB, A1 ], [ f, A1 ] ].map( ( [ d, a ] ) => P( d, a ) ), down );
+		if ( kerb.length >= 3 ) layConvex( kit, kerb, () => yf );
+		const edge = clipConvex( [ [ f, A0 ], [ f - 0.01, A0 ], [ f - 0.01, A1 ], [ f, A1 ] ].map( ( [ d, a ] ) => P( d, a ) ), down );
+		if ( edge.length >= 3 ) {
+
+			const ls = edge.map( loc ), a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) );
+			kit.quadFacing( V( f, a0, back - 0.05 ), V( f, a1, back - 0.05 ), V( f, a1, yf ), V( f, a0, yf ), [ - C.u[ 0 ], 0, - C.u[ 1 ] ] );
+
+		}
+
+		// its open side past the lane's, toward the planter
+		kit.vdata = ROWS;
+		kit.color = [ 0.85, 0.85, 0.85 ];
+		const side = clipConvex( [ [ B, AX ], [ BX, AX ], [ BX, AX + 0.01 ], [ B, AX + 0.01 ] ].map( ( [ d, a ] ) => P( d, a ) ), down );
+		if ( side.length >= 3 ) {
+
+			const ls = side.map( loc ), d0 = Math.min( ...ls.map( ( l ) => l[ 0 ] ) ), d1 = Math.max( ...ls.map( ( l ) => l[ 0 ] ) );
+			kit.quadFacing( V( d0, AX, yb - 0.45 ), V( d1, AX, yb - 0.45 ), V( d1, AX, yb ), V( d0, AX, yb ), [ C.n[ 0 ], 0, C.n[ 1 ] ] );
+
+		}
+
+		// walkable: in strips across the lane, each as high as the tread there
+		for ( let d = f; d < BX; d += 0.5 ) {
+
+			const strip = clipConvex( [ [ d, A0 ], [ d + 0.5, A0 ], [ d + 0.5, d + 0.25 < B ? A1 : AX ], [ d, d + 0.25 < B ? A1 : AX ] ].map( ( [ dd, a ] ) => P( dd, a ) ), down );
+			if ( strip.length < 3 ) continue;
+			const ls = strip.map( loc ), a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) );
+			const c = P( d + 0.25, ( a0 + a1 ) / 2 ), top = Math.min( yb, yf + ( yb - yf ) * ( d + 0.25 - f ) / ( B - f ) ), bot = top - 1;
+			this.colliders.addBox( new Vector3( c[ 0 ], ( top + bot ) / 2, c[ 1 ] ), new Vector3( 0.26, 0.5, ( a1 - a0 ) / 2 ), yaw, { walkable: true, tag: 'stair' } );
+
+		}
+
+	}
+
 	// The Travessa Arco da Cadeia up from the arch (photo references/...-1336-75eb9309-...; TerrainData levels
 	// the ground under it): long cobbled treads tilted up with the lane, each with a row of pale long stones
 	// along its front, a low riser at each. d up the lane from the arch's face, a across it (+ toward the
@@ -5061,11 +5199,19 @@ export class Walls {
 		const A0 = C.a0, A1 = C.a1, D_END = C.dEnd, N = 7, LEN = D_END / N, RISE = 0.13, KERB = 0.22;
 		const ROWS = [ 0, 0, 0, 1 ], yaw = Math.atan2( - u[ 1 ], u[ 0 ] );
 		const ground = ( d ) => T.heightAt( ...P( d, C.mid ) ) + 0.08; // (TerrainData's level, back up to the lane's own)
-		const F = T.cadeia;
+		const F = T.cadeia, SM = santaMariaTravessa(), KK = SM && SM.kink;
 		let back = ( F ? F.yW : ground( 0 ) ) + 0.03;
 		for ( let i = 0; i < N; i ++ ) {
 
-			const f = i * LEN, b = f + LEN, yf = back + RISE, yb = Math.max( yf, ground( b ) + 0.03 );
+			// (TerrainData's levels, worked out before the bend reshaped the ground by the top)
+			const f = i * LEN, b = f + LEN, yf = F?.steps ? F.steps[ i ].yf : back + RISE, yb = F?.steps ? F.steps[ i ].yb : Math.max( yf, ground( b ) + 0.03 );
+			if ( i === N - 1 && KK ) {
+
+				this._cadeiaBendTread( { C, P, V, f, yf, yb, back, KERB, ROWS, yaw, i, KK } );
+				break;
+
+			}
+
 			const y = ( d ) => yf + ( yb - yf ) * ( d - f ) / LEN, foot = Math.min( back, T.heightAt( ...P( b, A1 ) ) ) - 0.3;
 			// the tread behind the kerb, the setts in rows across the lane, each tread's own
 			kit.vdata = ROWS;
