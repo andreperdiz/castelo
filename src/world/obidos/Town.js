@@ -68,11 +68,12 @@ const SKIP_ID = new Set( [ 1276312776, 1276312777, 475653566, 1276297062, 142456
 // ...-1357-471bd24d-... and one from just past it): round, from the wing's wall on the right (looking up) to
 // behind the outside stair on the left, which hides its left half from further down. court: no vault all the way,
 // the body over the passage only from s0 to the west face, open between it and the east wall; its fit, the method
-// that furnishes that space (the night photo from under the west arch, references/...-dentrodoarcodacadeia)
+// that furnishes that space (the night photo from under the west arch, references/...-dentrodoarcodacadeia); left,
+// how far the left wing's wall stands back from the passage's side along that space
 const PASSAGES = { 299064346: { street: 1177937020, half: 1.3 },
 	299069498: { street: 1177937022, half: 1.75, shift: - 0.4, spring: 1.55, point: 1.25, ring: [ 1.05, 0.74, 0.5 ], front: '_cadeiaFront',
 		levels: 'cadeia', springEast: 2.4, east: { half: 1.2, at: 0.3, spring: 2.6, depth: 0.6 }, eastStair: '_cadeiaEastStair',
-		court: { s0: 2.4, fit: '_cadeiaCourt' } } };
+		court: { s0: 2.4, fit: '_cadeiaCourt', left: 1.3 } } };
 // the Auditório (Casa da Música) without its south wing, where the steps by Porta da Vila are built (its
 // terrace along Rua Direita: Walls._casaDaMusicaTerrace)
 const OUTLINE = { 298902328: [ [ - 64.4, 195.6 ], [ - 68.3, 195.2 ], [ - 76.8, 197.3 ], [ - 75, 206.1 ], [ - 72, 214 ], [ - 70.5, 214.5 ], [ - 60.2, 214.5 ], [ - 64.4, 195.6 ] ],
@@ -149,7 +150,9 @@ const PAINT = { 298902328: [ 0.08, 0.2, 0.72 ],
 	299063325: [ 0.7, 0.66, 0.58 ], '299063419a': [ 0.93, 0.92, 0.89 ], '299063419b': [ 0.7, 0.66, 0.58 ], '299063419d': [ 0.7, 0.66, 0.58 ], '299063419e': [ 0.7, 0.66, 0.58 ], 298877060: [ 0.88, 0.66, 0.2 ], '147555812n': [ 0.82, 0.72, 0.55 ], '147555812a': [ 0.82, 0.72, 0.55 ], '147555812s': [ 0.82, 0.72, 0.55 ], '147555812e': [ 0.82, 0.72, 0.55 ], '147555812c': [ 0.6, 0.58, 0.53 ], '299063419c': [ 0.7, 0.66, 0.58 ] };
 // where a street passes under a house (PASSAGES), a wing's own paint, by a point in it: the Arco da Cadeia's
 // wing along the outside stair below it, a dark foot (photo from under the arch, references/...-1357-... below)
-const WING_PAINT = { 299069498: [ [ [ 59.79, - 6.83 ], [ 0.16, 0.16, 0.17 ] ] ] };
+const WING_PAINT = { 299069498: [ [ [ 59.79, - 6.83 ], [ 0.16, 0.16, 0.17 ] ],
+	// (its left wing, in three along the court between the arches, blue as the photo from below shows it)
+	[ [ 54.78, - 16.27 ], [ 0.13, 0.27, 0.7 ] ], [ [ 62.29, - 13.41 ], [ 0.13, 0.27, 0.7 ] ], [ [ 57.2, - 16.63 ], [ 0.13, 0.27, 0.7 ] ] ] };
 // the eave itself, for houses the footprint's size and slope would make too tall: going up Rua Dom João de
 // Ornelas, the long footprint holding the blue house and the white one beyond it, two low storeys, then a
 // lower one (photo references/...-img-4391; the street fronts: Town._ornelasFronts)
@@ -192,7 +195,7 @@ const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5
 	// and the Museu Municipal's side down the lane south of Praça de Santa Maria (Town._santaMariaFronts)
 	299063768: [ [ - 6, - 23.33 ], [ - 11, - 24.24 ], [ 0, - 22.24 ], [ 2.5, - 21.78 ], [ 5, - 21.3 ], [ 8, - 20.77 ] ],
 	// and the fronts along the outside stair just below the Arco da Cadeia, plain but for its door (Town._cadeiaEastStair)
-	299069498: [ [ 60.42, - 8.09 ], [ 55.7, - 11.4 ], [ 57.26, - 14.52 ] ], 299069527: [ [ 65.24, - 5.89 ] ], // (and the walls of the court between the arches)
+	299069498: [ [ 60.42, - 8.09 ], [ 55.7, - 11.4 ], [ 57.26, - 14.52 ], [ 57.84, - 15.69 ] ], 299069527: [ [ 65.24, - 5.89 ] ], // (and the walls of the court between the arches)
 	// and the fronts up the Travessa Arco da Cadeia from the arch on the right (Town._cadeiaLeftFront)
 	299083837: [ [ 52.3, - 17.95 ] ], 299083836: [ [ 47.7, - 20.4 ] ],
 	// and the white-doored house's front along it, plain but for its door and the window over the stair
@@ -247,7 +250,7 @@ export class Town {
 		this.passages = [];
 		for ( const b0 of OSM.buildings ) for ( let poly of this._pieces( b0 ) ) {
 
-			const b = poly.part ? { ...b0, id: poly.part } : b0;
+			const polyIn = poly, b = poly.part ? { ...b0, id: poly.part } : b0;
 			if ( SKIP.has( b.building ) || SKIP_MAN_MADE.has( b.man_made ) || SKIP_ID.has( b.id ) ) continue;
 			poly = cleanPolygon( poly );
 			if ( poly.length < 3 ) continue;
@@ -286,7 +289,7 @@ export class Town {
 			const cx = poly.reduce( ( a, q ) => a + q[ 0 ], 0 ) / poly.length, cz = poly.reduce( ( a, q ) => a + q[ 1 ], 0 ) / poly.length;
 			if ( Math.abs( cx ) > bounds || Math.abs( cz ) > bounds ) continue;
 			const wing = ( WING_PAINT[ b.id ] || [] ).find( ( [ q ] ) => pointInPolygon( q[ 0 ], q[ 1 ], poly ) );
-			list.push( { b, poly, area: Math.abs( area ), cx, cz, paint: wing && wing[ 1 ] } );
+			list.push( { b, poly, area: Math.abs( area ), cx, cz, paint: wing && wing[ 1 ], ownRand: polyIn.ownSeed && mulberry32( polyIn.ownSeed ) } );
 
 		}
 
@@ -349,7 +352,7 @@ export class Town {
 
 		}
 
-		for ( const f of list ) this._building( f, rand );
+		for ( const f of list ) this._building( f, f.ownRand || rand );
 		for ( const p of this.passages ) this._passageBody( p, rand );
 		this._smTravessaWall();
 		this._smPatioWall();
@@ -2475,7 +2478,16 @@ Town.prototype._pieces = function ( b ) {
 	const c = ( A[ 0 ] + B[ 0 ] ) / 2 * n[ 0 ] + ( A[ 1 ] + B[ 1 ] ) / 2 * n[ 1 ];
 	this.passages.push( { id: b.id, A, B, u, n, half: P.half, opt: P } );
 	const pts = outline[ 0 ][ 0 ] === outline[ outline.length - 1 ][ 0 ] && outline[ 0 ][ 1 ] === outline[ outline.length - 1 ][ 1 ] ? outline.slice( 0, - 1 ) : outline;
-	return [ clipHalf( pts, n, c - P.half, - 1 ), clipHalf( pts, n, c + P.half, 1 ) ].filter( ( q ) => q.length >= 3 );
+	const left = clipHalf( pts, n, c - P.half, - 1 ), right = clipHalf( pts, n, c + P.half, 1 );
+	if ( ! P.court?.left ) return [ left, right ].filter( ( q ) => q.length >= 3 );
+	// a court with the left wing standing back along it: that wing in three, the middle one narrower (the
+	// others drawn with their own random numbers, so the town's other houses keep theirs)
+	const open = ( q ) => q.length > 1 && q[ 0 ][ 0 ] === q.at( - 1 )[ 0 ] && q[ 0 ][ 1 ] === q.at( - 1 )[ 1 ] ? q.slice( 0, - 1 ) : q;
+	const cu = ( A[ 0 ] + B[ 0 ] ) / 2 * u[ 0 ] + ( A[ 1 ] + B[ 1 ] ) / 2 * u[ 1 ], half = ( L + 0.6 ) / 2;
+	const sW = P.court.s0, sE = - half + ( P.east ? P.east.depth : 0 ), W = open( left );
+	const mid = clipHalf( open( clipHalf( open( clipHalf( W, u, cu + sW, - 1 ) ), u, cu + sE, 1 ) ), n, c - P.half - P.court.left, - 1 );
+	const west = Object.assign( clipHalf( W, u, cu + sW, 1 ), { ownSeed: 4711 } ), east = Object.assign( clipHalf( W, u, cu + sE, - 1 ), { ownSeed: 4712 } );
+	return [ mid, right, west, east ].filter( ( q ) => q.length >= 3 );
 
 };
 
@@ -2769,7 +2781,7 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 	}
 
-	if ( O.court?.fit ) this[ O.court.fit ]( { at, L, R, sW: sB, sE: - L / 2 + ( O.east ? O.east.depth : 0 ), u: p.u, n: p.n } );
+	if ( O.court?.fit ) this[ O.court.fit ]( { at, L, R, sW: sB, sE: - L / 2 + ( O.east ? O.east.depth : 0 ), u: p.u, n: p.n, left: O.court.left || 0 } );
 
 };
 
@@ -2985,9 +2997,9 @@ Town.prototype._cadeiaStair = function ( at, face, H ) {
 // ...-dentrodoarcodacadeia): open to the sky between the house over the west arch and the east wall, its floor
 // the cobbles falling between the two (Walls lays them). On the right going down a raised terrace with two steps
 // up at its near end, the Bar Arco da Cadeia's door just past them with a lantern over it, on the terrace a seat
-// in an L with red cushions and a small black table, an iron railing along its edge; on the left a stone ledge to sit on along the wall,
-// cushions on it, a wooden door over it by the west arch
-Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n } ) {
+// in an L with red cushions and a small black table, an iron railing along its edge; on the left the wall stands
+// back behind a raised floor and a low wall to the east wall, cushions on it, a wooden door
+Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n, left = 0 } ) {
 
 	const T = this.terrain, F = T.cadeia, kit = this.walls;
 	if ( ! F ) return;
@@ -3078,14 +3090,17 @@ Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n } ) {
 
 	}
 
-	// on the left (-a) the stone ledge along the wall, cushions on it, the wooden door over it by the west arch
+	// on the left (-a) the wing's wall stands back (left); before it a raised floor, held up along the passage's
+	// side by a low wall the whole way from the west arch to the east wall, cushions to sit on along its top near
+	// the west arch; the wooden door in the wall behind, at the raised floor's level (the night photo)
 	{
 
-		const l0 = - 0.6, l1 = sW - 0.05, yL = floorY( ( l0 + l1 ) / 2 ) + 0.48;
-		box( l0, l1, - R - 0.05, - R + 0.5, floorY( l0 ) - 0.3, yL - 0.06, STONE, { walk: true } );
-		box( l0 - 0.03, l1, - R - 0.05, - R + 0.53, yL - 0.06, yL, PALE, { walk: true } );
-		for ( const cs of [ l0 + 0.5, l0 + 1.1, l1 - 0.6 ] ) box( cs - 0.24, cs + 0.24, - R + 0.02, - R + 0.46, yL, yL + 0.16, CUSHION );
-		const dd = l1 - 0.7, DW = 0.85, DH = 2.0, aw = - R + 0.02;
+		const l0 = sE, l1 = sW - 0.02, yL = floorY( sW ) + 0.4, aB = - R - left;
+		box( l0, l1, aB - 0.05, - R + 0.45, floorY( l0 ) - 0.3, yL - 0.06, STONE, { walk: true } );
+		box( l0, l1, aB - 0.05, - R + 0.15, yL - 0.06, yL - 0.01, srgbToLinear( [ 0.66, 0.63, 0.57 ] ) );
+		box( l0, l1, - R + 0.15, - R + 0.48, yL - 0.06, yL, PALE, { walk: true } );
+		for ( const cs of [ l1 - 0.5, l1 - 1.1, l1 - 1.7 ] ) box( cs - 0.24, cs + 0.24, - R + 0.02, - R + 0.44, yL, yL + 0.16, CUSHION );
+		const dd = l1 - 0.9, DW = 0.85, DH = 2.0, aw = aB + 0.02;
 		box( dd - DW / 2 - 0.12, dd + DW / 2 + 0.12, aw - 0.02, aw + 0.05, yL, yL + DH + 0.12, FRAME );
 		box( dd - DW / 2, dd + DW / 2, aw + 0.03, aw + 0.07, yL, yL + DH, WOOD );
 
@@ -3094,7 +3109,7 @@ Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n } ) {
 	// the court's side walls plain cream, without the painted feet of the houses' outer fronts (night photo)
 	for ( const side of [ - 1, 1 ] ) {
 
-		const a = side * ( R - 0.01 ), A = at( sE, a ), B = at( sW, a ), y0 = floorY( sE ) - 0.4, y1 = floorY( sW ) + 3.2, len = sW - sE;
+		const a = side < 0 ? - R - left + 0.01 : R - 0.01, A = at( sE, a ), B = at( sW, a ), y0 = floorY( sE ) - 0.4, y1 = floorY( sW ) + 3.2, len = sW - sE;
 		kit.color = srgbToLinear( [ 0.9, 0.87, 0.8 ] );
 		kit.vdata = [ len, 1, 0.63 + side * 0.1, 0 ];
 		kit.quadFacing( [ A[ 0 ], y0, A[ 1 ] ], [ B[ 0 ], y0, B[ 1 ] ], [ B[ 0 ], y1, B[ 1 ] ], [ A[ 0 ], y1, A[ 1 ] ], [ - n[ 0 ] * side, 0, - n[ 1 ] * side ],
