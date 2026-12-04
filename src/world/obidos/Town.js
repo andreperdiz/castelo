@@ -2654,13 +2654,17 @@ Town.prototype._cadeiaStair = function ( at, face, H ) {
 	box( X0, XL, QL - 0.04, QL + 0.02, H - 0.2, H + 0.02, NOSE );
 	// the corbels under it, each course reaching less far out
 	for ( let k = 0; k < 3; k ++ ) box( xf - 0.2, XL - 0.05, QP, QL - 0.05 - k * 0.2, H - 0.42 - k * 0.22, H - 0.2 - k * 0.22, CORBEL );
+	// a white block on the landing's outer end over the corbels (photo -1336-), its top rounded off a little
+	box( xf - 0.3, xf + 0.75, QL - 0.55, QL + 0.02, H, H + 0.62, WHITE, { plaster: true, walk: false } );
+	box( xf - 0.27, xf + 0.72, QL - 0.52, QL - 0.01, H + 0.62, H + 0.68, WHITE, { plaster: true } );
 
 	// the flight: from the landing down, each tread a little longer than the one above
 	const RISE = 0.19, xs = [ XL ], tops = [];
 	for ( let k = 0; k < 40; k ++ ) {
 
 		const run = Math.min( 0.36, 0.25 + 0.012 * k ), x0 = xs[ k ], top = H - RISE * ( k + 1 );
-		if ( top < ground( x0 + run / 2, QW / 2 ) + 0.04 ) break;
+		// (it stops about a metre over the lane, onto the raised ground before the house's white door: photo -1336-)
+		if ( top < ground( x0 + run / 2, QW / 2 ) + 0.95 ) break;
 		xs.push( x0 + run );
 		tops.push( top );
 
@@ -2704,9 +2708,40 @@ Town.prototype._cadeiaStair = function ( at, face, H ) {
 
 	}
 
-	// its end at the street
+	// its end, a thick square end about a metre high over the lane
 	const E0 = P( xEnd, QW - 0.03 ), E1 = P( xEnd, QP + 0.03 ), gE = ground( xEnd, QP ) - 0.3, yE = yT( N ) + 0.07;
 	quad( [ E0[ 0 ], gE, E0[ 1 ] ], [ E1[ 0 ], gE, E1[ 1 ] ], [ E1[ 0 ], yE, E1[ 1 ] ], [ E0[ 0 ], yE, E0[ 1 ] ], [ v[ 0 ], 0, v[ 1 ] ], WHITE, [ [ 0, gE - H ], [ 0.3, gE - H ], [ 0.3, yE - H ], [ 0, yE - H ] ] );
+
+	// below it the raised ground before the house (photo -1336-): mossy cobbles from the last step's level sloping
+	// down along the house's front to the lane, edged on the lane's side by rough grey stones
+	const RAMP = 3.6, xR = xEnd + RAMP, yR0 = tops[ N - 1 ], yR1 = ground( xR, QP ) + 0.06;
+	const yRamp = ( x ) => yR0 + ( yR1 - yR0 ) * smoothstep01( 0, 1, ( x - xEnd ) / RAMP );
+	const MOSS = srgbToLinear( [ 0.5, 0.52, 0.44 ] ), ROUGH = srgbToLinear( [ 0.6, 0.59, 0.55 ] );
+	for ( let i = 0; i < 9; i ++ ) {
+
+		const x0 = xEnd + RAMP * i / 9 - ( i ? 0 : 0.01 ), x1 = xEnd + RAMP * ( i + 1 ) / 9, y0 = yRamp( x0 ), y1 = yRamp( x1 );
+		const A = P( x0, - 0.1 ), B = P( x1, - 0.1 ), Cc = P( x1, QP ), D = P( x0, QP );
+		quad( [ A[ 0 ], y0, A[ 1 ] ], [ B[ 0 ], y1, B[ 1 ] ], [ Cc[ 0 ], y1, Cc[ 1 ] ], [ D[ 0 ], y0, D[ 1 ] ], [ 0, 1, 0 ], MOSS );
+		const g0 = ground( x0, QP + 0.2 ) - 0.3, g1 = ground( x1, QP + 0.2 ) - 0.3;
+		if ( i ) quad( [ D[ 0 ], g0, D[ 1 ] ], [ Cc[ 0 ], g1, Cc[ 1 ] ], [ Cc[ 0 ], y1 + 0.04, Cc[ 1 ] ], [ D[ 0 ], y0 + 0.04, D[ 1 ] ], out, ROUGH );
+		const [ px, pz ] = P( ( x0 + x1 ) / 2, QP / 2 ), yc = ( y0 + y1 ) / 2;
+		this.colliders.addBox( new Vector3( px, yc - 0.5, pz ), new Vector3( ( x1 - x0 ) / 2 + 0.01, 0.5, QP / 2 + 0.05 ), yaw, { walkable: true, tag: 'stair' } );
+
+	}
+
+	// the house's white double door at the top of it, in a frame of grey stone, a stone sill
+	{
+
+		const DX = xEnd + 0.35, DW = 1.4, DH = 2.35, F = 0.16, yd = yRamp( DX + DW / 2 ) + 0.06, FR = srgbToLinear( [ 0.68, 0.66, 0.6 ] );
+		const DOOR = srgbToLinear( [ 0.86, 0.86, 0.83 ] ), LINE = srgbToLinear( [ 0.62, 0.62, 0.6 ] );
+		box( DX - F, DX, - 0.1, 0.06, yd - 0.06, yd + DH + F, FR );
+		box( DX + DW, DX + DW + F, - 0.1, 0.06, yd - 0.06, yd + DH + F, FR );
+		box( DX - F, DX + DW + F, - 0.1, 0.06, yd + DH, yd + DH + F, FR );
+		box( DX - F, DX + DW + F, - 0.1, 0.12, yd - 0.08, yd, FR );
+		box( DX, DX + DW, - 0.1, 0.02, yd, yd + DH, DOOR );
+		for ( let k = 1; k < 8; k ++ ) box( DX + DW * k / 8 - 0.007, DX + DW * k / 8 + 0.007, - 0.1, 0.03, yd, yd + DH, k === 4 ? FR : LINE );
+
+	}
 
 };
 
