@@ -2525,39 +2525,76 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 	if ( O.ring ) {
 
-		// bare voussoirs round each face's arch, the stones' joints dark between them, and down the jambs
-		const W = 0.3, sk = this.stoneWalls;
-		sk.vdata = [ 17.3, 0.45, 0, 0 ];
-		const N = 18;
+		// bare voussoirs round each face's arch, and stones down its jambs (photo references/...-1336-75eb9309-...):
+		// rough brownish-grey stones of uneven length and depth, standing a little proud of the wall, light mortar
+		// showing in the joints between them (the plaster behind)
+		const sk = this.stoneWalls, PROUD = 0.05, GAP = 0.012;
+		sk.vdata = [ 17.3, 0.6, 0, 0 ];
+		const hash = ( k ) => { const x = Math.sin( k * 12.9898 + 4.1 ) * 43758.5453; return x - Math.floor( x ); };
+		const tone = ( k ) => {
+
+			// (brown, some greyer, some darker)
+			const g = hash( k + 0.5 ), f = 0.72 + 0.38 * hash( k + 1.7 );
+			return O.ring.map( ( v, i ) => ( v + ( [ 0.9, 0.84, 0.74 ][ i ] - v ) * g * 0.35 ) * f );
+
+		};
+		const NH = 17; // (stones in each half of the arch: narrow, as the photo has them)
 		for ( const [ s, dir ] of faces ) {
 
-			const facing = [ p.u[ 0 ] * dir, 0, p.u[ 1 ] * dir ], ss = s + dir * 0.03;
-			// a point on the arch at a, pushed out from its arc's centre by d
-			const q = ( a, d ) => {
+			const sF = s + dir * PROUD, sW = s + dir * 0.005, facing = [ p.u[ 0 ] * dir, 0, p.u[ 1 ] * dir ];
+			// a point on the arch at a, pushed out from its arc's centre by d, on the face plane sp
+			const q = ( a, d, sp ) => {
 
 				const cx = Math.sign( a || 1 ) * ( R - r ), y = rise( a ), l = Math.hypot( a - cx, y ) || 1;
-				const P = at( ss, a + ( a - cx ) / l * d );
+				const P = at( sp, a + ( a - cx ) / l * d );
 				return [ P[ 0 ], springAt( s ) + y + y / l * d, P[ 1 ] ];
 
 			};
-			for ( let k = 0; k < N; k ++ ) {
+			const th = Math.acos( ( r - R ) / r );
+			for ( const half of [ - 1, 1 ] ) {
 
-				// (the crown's two halves meet at a = 0; each half's points from the jamb to the crown)
-				const half = k < N / 2 ? - 1 : 1, j = half < 0 ? k : N - 1 - k;
-				const t0 = j / ( N / 2 ), t1 = ( j + 1 ) / ( N / 2 );
-				// (by angle round its arc, so the stones are even)
-				const th = Math.acos( ( r - R ) / r ), A = ( t ) => half * ( R - r + r * Math.cos( t * th ) );
-				const a0 = A( t0 ), a1 = A( t1 );
-				sk.color = O.ring.map( ( v ) => v * ( 0.85 + 0.3 * ( ( k * 7919 ) % 11 ) / 11 ) );
-				sk.quadFacing( q( a0, 0 ), q( a1, 0 ), q( a1, W ), q( a0, W ), facing );
+				// (by angle round its arc, each stone's share uneven)
+				const shares = [];
+				for ( let k = 0; k < NH; k ++ ) shares.push( 0.75 + 0.5 * hash( k * 3 + half * 31 + dir * 7 ) );
+				const tot = shares.reduce( ( x, y ) => x + y, 0 );
+				let t = 0;
+				for ( let k = 0; k < NH; k ++ ) {
+
+					const id = k * 3 + half * 31 + dir * 7;
+					const t0 = t / tot, t1 = ( t + shares[ k ] ) / tot;
+					t += shares[ k ];
+					const A = ( tt ) => half * ( R - r + r * Math.cos( tt * th ) );
+					// (a joint's width cut from each end; the crown's two stones meet without a gap)
+					const g0 = k === 0 ? 0 : GAP / r, g1 = k === NH - 1 ? 0 : GAP / r;
+					const a0 = A( t0 + g0 / th ), a1 = A( t1 - g1 / th ), W = 0.24 + 0.1 * hash( id + 9.3 );
+					sk.color = tone( id );
+					sk.quadFacing( q( a0, 0, sF ), q( a1, 0, sF ), q( a1, W, sF ), q( a0, W, sF ), facing );
+					// its outer edge and its underside, back to the wall
+					const outer = q( ( a0 + a1 ) / 2, 1, s ), inner = q( ( a0 + a1 ) / 2, 0, s ), rd = [ outer[ 0 ] - inner[ 0 ], outer[ 1 ] - inner[ 1 ], outer[ 2 ] - inner[ 2 ] ];
+					sk.quadFacing( q( a0, W, sW ), q( a1, W, sW ), q( a1, W, sF ), q( a0, W, sF ), rd );
+					sk.quadFacing( q( a0, 0, sW ), q( a1, 0, sW ), q( a1, 0, sF ), q( a0, 0, sF ), [ - rd[ 0 ], - rd[ 1 ], - rd[ 2 ] ] );
+
+				}
 
 			}
 
+			// the jambs: stones stacked from the ground to the springing, alternately wider and narrower
 			for ( const side of [ - 1, 1 ] ) {
 
-				const P0 = at( ss, side * R ), P1 = at( ss, side * ( R + W ) ), y0 = gEnd( s ) - 0.1, y1 = springAt( s );
-				sk.color = O.ring.map( ( v ) => v * 0.92 );
-				sk.quadFacing( [ P0[ 0 ], y0, P0[ 1 ] ], [ P1[ 0 ], y0, P1[ 1 ] ], [ P1[ 0 ], y1, P1[ 1 ] ], [ P0[ 0 ], y1, P0[ 1 ] ], facing );
+				const y0 = gEnd( s ) - 0.1, y1 = springAt( s );
+				let y = y0, k = 0;
+				while ( y < y1 - 0.05 ) {
+
+					const id = 500 + side * 40 + dir * 90 + k, h = Math.min( y1 - y, 0.3 + 0.18 * hash( id ) ), W = k % 2 ? 0.24 : 0.34;
+					const top = y + h - ( y + h < y1 - 0.01 ? GAP : 0 );
+					const P0 = at( sF, side * R ), P1 = at( sF, side * ( R + W ) ), B0 = at( sW, side * ( R + W ) );
+					sk.color = tone( id );
+					sk.quadFacing( [ P0[ 0 ], y, P0[ 1 ] ], [ P1[ 0 ], y, P1[ 1 ] ], [ P1[ 0 ], top, P1[ 1 ] ], [ P0[ 0 ], top, P0[ 1 ] ], facing );
+					sk.quadFacing( [ P1[ 0 ], y, P1[ 1 ] ], [ B0[ 0 ], y, B0[ 1 ] ], [ B0[ 0 ], top, B0[ 1 ] ], [ P1[ 0 ], top, P1[ 1 ] ], [ p.n[ 0 ] * side, 0, p.n[ 1 ] * side ] );
+					y += h;
+					k ++;
+
+				}
 
 			}
 
