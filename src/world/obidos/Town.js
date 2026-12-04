@@ -640,7 +640,8 @@ export class Town {
 	// its top, photo references/...-1336-75eb9309-...): one house painted ochre across the whole front of the small
 	// house by the arch and the first two metres of the next: an ochre foot, an ochre band up each corner, a green
 	// door half glazed in an ochre frame with two stone steps down to the lane, a tall arched niche either side of
-	// it, a window over it in an ochre frame; then a blue band up the next house, white over a blue foot
+	// it, a window over it in an ochre frame; then a blue band up the next house, white over a blue foot, loose
+	// rough rocks at its foot, a little bed of greenery and a climbing plant where the two meet
 	_cadeiaLeftFront( list ) {
 
 		const find = ( id ) => list.find( ( q ) => q.b.id === id );
@@ -674,6 +675,15 @@ export class Town {
 			part( td - DW / 2 - 0.08, td + DW / 2 + 0.08, gd - 0.3, gd + 0.36, 0.32, STEP );
 			const [ cx, cz ] = out( td, 0.31 ), yaw = tools.at( td ).yaw;
 			this.colliders.addBox( new Vector3( cx, ( gd - 0.3 + gd + 0.18 ) / 2, cz ), new Vector3( DW / 2 + 0.12, 0.24, 0.31 ), yaw, { walkable: true, tag: 'porch' } );
+			// two loose terracotta slabs lying by the steps' foot, toward the arch (photo -1336-)
+			for ( const [ t, d, w ] of [ [ td - DW / 2 - 0.62, 0.5, 0.55 ], [ td - DW / 2 - 0.35, 0.78, 0.45 ] ] ) {
+
+				const [ x, z ] = out( t, d );
+				this.walls.color = srgbToLinear( [ 0.64, 0.3, 0.18 ] );
+				this.walls.vdata = [ 0, 0, 0.53, 4 ];
+				this.walls.box( x, g( t ) + 0.03, z, w, 0.05, 0.26, yaw + 0.25 );
+
+			}
 			// the window over it, in an ochre frame, white sashes
 			const yw = y0 + DH + 2.0; // (the upper floor's, as high as the photo has it)
 			part( td - 0.52, td + 0.52, yw - 0.14, yw + 1.24, 0.05, OCHRE );
@@ -696,6 +706,51 @@ export class Town {
 			part( 1.16, 1.93, fb.base, top, 0.06, OCHRE );
 			part( 1.93, 2.73, fb.base, top, 0.06, BLUE );
 			this._cadeiaNiche( part, 0.9, g( 0.9 ) + 1.2, NICHE );
+			// at the blue house's foot (photo -1336-, its bottom left corner): rough limestone rocks loose and half
+			// sunk along the wall, a small bed of greenery where the two houses meet, a climbing plant up the wall
+			const yaw = tools.at( 2 ).yaw, r = mulberry32( 1336 ), kitW = this.walls;
+			const rock = ( t, d, y, sx, sy, sz, c ) => {
+
+				const [ x, z ] = out( t, d );
+				kitW.color = srgbToLinear( c );
+				kitW.vdata = [ 0, 0, 0.53, 4 ];
+				kitW.box( x, y, z, sx, sy, sz, yaw + ( r() - 0.5 ) * 0.9 );
+
+			};
+			for ( let i = 0; i < 46; i ++ ) {
+
+				const t = 2.3 + r() * 2.9, d = 0.08 + r() * r() * 1.15, s0 = 0.14 + r() * 0.32, y = g( t ) + ( r() - 0.6 ) * 0.12;
+				const v = 0.42 + r() * 0.26, c = [ v, v * 0.97, v * 0.9 ]; // (weathered grey limestone, some darker)
+				rock( t, d, y, s0 * ( 0.8 + r() * 0.5 ), s0 * ( 0.35 + r() * 0.35 ), s0 * ( 0.7 + r() * 0.5 ), c );
+
+			}
+
+			// the bed: a low edge of rough stones, earth, tufts of green
+			const b0 = 1.95, b1 = 2.95, gb = g( 2.4 );
+			for ( let i = 0; i < 9; i ++ ) rock( b0 + ( b1 - b0 ) * i / 8, 0.55 + ( r() - 0.5 ) * 0.06, gb + 0.08, 0.2, 0.22, 0.16, [ 0.66, 0.64, 0.6 ] );
+			rock( b0 - 0.02, 0.28, gb + 0.08, 0.16, 0.22, 0.5, [ 0.64, 0.62, 0.58 ] );
+			rock( ( b0 + b1 ) / 2, 0.27, gb + 0.12, b1 - b0, 0.04, 0.5, [ 0.28, 0.22, 0.16 ] );
+			for ( let i = 0; i < 70; i ++ ) {
+
+				const t = b0 + 0.05 + r() * ( b1 - b0 - 0.1 ), d = 0.05 + r() * 0.45, h = 0.06 + r() * r() * 0.32, s0 = 0.05 + r() * 0.07;
+				rock( t, d, gb + 0.14 + h / 2, s0, h, s0, r() < 0.5 ? [ 0.2, 0.36, 0.13 ] : [ 0.28, 0.44, 0.16 ] );
+
+			}
+
+			// the climbing plant: a thin stem wandering up the wall from the bed, a few leaves on it
+			{
+
+				let t = 2.35, y = gb + 0.2;
+				for ( let i = 0; i < 16; i ++ ) {
+
+					const dt = ( r() - 0.5 ) * 0.22, dy = 0.14 + r() * 0.1;
+					rock( t + dt / 2, 0.03, y + dy / 2, Math.abs( dt ) + 0.015, dy, 0.015, [ 0.24, 0.2, 0.14 ] );
+					t += dt; y += dy;
+					if ( r() < 0.6 ) rock( t + ( r() - 0.5 ) * 0.1, 0.05, y, 0.07, 0.05, 0.03, [ 0.22, 0.38, 0.14 ] );
+
+				}
+
+			}
 
 		}
 
