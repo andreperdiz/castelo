@@ -2928,9 +2928,9 @@ Town.prototype._cadeiaStair = function ( at, face, H ) {
 
 // the court between the Arco da Cadeia's arches (the night photo from under the west arch, references/
 // ...-dentrodoarcodacadeia): open to the sky between the house over the west arch and the east wall, its floor
-// the cobbles falling between the two (Walls lays them). On the right going down the Bar Arco da Cadeia's door,
-// a lantern over it, before it a raised terrace with two steps up at its near end, a red table and chairs on it,
-// a low white wall with an iron gate at its far end; on the left a stone ledge to sit on along the wall,
+// the cobbles falling between the two (Walls lays them). On the right going down a raised terrace with two steps
+// up at its near end, the Bar Arco da Cadeia's door just past them with a lantern over it, on the terrace a seat
+// in an L with red cushions and a small black table, a low white wall with an iron gate at its far end; on the left a stone ledge to sit on along the wall,
 // cushions on it, a wooden door over it by the west arch
 Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n } ) {
 
@@ -2961,26 +2961,31 @@ Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n } ) {
 	box( t0, t0 + 0.9, A0 - 0.12, A0 + 0.06, floorY( t0 ) - 0.3, yT + 0.85, WHITE, { plaster: true, walk: false } );
 	for ( let k = 0; k < 6; k ++ ) box( t0 + 0.95 + k * 0.1, t0 + 0.97 + k * 0.1, A0 - 0.05, A0 - 0.02, yT, yT + 0.85, IRON );
 	box( t0 + 0.92, t0 + 1.55, A0 - 0.06, A0 - 0.01, yT + 0.8, yT + 0.85, IRON );
-	// the red table and two chairs on it
+	// on it a seat in an L along its edge and across its far end, red cushions on a whitewashed base, a small
+	// black table before it (as marked on a screenshot over the night photo)
 	{
 
-		const ts = ( t0 + t1 ) / 2 + 0.3, ta = ( A0 + R ) / 2 + 0.05;
-		box( ts - 0.35, ts + 0.35, ta - 0.3, ta + 0.3, yT + 0.7, yT + 0.75, RED );
-		for ( const [ ds, da ] of [ [ - 0.3, - 0.25 ], [ 0.3, - 0.25 ], [ - 0.3, 0.25 ], [ 0.3, 0.25 ] ] ) box( ts + ds - 0.02, ts + ds + 0.02, ta + da - 0.02, ta + da + 0.02, yT, yT + 0.7, DARK );
-		for ( const ds of [ - 0.75, 0.75 ] ) {
+		const S0 = t0 + 0.05, D = 0.46, H = 0.42, leg = 1.45, CUSH = RED, BASE = WHITE;
+		// (along the edge, then across the far end to the wall)
+		const parts = [ [ S0, S0 + leg, A0 + 0.06, A0 + 0.06 + D ], [ S0, S0 + D, A0 + 0.06 + D, R - 0.02 ] ];
+		for ( const [ s0, s1, a0, a1 ] of parts ) {
 
-			box( ts + ds - 0.2, ts + ds + 0.2, ta - 0.2, ta + 0.2, yT + 0.42, yT + 0.46, RED );
-			box( ts + ds + Math.sign( ds ) * 0.18, ts + ds + Math.sign( ds ) * 0.2, ta - 0.2, ta + 0.2, yT + 0.46, yT + 0.9, DARK );
-			for ( const da of [ - 0.17, 0.17 ] ) box( ts + ds - 0.17, ts + ds - 0.15, ta + da - 0.01, ta + da + 0.01, yT, yT + 0.42, DARK );
+			box( s0, s1, a0, a1, yT, yT + H - 0.08, BASE, { plaster: true, walk: true } );
+			box( s0 + 0.02, s1 - 0.02, a0 + 0.02, a1 - 0.02, yT + H - 0.08, yT + H, CUSH );
 
 		}
 
+		const ts = S0 + D + 0.55, ta = A0 + D + 0.55;
+		box( ts - 0.25, ts + 0.25, ta - 0.25, ta + 0.25, yT + 0.52, yT + 0.56, DARK );
+		box( ts - 0.03, ts + 0.03, ta - 0.03, ta + 0.03, yT, yT + 0.52, DARK );
+		box( ts - 0.18, ts + 0.18, ta - 0.18, ta + 0.18, yT, yT + 0.03, DARK );
+
 	}
 
-	// the bar's door in the right wall, in a stone frame, the lantern over it
+	// the bar's door in the right wall just past the top of the steps, in a stone frame, the lantern over it
 	{
 
-		const ds = ( t0 + t1 ) / 2 - 0.4, DW = 0.9, DH = 2.15, Fw = 0.15, aw = R - 0.02;
+		const ds = t1 - 0.6, DW = 0.9, DH = 2.15, Fw = 0.15, aw = R - 0.02;
 		box( ds - DW / 2 - Fw, ds + DW / 2 + Fw, aw - 0.06, aw + 0.02, yT, yT + DH + Fw, FRAME );
 		box( ds - DW / 2, ds + DW / 2, aw - 0.08, aw - 0.04, yT, yT + DH, WOOD );
 		const pW = at( ds, R );
