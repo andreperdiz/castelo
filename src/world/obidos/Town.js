@@ -140,6 +140,8 @@ const PAINT = { 298902328: [ 0.08, 0.2, 0.72 ],
 	// up the Travessa Arco da Cadeia from the arch, on the right going up: the small house by the arch ochre, the
 	// next one blue (photo references/...-1336-...; their fronts Town._cadeiaLeftFront)
 	299083837: [ 0.84, 0.6, 0.2 ], 299083836: [ 0.1, 0.27, 0.78 ],
+	// and across from them the house with the white door: plain white, no painted foot
+	299069452: [ 0.9, 0.89, 0.86 ],
 	// behind Praça de Santa Maria's terrace (photo references/...-1113-...): window surrounds of grey stone
 	299063325: [ 0.7, 0.66, 0.58 ], '299063419a': [ 0.93, 0.92, 0.89 ], '299063419b': [ 0.7, 0.66, 0.58 ], '299063419d': [ 0.7, 0.66, 0.58 ], '299063419e': [ 0.7, 0.66, 0.58 ], 298877060: [ 0.88, 0.66, 0.2 ], '147555812n': [ 0.82, 0.72, 0.55 ], '147555812a': [ 0.82, 0.72, 0.55 ], '147555812s': [ 0.82, 0.72, 0.55 ], '147555812e': [ 0.82, 0.72, 0.55 ], '147555812c': [ 0.6, 0.58, 0.53 ], '299063419c': [ 0.7, 0.66, 0.58 ] };
 // where a street passes under a house (PASSAGES), a wing's own paint, by a point in it: the Arco da Cadeia's
@@ -189,7 +191,10 @@ const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5
 	// and the fronts along the outside stair just below the Arco da Cadeia, plain but for its door (Town._cadeiaEastStair)
 	299069498: [ [ 60.42, - 8.09 ] ], 299069527: [ [ 65.24, - 5.89 ] ],
 	// and the fronts up the Travessa Arco da Cadeia from the arch on the right (Town._cadeiaLeftFront)
-	299083837: [ [ 52.3, - 17.95 ] ], 299083836: [ [ 47.7, - 20.4 ] ] };
+	299083837: [ [ 52.3, - 17.95 ] ], 299083836: [ [ 47.7, - 20.4 ] ],
+	// and the white-doored house's front along it, plain but for its door and the window over the stair
+	// (Town._cadeiaStair)
+	299069452: [ [ 44.5, - 14.05 ] ] };
 const STOREYS = { 298902328: 2,
 	// Casa da Picva, outside Porta Este: one storey (photos references/...-img-4392, -inicio-de-rua-...)
 	299088208: 1,
@@ -2817,7 +2822,7 @@ Town.prototype._cadeiaStair = function ( at, face, H ) {
 	// the house's white double door at the top of it, in a frame of grey stone, a stone sill
 	{
 
-		const DX = xEnd + 0.35, DW = 1.4, DH = 2.35, F = 0.16, yd = yRamp( DX + DW / 2 ) + 0.06, FR = srgbToLinear( [ 0.68, 0.66, 0.6 ] );
+		const DX = xEnd + 0.35, DW = 1.4, DH = 2.35, F = 0.24, yd = yRamp( DX + DW / 2 ) + 0.06, FR = srgbToLinear( [ 0.68, 0.66, 0.6 ] );
 		const DOOR = srgbToLinear( [ 0.86, 0.86, 0.83 ] ), LINE = srgbToLinear( [ 0.62, 0.62, 0.6 ] );
 		box( DX - F, DX, - 0.1, 0.06, yd - 0.06, yd + DH + F, FR );
 		box( DX + DW, DX + DW + F, - 0.1, 0.06, yd - 0.06, yd + DH + F, FR );
@@ -2825,6 +2830,15 @@ Town.prototype._cadeiaStair = function ( at, face, H ) {
 		box( DX - F, DX + DW + F, - 0.1, 0.12, yd - 0.08, yd, FR );
 		box( DX, DX + DW, - 0.1, 0.02, yd, yd + DH, DOOR );
 		for ( let k = 1; k < 8; k ++ ) box( DX + DW * k / 8 - 0.007, DX + DW * k / 8 + 0.007, - 0.1, 0.03, yd, yd + DH, k === 4 ? FR : LINE );
+		// (a stone step before it, the frame's plinths standing out a little more)
+		box( DX - F - 0.05, DX + DW + F + 0.05, - 0.1, 0.4, yd - 0.3, yd - 0.06, FR );
+		for ( const x0 of [ DX - F - 0.03, DX + DW ] ) box( x0, x0 + F + 0.03, - 0.1, 0.1, yd - 0.06, yd + 0.5, FR );
+		// up over the stair, the house's one window: white sashes of small panes in a thick frame of grey stone
+		const WX = DX - 1.75, WW = 0.66, WH = 1.0, WY = yd + DH + 0.7, WF = 0.22;
+		box( WX - WW / 2 - WF, WX + WW / 2 + WF, - 0.1, 0.07, WY - WF, WY + WH + WF, FR );
+		box( WX - WW / 2, WX + WW / 2, - 0.1, 0.09, WY, WY + WH, srgbToLinear( [ 0.1, 0.11, 0.12 ] ) );
+		for ( let k = 0; k <= 2; k ++ ) box( WX - WW / 2 + WW * k / 2 - 0.02, WX - WW / 2 + WW * k / 2 + 0.02, - 0.1, 0.1, WY, WY + WH, DOOR );
+		for ( let k = 0; k <= 3; k ++ ) box( WX - WW / 2, WX + WW / 2, - 0.1, 0.1, WY + WH * k / 3 - 0.02, WY + WH * k / 3 + 0.02, DOOR );
 
 	}
 
