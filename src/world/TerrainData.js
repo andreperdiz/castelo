@@ -1698,7 +1698,8 @@ export class TerrainData {
 		// (under the cobbles falling between the arches: the night photo from under the west arch,
 		// references/...-dentrodoarcodacadeia, shows no steps there)
 		F.slope = ( d ) => yE + ( yW - yE ) * clamp( ( d - C.dEast ) / - C.dEast, 0, 1 );
-		this._stroke( [ C.at( C.dEast - 0.3, 0 ), C.at( - 0.3, 0 ) ], C.half + 0.1, 0.8, ( k, t ) => {
+		// (on the right as far as the bar's side stands back, Town's court.right)
+		this._stroke( [ C.at( C.dEast - 0.3, 0.5 ), C.at( - 0.3, 0.5 ) ], C.half + 0.6, 0.8, ( k, t ) => {
 
 			const d = along( ...pos( k ) ), y = F.slope( d ) - 0.15;
 			if ( heights[ k ] > y ) heights[ k ] = lerp( heights[ k ], y, t );

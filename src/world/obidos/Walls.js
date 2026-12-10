@@ -5243,15 +5243,16 @@ export class Walls {
 		// between the arches (the night photo from under the west arch, references/...-dentrodoarcodacadeia): calçada
 		// falling from the west face to the east, no steps
 		if ( ! F?.slope ) return;
-		const H = C.half + 0.05, d0 = C.dEast - 0.3, d1 = 0.02, NS = 12;
+		// (on the right as far as the bar's side stands back, Town's court.right)
+		const H = C.half + 0.05, HR = H + 0.9, d0 = C.dEast - 0.3, d1 = 0.02, NS = 12;
 		kit.vdata = ROWS;
 		kit.color = [ 1, 1, 1 ];
 		for ( let k = 0; k < NS; k ++ ) {
 
 			const a0 = d0 + ( d1 - d0 ) * k / NS, a1 = d0 + ( d1 - d0 ) * ( k + 1 ) / NS, y0 = F.slope( a0 ) + 0.02, y1 = F.slope( a1 ) + 0.02;
-			kit.quadFacing( V( a0, - H, y0 ), V( a1, - H, y1 ), V( a1, H, y1 ), V( a0, H, y0 ), [ 0, 1, 0 ], [ [ - H, a0 ], [ - H, a1 ], [ H, a1 ], [ H, a0 ] ] );
-			const c = P( ( a0 + a1 ) / 2, 0 ), ym = ( y0 + y1 ) / 2;
-			this.colliders.addBox( new Vector3( c[ 0 ], ym - 0.5, c[ 1 ] ), new Vector3( ( a1 - a0 ) / 2 + 0.01, 0.5, H ), yaw, { walkable: true, tag: 'ground' } );
+			kit.quadFacing( V( a0, - H, y0 ), V( a1, - H, y1 ), V( a1, HR, y1 ), V( a0, HR, y0 ), [ 0, 1, 0 ], [ [ - H, a0 ], [ - H, a1 ], [ HR, a1 ], [ HR, a0 ] ] );
+			const c = P( ( a0 + a1 ) / 2, ( HR - H ) / 2 ), ym = ( y0 + y1 ) / 2;
+			this.colliders.addBox( new Vector3( c[ 0 ], ym - 0.5, c[ 1 ] ), new Vector3( ( a1 - a0 ) / 2 + 0.01, 0.5, ( H + HR ) / 2 ), yaw, { walkable: true, tag: 'ground' } );
 
 		}
 	}

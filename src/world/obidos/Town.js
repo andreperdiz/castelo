@@ -73,7 +73,7 @@ const SKIP_ID = new Set( [ 1276312776, 1276312777, 475653566, 1276297062, 142456
 const PASSAGES = { 299064346: { street: 1177937020, half: 1.3 },
 	299069498: { street: 1177937022, half: 1.75, shift: - 0.4, spring: 1.55, point: 1.25, ring: [ 1.05, 0.74, 0.5 ], front: '_cadeiaFront',
 		levels: 'cadeia', springEast: 2.4, east: { half: 1.2, at: 0.3, spring: 2.6, depth: 0.6 }, eastStair: '_cadeiaEastStair',
-		court: { s0: 2.4, fit: '_cadeiaCourt', left: 1.3 } } };
+		court: { s0: 2.4, fit: '_cadeiaCourt', left: 1.3, right: 0.9 } } };
 // the Auditório (Casa da Música) without its south wing, where the steps by Porta da Vila are built (its
 // terrace along Rua Direita: Walls._casaDaMusicaTerrace)
 const OUTLINE = { 298902328: [ [ - 64.4, 195.6 ], [ - 68.3, 195.2 ], [ - 76.8, 197.3 ], [ - 75, 206.1 ], [ - 72, 214 ], [ - 70.5, 214.5 ], [ - 60.2, 214.5 ], [ - 64.4, 195.6 ] ],
@@ -150,7 +150,7 @@ const PAINT = { 298902328: [ 0.08, 0.2, 0.72 ],
 	299063325: [ 0.7, 0.66, 0.58 ], '299063419a': [ 0.93, 0.92, 0.89 ], '299063419b': [ 0.7, 0.66, 0.58 ], '299063419d': [ 0.7, 0.66, 0.58 ], '299063419e': [ 0.7, 0.66, 0.58 ], 298877060: [ 0.88, 0.66, 0.2 ], '147555812n': [ 0.82, 0.72, 0.55 ], '147555812a': [ 0.82, 0.72, 0.55 ], '147555812s': [ 0.82, 0.72, 0.55 ], '147555812e': [ 0.82, 0.72, 0.55 ], '147555812c': [ 0.6, 0.58, 0.53 ], '299063419c': [ 0.7, 0.66, 0.58 ] };
 // where a street passes under a house (PASSAGES), a wing's own paint, by a point in it: the Arco da Cadeia's
 // wing along the outside stair below it, a dark foot (photo from under the arch, references/...-1357-... below)
-const WING_PAINT = { 299069498: [ [ [ 59.79, - 6.83 ], [ 0.16, 0.16, 0.17 ] ],
+const WING_PAINT = { 299069498: [ [ [ 59.79, - 6.83 ], [ 0.16, 0.16, 0.17 ] ], [ [ 54.24, - 8.49 ], [ 0.16, 0.16, 0.17 ] ],
 	// (its left wing, in three along the court between the arches, blue as the photo from below shows it)
 	[ [ 54.78, - 16.27 ], [ 0.13, 0.27, 0.7 ] ], [ [ 62.29, - 13.41 ], [ 0.13, 0.27, 0.7 ] ], [ [ 57.2, - 16.63 ], [ 0.13, 0.27, 0.7 ] ] ] };
 // the eave itself, for houses the footprint's size and slope would make too tall: going up Rua Dom João de
@@ -195,7 +195,7 @@ const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5
 	// and the Museu Municipal's side down the lane south of Praça de Santa Maria (Town._santaMariaFronts)
 	299063768: [ [ - 6, - 23.33 ], [ - 11, - 24.24 ], [ 0, - 22.24 ], [ 2.5, - 21.78 ], [ 5, - 21.3 ], [ 8, - 20.77 ] ],
 	// and the fronts along the outside stair just below the Arco da Cadeia, plain but for its door (Town._cadeiaEastStair)
-	299069498: [ [ 60.42, - 8.09 ], [ 55.7, - 11.4 ], [ 57.26, - 14.52 ], [ 57.84, - 15.69 ] ], 299069527: [ [ 65.24, - 5.89 ] ], // (and the walls of the court between the arches)
+	299069498: [ [ 60.42, - 8.09 ], [ 55.3, - 10.59 ], [ 57.26, - 14.52 ], [ 57.84, - 15.69 ] ], 299069527: [ [ 65.24, - 5.89 ] ], // (and the walls of the court between the arches)
 	// and the fronts up the Travessa Arco da Cadeia from the arch on the right (Town._cadeiaLeftFront)
 	299083837: [ [ 52.3, - 17.95 ] ], 299083836: [ [ 47.7, - 20.4 ] ],
 	// and the white-doored house's front along it, plain but for its door and the window over the stair
@@ -2479,7 +2479,7 @@ Town.prototype._pieces = function ( b ) {
 	this.passages.push( { id: b.id, A, B, u, n, half: P.half, opt: P } );
 	const pts = outline[ 0 ][ 0 ] === outline[ outline.length - 1 ][ 0 ] && outline[ 0 ][ 1 ] === outline[ outline.length - 1 ][ 1 ] ? outline.slice( 0, - 1 ) : outline;
 	const left = clipHalf( pts, n, c - P.half, - 1 ), right = clipHalf( pts, n, c + P.half, 1 );
-	if ( ! P.court?.left ) return [ left, right ].filter( ( q ) => q.length >= 3 );
+	if ( ! P.court?.left && ! P.court?.right ) return [ left, right ].filter( ( q ) => q.length >= 3 );
 	// a court with the left wing standing back along it: that wing in three, the middle one behind the set-back
 	// line from the east wall to the outline (the house over the west arch fills the rest, _passageBody); the
 	// others drawn with their own random numbers, so the town's other houses keep theirs
@@ -2488,7 +2488,11 @@ Town.prototype._pieces = function ( b ) {
 	const sW = P.court.s0, sE = - half + ( P.east ? P.east.depth : 0 ), W = open( left );
 	const mid = clipHalf( open( clipHalf( W, u, cu + sE, 1 ) ), n, c - P.half - P.court.left, - 1 );
 	const west = Object.assign( clipHalf( open( clipHalf( W, u, cu + sW, 1 ) ), n, c - P.half - P.court.left, 1 ), { ownSeed: 4711 } ), east = Object.assign( clipHalf( W, u, cu + sE, - 1 ), { ownSeed: 4712 } );
-	return [ mid, right, west, east ].filter( ( q ) => q.length >= 3 );
+	// and the right wing the same way, standing back along the court (the bar's side)
+	const RW = open( right ), rb = c + P.half + ( P.court.right || 0 );
+	const rMid = clipHalf( open( clipHalf( RW, u, cu + sE, 1 ) ), n, rb, 1 );
+	const rWest = Object.assign( clipHalf( open( clipHalf( RW, u, cu + sW, 1 ) ), n, rb, - 1 ), { ownSeed: 4713 } ), rEast = Object.assign( clipHalf( RW, u, cu + sE, - 1 ), { ownSeed: 4714 } );
+	return [ mid, rMid, west, east, rWest, rEast ].filter( ( q ) => q.length >= 3 );
 
 };
 
@@ -2808,9 +2812,21 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 		}
 
-		// solid beside the arch on the left
-		const m = at( sm, ( aL - R ) / 2 );
-		this.colliders.addBox( new Vector3( m[ 0 ], ( gnd + top ) / 2, m[ 1 ] ), new Vector3( ( L / 2 - sB ) / 2, ( top - gnd ) / 2, ( - R - aL ) / 2 ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
+		// solid either side of the arch (the wings stand back from the court, so not under it), the arch's sides
+		// walled up to its springing
+		for ( const [ a0, a1 ] of [ [ aL, - R ], [ R, aR ] ] ) {
+
+			const m = at( sm, ( a0 + a1 ) / 2 );
+			this.colliders.addBox( new Vector3( m[ 0 ], ( gnd + top ) / 2, m[ 1 ] ), new Vector3( ( L / 2 - sB ) / 2, ( top - gnd ) / 2, ( a1 - a0 ) / 2 ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
+
+		}
+
+		for ( const side of [ - 1, 1 ] ) {
+
+			const a = side * R, y1 = Math.max( springAt( sB ), springAt( L / 2 ) ) + 0.05, len = L / 2 - sB;
+			kit.quadFacing( V( sB, a, gnd ), V( L / 2, a, gnd ), V( L / 2, a, y1 ), V( sB, a, y1 ), [ - p.n[ 0 ] * side, 0, - p.n[ 1 ] * side ], [ [ 0, gnd - g ], [ len, gnd - g ], [ len, y1 - g ], [ 0, y1 - g ] ] );
+
+		}
 
 	}
 
@@ -2832,7 +2848,7 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 	}
 
-	if ( O.court?.fit ) this[ O.court.fit ]( { at, L, R, sW: sB, sE: - L / 2 + ( O.east ? O.east.depth : 0 ), u: p.u, n: p.n, left: O.court.left || 0 } );
+	if ( O.court?.fit ) this[ O.court.fit ]( { at, L, R, sW: sB, sE: - L / 2 + ( O.east ? O.east.depth : 0 ), u: p.u, n: p.n, left: O.court.left || 0, right: O.court.right || 0 } );
 
 };
 
@@ -3050,7 +3066,7 @@ Town.prototype._cadeiaStair = function ( at, face, H ) {
 // up at its near end, the Bar Arco da Cadeia's door just past them with a lantern over it, on the terrace a seat
 // in an L with red cushions and a small black table, an iron railing along its edge; on the left the wall stands
 // back behind a raised floor and a low wall to the east wall, cushions on it, a wooden door
-Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n, left = 0 } ) {
+Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n, left = 0, right = 0 } ) {
 
 	const T = this.terrain, F = T.cadeia, kit = this.walls;
 	if ( ! F ) return;
@@ -3068,13 +3084,14 @@ Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n, left = 0 } ) 
 	const STONE = srgbToLinear( [ 0.74, 0.7, 0.62 ] ), PALE = srgbToLinear( [ 0.82, 0.79, 0.72 ] ), WHITE = srgbToLinear( [ 0.92, 0.91, 0.88 ] );
 	const RED = srgbToLinear( [ 0.62, 0.12, 0.1 ] ), DARK = srgbToLinear( [ 0.12, 0.08, 0.07 ] ), IRON = srgbToLinear( [ 0.05, 0.05, 0.05 ] );
 	const WOOD = srgbToLinear( [ 0.36, 0.22, 0.14 ] ), CUSHION = srgbToLinear( [ 0.55, 0.3, 0.16 ] ), FRAME = srgbToLinear( [ 0.7, 0.68, 0.62 ] );
-	// the terrace before the bar, on the right going down (+a)
-	const t0 = sE + 0.1, t1 = - 1.0, A0 = 0.5, yT = floorY( t1 ) + 0.42;
-	box( t0, t1, A0, R + 0.05, floorY( t0 ) - 0.3, yT - 0.06, STONE, { walk: true } );
-	box( t0, t1, A0 - 0.02, R + 0.05, yT - 0.06, yT, PALE, { walk: true } );
+	// the terrace before the bar, on the right going down (+a), in the right wall's set-back (right): the way
+	// through keeps the arch's width, turning a little right to the steps
+	const Rr = R + right, t0 = sE + 0.1, t1 = - 1.0, A0 = 0.5 + right, yT = floorY( t1 ) + 0.42;
+	box( t0, t1, A0, Rr + 0.05, floorY( t0 ) - 0.3, yT - 0.06, STONE, { walk: true } );
+	box( t0, t1, A0 - 0.02, Rr + 0.05, yT - 0.06, yT, PALE, { walk: true } );
 	// two steps up at its near end
-	box( t1, t1 + 0.32, A0 + 0.15, R + 0.05, floorY( t1 ) - 0.3, yT - 0.14, STONE, { walk: true } );
-	box( t1 + 0.32, t1 + 0.62, A0 + 0.15, R + 0.05, floorY( t1 + 0.4 ) - 0.3, Math.max( floorY( t1 + 0.62 ) + 0.02, yT - 0.28 ), STONE, { walk: true } );
+	box( t1, t1 + 0.32, A0 + 0.15, Rr + 0.05, floorY( t1 ) - 0.3, yT - 0.14, STONE, { walk: true } );
+	box( t1 + 0.32, t1 + 0.62, A0 + 0.15, Rr + 0.05, floorY( t1 + 0.4 ) - 0.3, Math.max( floorY( t1 + 0.62 ) + 0.02, yT - 0.28 ), STONE, { walk: true } );
 	// an iron railing in an L round the seat: along its edge from the steps to its far end and across that to the
 	// wall (as asked over screenshots: no wall there)
 	{
@@ -3093,7 +3110,7 @@ Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n, left = 0 } ) 
 		const c = at( ( r0 + r1 ) / 2, ar );
 		this.colliders.addBox( new Vector3( c[ 0 ], yT + HR / 2, c[ 1 ] ), new Vector3( ( r1 - r0 ) / 2, HR / 2, 0.04 ), yaw, { walkable: false, tag: 'rail' } );
 		// and on round the far end to the wall, in an L round the seat
-		const q0 = ar, q1 = R - 0.02, sr = r0;
+		const q0 = ar, q1 = Rr - 0.02, sr = r0;
 		box( sr - 0.025, sr + 0.025, q0, q1, yT + HR - 0.04, yT + HR, IRON );
 		box( sr - 0.015, sr + 0.015, q0, q1, yT + 0.1, yT + 0.13, IRON );
 		const NQ = Math.round( ( q1 - q0 ) / 0.12 );
@@ -3115,7 +3132,7 @@ Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n, left = 0 } ) 
 
 		const S0 = t0 + 0.05, D = 0.46, H = 0.42, leg = 1.45, CUSH = RED, BASE = WHITE;
 		// (along the edge, then across the far end to the wall)
-		const parts = [ [ S0, S0 + leg, A0 + 0.06, A0 + 0.06 + D ], [ S0, S0 + D, A0 + 0.06 + D, R - 0.02 ] ];
+		const parts = [ [ S0, S0 + leg, A0 + 0.06, A0 + 0.06 + D ], [ S0, S0 + D, A0 + 0.06 + D, Rr - 0.02 ] ];
 		for ( const [ s0, s1, a0, a1 ] of parts ) {
 
 			box( s0, s1, a0, a1, yT, yT + H - 0.08, BASE, { plaster: true, walk: true } );
@@ -3133,10 +3150,10 @@ Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n, left = 0 } ) 
 	// the bar's door in the right wall just past the top of the steps, in a stone frame, the lantern over it
 	{
 
-		const ds = t1 - 0.6, DW = 0.9, DH = 2.15, Fw = 0.15, aw = R - 0.02;
+		const ds = t1 - 0.6, DW = 0.9, DH = 2.15, Fw = 0.15, aw = Rr - 0.02;
 		box( ds - DW / 2 - Fw, ds + DW / 2 + Fw, aw - 0.06, aw + 0.02, yT, yT + DH + Fw, FRAME );
 		box( ds - DW / 2, ds + DW / 2, aw - 0.08, aw - 0.04, yT, yT + DH, WOOD );
-		const pW = at( ds, R );
+		const pW = at( ds, Rr );
 		( this.extraLanterns ||= [] ).push( { px: pW[ 0 ], pz: pW[ 1 ], nx: - n[ 0 ], nz: - n[ 1 ], y: yT + DH + 0.75 } );
 
 	}
@@ -3146,11 +3163,12 @@ Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n, left = 0 } ) 
 	// the west arch; the wooden door in the wall behind, at the raised floor's level (the night photo)
 	{
 
-		const l0 = sE, l1 = sW - 0.02, yL = floorY( sW ) + 0.4, aB = - R - left;
-		box( l0, l1, aB - 0.05, - R + 0.45, floorY( l0 ) - 0.3, yL - 0.06, STONE, { walk: true } );
-		box( l0, l1, aB - 0.05, - R + 0.15, yL - 0.06, yL - 0.01, srgbToLinear( [ 0.66, 0.63, 0.57 ] ) );
-		box( l0, l1, - R + 0.15, - R + 0.48, yL - 0.06, yL, PALE, { walk: true } );
-		for ( const cs of [ l1 - 0.5, l1 - 1.1, l1 - 1.7 ] ) box( cs - 0.24, cs + 0.24, - R + 0.02, - R + 0.44, yL, yL + 0.16, CUSHION );
+		// (the low wall's face a little behind the arch's side, its coping narrow)
+		const l0 = sE, l1 = sW - 0.02, yL = floorY( sW ) + 0.4, aB = - R - left, aE = - R - 0.2, CW = 0.24;
+		box( l0, l1, aB - 0.05, aE, floorY( l0 ) - 0.3, yL - 0.06, STONE, { walk: true } );
+		box( l0, l1, aB - 0.05, aE - CW, yL - 0.06, yL - 0.01, srgbToLinear( [ 0.66, 0.63, 0.57 ] ) );
+		box( l0, l1, aE - CW, aE + 0.02, yL - 0.06, yL, PALE, { walk: true } );
+		for ( const cs of [ l1 - 0.5, l1 - 1.1, l1 - 1.7 ] ) box( cs - 0.24, cs + 0.24, aE - 0.42, aE - 0.02, yL, yL + 0.16, CUSHION );
 		const dd = l1 - 0.9, DW = 0.85, DH = 2.0, aw = aB + 0.02;
 		box( dd - DW / 2 - 0.12, dd + DW / 2 + 0.12, aw - 0.02, aw + 0.05, yL, yL + DH + 0.12, FRAME );
 		box( dd - DW / 2, dd + DW / 2, aw + 0.03, aw + 0.07, yL, yL + DH, WOOD );
@@ -3160,7 +3178,7 @@ Town.prototype._cadeiaCourt = function ( { at, L, R, sW, sE, u, n, left = 0 } ) 
 	// the court's side walls plain cream, without the painted feet of the houses' outer fronts (night photo)
 	for ( const side of [ - 1, 1 ] ) {
 
-		const a = side < 0 ? - R - left + 0.01 : R - 0.01, A = at( sE, a ), B = at( sW, a ), y0 = floorY( sE ) - 0.4, y1 = floorY( sW ) + 3.2, len = sW - sE;
+		const a = side < 0 ? - R - left + 0.01 : Rr - 0.01, A = at( sE, a ), B = at( sW, a ), y0 = floorY( sE ) - 0.4, y1 = floorY( sW ) + 3.2, len = sW - sE;
 		kit.color = srgbToLinear( [ 0.9, 0.87, 0.8 ] );
 		kit.vdata = [ len, 1, 0.63 + side * 0.1, 0 ];
 		kit.quadFacing( [ A[ 0 ], y0, A[ 1 ] ], [ B[ 0 ], y0, B[ 1 ] ], [ B[ 0 ], y1, B[ 1 ] ], [ A[ 0 ], y1, A[ 1 ] ], [ - n[ 0 ] * side, 0, - n[ 1 ] * side ],
