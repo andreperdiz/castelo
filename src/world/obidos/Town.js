@@ -2480,13 +2480,14 @@ Town.prototype._pieces = function ( b ) {
 	const pts = outline[ 0 ][ 0 ] === outline[ outline.length - 1 ][ 0 ] && outline[ 0 ][ 1 ] === outline[ outline.length - 1 ][ 1 ] ? outline.slice( 0, - 1 ) : outline;
 	const left = clipHalf( pts, n, c - P.half, - 1 ), right = clipHalf( pts, n, c + P.half, 1 );
 	if ( ! P.court?.left ) return [ left, right ].filter( ( q ) => q.length >= 3 );
-	// a court with the left wing standing back along it: that wing in three, the middle one narrower (the
-	// others drawn with their own random numbers, so the town's other houses keep theirs)
+	// a court with the left wing standing back along it: that wing in three, the middle one behind the set-back
+	// line from the east wall to the outline (the house over the west arch fills the rest, _passageBody); the
+	// others drawn with their own random numbers, so the town's other houses keep theirs
 	const open = ( q ) => q.length > 1 && q[ 0 ][ 0 ] === q.at( - 1 )[ 0 ] && q[ 0 ][ 1 ] === q.at( - 1 )[ 1 ] ? q.slice( 0, - 1 ) : q;
 	const cu = ( A[ 0 ] + B[ 0 ] ) / 2 * u[ 0 ] + ( A[ 1 ] + B[ 1 ] ) / 2 * u[ 1 ], half = ( L + 0.6 ) / 2;
 	const sW = P.court.s0, sE = - half + ( P.east ? P.east.depth : 0 ), W = open( left );
-	const mid = clipHalf( open( clipHalf( open( clipHalf( W, u, cu + sW, - 1 ) ), u, cu + sE, 1 ) ), n, c - P.half - P.court.left, - 1 );
-	const west = Object.assign( clipHalf( W, u, cu + sW, 1 ), { ownSeed: 4711 } ), east = Object.assign( clipHalf( W, u, cu + sE, - 1 ), { ownSeed: 4712 } );
+	const mid = clipHalf( open( clipHalf( W, u, cu + sE, 1 ) ), n, c - P.half - P.court.left, - 1 );
+	const west = Object.assign( clipHalf( open( clipHalf( W, u, cu + sW, 1 ) ), n, c - P.half - P.court.left, 1 ), { ownSeed: 4711 } ), east = Object.assign( clipHalf( W, u, cu + sE, - 1 ), { ownSeed: 4712 } );
 	return [ mid, right, west, east ].filter( ( q ) => q.length >= 3 );
 
 };
@@ -2514,7 +2515,7 @@ Town.prototype._passageBody = function ( p, rand ) {
 	const r = R * ( O.point || 1 ), rise = ( a ) => Math.sqrt( Math.max( 0, r * r - ( Math.abs( a ) + r - R ) ** 2 ) ), crown = rise( 0 );
 	// (up to the lower wing's eave, and at least a storey's worth over the arch)
 	// (in stone, beside the house-tower: lower, one room over the arch; photo references/...-1912-3408fb6f-...)
-	const top = stone ? spring + R + 2.3 : Math.max( Math.min( ...wings.map( ( b ) => b.eave ) ), spring + crown + ( O.front ? 5.2 : 1.4 ) );
+	const top = stone ? spring + R + 2.3 : Math.max( Math.min( ...wings.map( ( b ) => b.eave ) ), spring + crown + ( O.front ? 4.85 : 1.4 ) );
 	const archY = ( a, s = - L / 2 ) => springAt( s ) + rise( a );
 	kit.color = stone ? [ 1.3, 1.02, 0.68 ] : srgbToLinear( [ 0.93, 0.92, 0.89 ] );
 	kit.vdata = stone ? [ 17.3, 0.45, 0, 0 ] : [ L, 1, 0.31, 0 ];
@@ -2550,6 +2551,8 @@ Town.prototype._passageBody = function ( p, rand ) {
 		// beside it, up to the top), the inner (up to the vault), the arch's soffit through it, its jambs, a ring
 		// of grey stones round it outside and a small window in a stone frame over it
 		const E = O.east, s0 = - L / 2, s1 = s0 + E.depth, gE = gEnd( s0 ), sp = gE + E.spring, r2 = E.half, c2 = E.at;
+		// (with a court it is only a wall: up to the wings' eaves, its window over the arch lower, tiles on top)
+		const wy = sp + r2 + ( O.court ? 1.7 : 2.3 ), eT = O.court ? Math.max( Math.min( ...wings.map( ( b ) => b.eave ) ), wy + 0.96 + 0.4 ) : top;
 		const low = ( a ) => Math.abs( a - c2 ) < r2 ? sp + Math.sqrt( Math.max( 0, r2 * r2 - ( a - c2 ) ** 2 ) ) : gE - 0.3;
 		const cuts = [ - R ];
 		for ( let k = 0; k <= 16; k ++ ) cuts.push( c2 - r2 + 2 * r2 * k / 16 );
@@ -2564,8 +2567,8 @@ Town.prototype._passageBody = function ( p, rand ) {
 			if ( a1 - a0 < 1e-3 ) continue;
 			// (the slice's middle decides whether it is the arch's or beside it)
 			const open = Math.abs( ( a0 + a1 ) / 2 - c2 ) < r2, y0 = open ? low( a0 ) : gE - 0.3, y1 = open ? low( a1 ) : gE - 0.3;
-			kit.quadFacing( V( s0, a0, y0 ), V( s0, a1, y1 ), V( s0, a1, top ), V( s0, a0, top ), out, [ [ a0 + R, y0 - g ], [ a1 + R, y1 - g ], [ a1 + R, top - g ], [ a0 + R, top - g ] ] );
-			const v0 = O.court ? top : archY( a0, s1 ), v1 = O.court ? top : archY( a1, s1 );
+			kit.quadFacing( V( s0, a0, y0 ), V( s0, a1, y1 ), V( s0, a1, eT ), V( s0, a0, eT ), out, [ [ a0 + R, y0 - g ], [ a1 + R, y1 - g ], [ a1 + R, eT - g ], [ a0 + R, eT - g ] ] );
+			const v0 = O.court ? eT : archY( a0, s1 ), v1 = O.court ? eT : archY( a1, s1 );
 			if ( v0 > y0 || v1 > y1 ) kit.quadFacing( V( s1, a0, y0 ), V( s1, a1, y1 ), V( s1, a1, Math.max( y1, v1 ) ), V( s1, a0, Math.max( y0, v0 ) ), inn );
 			if ( open ) kit.quadFacing( V( s0, a0, y0 ), V( s0, a1, y1 ), V( s1, a1, y1 ), V( s1, a0, y0 ), [ 0, - 1, 0 ] );
 
@@ -2580,8 +2583,17 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 		if ( O.court ) {
 
-			// its top, open to the sky over the court; solid over its arch
-			kit.quadFacing( V( s0, - R, top ), V( s0, R, top ), V( s1, R, top ), V( s1, - R, top ), [ 0, 1, 0 ] );
+			// its top open to the sky over the court: flat, and over it a coping of tiles falling either way
+			kit.quadFacing( V( s0, - R, eT ), V( s0, R, eT ), V( s1, R, eT ), V( s1, - R, eT ), [ 0, 1, 0 ] );
+			roof.color = [ 1, 1, 1 ];
+			roof.vdata = [ 0.37, 0.5, 0, 0 ]; // (not rand(): the houses drawn after keep their numbers)
+			const sm = ( s0 + s1 ) / 2, CR = eT + 0.28, CE = eT - 0.06;
+			for ( const [ se, dir ] of [ [ s0 - 0.18, - 1 ], [ s1 + 0.18, 1 ] ] ) {
+
+				roof.quadFacing( V( sm, - R, CR ), V( sm, R, CR ), V( se, R, CE ), V( se, - R, CE ), [ p.u[ 0 ] * dir * 0.7, 1, p.u[ 1 ] * dir * 0.7 ], [ [ 0, 0 ], [ 2 * R, 0 ], [ 2 * R, 0.6 ], [ 0, 0.6 ] ] );
+				roof.quadFacing( V( se, - R, CE ), V( se, R, CE ), V( se, R, CE - 0.08 ), V( se, - R, CE - 0.08 ), [ p.u[ 0 ] * dir, 0, p.u[ 1 ] * dir ], [ [ 0, 0 ], [ 2 * R, 0 ], [ 2 * R, 0.08 ], [ 0, 0.08 ] ] );
+
+			}
 			// on its court side a ring of rough voussoirs round the arch, as the night photo shows it
 			const sk2 = this.stoneWalls, hs = ( k ) => { const x = Math.sin( k * 12.9898 + 7.3 ) * 43758.5453; return x - Math.floor( x ); };
 			sk2.vdata = [ 17.3, 0.6, 0, 0 ];
@@ -2597,7 +2609,7 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 			}
 			const m = at( ( s0 + s1 ) / 2, 0 ), y0 = sp + r2;
-			this.colliders.addBox( new Vector3( m[ 0 ], ( y0 + top ) / 2, m[ 1 ] ), new Vector3( E.depth / 2, ( top - y0 ) / 2, R ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
+			this.colliders.addBox( new Vector3( m[ 0 ], ( y0 + eT ) / 2, m[ 1 ] ), new Vector3( E.depth / 2, ( eT - y0 ) / 2, R ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
 
 		}
 
@@ -2619,7 +2631,6 @@ Town.prototype._passageBody = function ( p, rand ) {
 			kit.box( q[ 0 ], y0 + h / 2, q[ 1 ], w, h, d, Math.atan2( - p.n[ 1 ], p.n[ 0 ] ) );
 
 		};
-		const wy = sp + r2 + 2.3;
 		win( c2, wy - 0.14, 0.9, 1.1, 0.08, srgbToLinear( [ 0.72, 0.7, 0.64 ] ) );
 		win( c2, wy, 0.6, 0.82, 0.1, srgbToLinear( [ 0.08, 0.09, 0.1 ] ) );
 		// solid beside the arch
@@ -2627,7 +2638,7 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 			if ( a1 - a0 < 0.05 ) continue;
 			const m = at( ( s0 + s1 ) / 2, ( a0 + a1 ) / 2 );
-			this.colliders.addBox( new Vector3( m[ 0 ], ( gE - 0.3 + top ) / 2, m[ 1 ] ), new Vector3( E.depth / 2, ( top - gE + 0.3 ) / 2, ( a1 - a0 ) / 2 ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
+			this.colliders.addBox( new Vector3( m[ 0 ], ( gE - 0.3 + eT ) / 2, m[ 1 ] ), new Vector3( E.depth / 2, ( eT - gE + 0.3 ) / 2, ( a1 - a0 ) / 2 ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
 
 		}
 
@@ -2763,7 +2774,47 @@ Town.prototype._passageBody = function ( p, rand ) {
 	roof.color = [ 1, 1, 1 ];
 	roof.vdata = [ rand(), 0.5, 0, 0 ];
 	const RISE = 1.0, ridge = [ at( sB, 0 ), at( L / 2, 0 ) ];
-	for ( const side of [ - 1, 1 ] ) {
+	if ( O.court ) {
+
+		// with a court the house over the west arch stands on its own over the wings: from the court's set-back
+		// wall on the left to the front's end on the right (_cadeiaFront), only as deep as the arch's body;
+		// plain walls round it (the wings hide their feet), a gable roof across it, eaves front and back
+		const aL = - R - ( O.court.left || 0 ), aR = O.front ? 3.1 : R, sm = ( sB + L / 2 ) / 2, RR = 0.75, OV = 0.3;
+		const V = ( s, a, y ) => { const q = at( s, a ); return [ q[ 0 ], y, q[ 1 ] ]; };
+		const gnd = Math.min( ...[ [ sB, aL ], [ L / 2, aL ], [ sB, aR ], [ L / 2, aR ] ].map( ( [ s, a ] ) => T.heightAt( ...at( s, a ) ) ) ) - 0.3;
+		kit.color = srgbToLinear( [ 0.93, 0.92, 0.89 ] );
+		kit.vdata = [ L, 1, 0.31, 0 ];
+		const wall = ( s0, a0, s1, a1, nrm ) => {
+
+			const len = Math.hypot( s1 - s0, a1 - a0 );
+			kit.quadFacing( V( s0, a0, gnd ), V( s1, a1, gnd ), V( s1, a1, top ), V( s0, a0, top ), nrm, [ [ 0, gnd - g ], [ len, gnd - g ], [ len, top - g ], [ 0, top - g ] ] );
+
+		};
+		const bu = [ - p.u[ 0 ], 0, - p.u[ 1 ] ], fu = [ p.u[ 0 ], 0, p.u[ 1 ] ], ln = [ - p.n[ 0 ], 0, - p.n[ 1 ] ], rn = [ p.n[ 0 ], 0, p.n[ 1 ] ];
+		wall( sB, aL, sB, - R, bu );
+		wall( sB, R, sB, aR, bu );
+		wall( sB, aL, L / 2, aL, ln );
+		wall( L / 2, aL, L / 2, - R, fu );
+		// (the front's last 0.6 m on the right is _cadeiaFront's)
+		wall( sB, aR, L / 2 - ( O.front ? 0.6 : 0 ), aR, rn );
+		// the gables
+		for ( const [ a, nrm ] of [ [ aL, ln ], [ aR, rn ] ] ) kit.quadFacing( V( sB, a, top ), V( L / 2, a, top ), V( sm, a, top + RR ), V( sm, a, top + RR ), nrm );
+		for ( const [ se, dir ] of [ [ sB - OV, - 1 ], [ L / 2 + OV, 1 ] ] ) {
+
+			// (each slope a little past the ridge, so no seam shows along it; over the walls' tops)
+			const ye = top + 0.04 - OV * RR / ( sm - sB ), w = aR - aL + 2 * OV;
+			roof.quadFacing( V( sm - dir * 0.08, aL - OV, top + RR + 0.05 ), V( sm - dir * 0.08, aR + OV, top + RR + 0.05 ), V( se, aR + OV, ye ), V( se, aL - OV, ye ), [ p.u[ 0 ] * dir * 0.7, 1, p.u[ 1 ] * dir * 0.7 ], [ [ 0, 0 ], [ w, 0 ], [ w, sm - sB + OV ], [ 0, sm - sB + OV ] ] );
+			roof.quadFacing( V( se, aL - OV, ye ), V( se, aR + OV, ye ), V( se, aR + OV, ye - 0.1 ), V( se, aL - OV, ye - 0.1 ), [ p.u[ 0 ] * dir, 0, p.u[ 1 ] * dir ], [ [ 0, 0 ], [ w, 0 ], [ w, 0.1 ], [ 0, 0.1 ] ] );
+
+		}
+
+		// solid beside the arch on the left
+		const m = at( sm, ( aL - R ) / 2 );
+		this.colliders.addBox( new Vector3( m[ 0 ], ( gnd + top ) / 2, m[ 1 ] ), new Vector3( ( L / 2 - sB ) / 2, ( top - gnd ) / 2, ( - R - aL ) / 2 ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
+
+	}
+
+	for ( const side of O.court ? [] : [ - 1, 1 ] ) {
 
 		const e0 = at( sB, side * ( R + 0.35 ) ), e1 = at( L / 2, side * ( R + 0.35 ) );
 		roof.quadFacing( [ ridge[ 0 ][ 0 ], top + RISE, ridge[ 0 ][ 1 ] ], [ ridge[ 1 ][ 0 ], top + RISE, ridge[ 1 ][ 1 ] ], [ e1[ 0 ], top - 0.1, e1[ 1 ] ], [ e0[ 0 ], top - 0.1, e0[ 1 ] ],
@@ -2846,7 +2897,7 @@ Town.prototype._cadeiaFront = function ( { at, L, R, top, crown, kit, n } ) {
 	}
 
 	// the stone of arms over the door: a shield in a squared frame, worn smooth
-	const sy = dy + DH + 0.45;
+	const sy = dy + DH + 0.35;
 	part( da - 0.26, da + 0.26, sy, sy + 0.62, 0.05, STONE );
 	part( da - 0.15, da + 0.15, sy + 0.1, sy + 0.38, 0.08, srgbToLinear( [ 0.66, 0.63, 0.58 ] ) );
 	this._cadeiaStair( at, face, dy );
