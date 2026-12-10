@@ -195,7 +195,7 @@ const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5
 	// and the Museu Municipal's side down the lane south of Praça de Santa Maria (Town._santaMariaFronts)
 	299063768: [ [ - 6, - 23.33 ], [ - 11, - 24.24 ], [ 0, - 22.24 ], [ 2.5, - 21.78 ], [ 5, - 21.3 ], [ 8, - 20.77 ] ],
 	// and the fronts along the outside stair just below the Arco da Cadeia, plain but for its door (Town._cadeiaEastStair)
-	299069498: [ [ 60.42, - 8.09 ], [ 55.3, - 10.59 ], [ 57.26, - 14.52 ], [ 57.84, - 15.69 ] ], 299069527: [ [ 65.24, - 5.89 ] ], // (and the walls of the court between the arches)
+	299069498: [ [ 60.42, - 8.09 ], [ 55.3, - 10.59 ], [ 58.63, - 9.43 ], [ 60.68, - 13.54 ], [ 57.26, - 14.52 ], [ 57.84, - 15.69 ] ], 299069527: [ [ 65.24, - 5.89 ] ], // (and the walls of the court between the arches)
 	// and the fronts up the Travessa Arco da Cadeia from the arch on the right (Town._cadeiaLeftFront)
 	299083837: [ [ 52.3, - 17.95 ] ], 299083836: [ [ 47.7, - 20.4 ] ],
 	// and the white-doored house's front along it, plain but for its door and the window over the stair
@@ -2587,17 +2587,61 @@ Town.prototype._passageBody = function ( p, rand ) {
 
 		if ( O.court ) {
 
-			// its top open to the sky over the court: flat, and over it a coping of tiles falling either way
-			kit.quadFacing( V( s0, - R, eT ), V( s0, R, eT ), V( s1, R, eT ), V( s1, - R, eT ), [ 0, 1, 0 ] );
+			// the court covered over (as the user knows it): a gable roof like its neighbours' from over the east wall
+			// to the house over the west arch, its eaves on the court's side walls, a gable over the east arch;
+			// boarded underneath
+			const cL = - R - ( O.court.left || 0 ), cR = R + ( O.court.right || 0 ), cm = ( cL + cR ) / 2, hw = ( cR - cL ) / 2;
+			const RS = hw * 0.42, yR = eT + RS, sA = s0 - 0.3, sZ = sB, len = sZ - sA, slope = Math.hypot( hw + 0.15, RS );
 			roof.color = [ 1, 1, 1 ];
 			roof.vdata = [ 0.37, 0.5, 0, 0 ]; // (not rand(): the houses drawn after keep their numbers)
-			const sm = ( s0 + s1 ) / 2, CR = eT + 0.28, CE = eT - 0.06;
-			for ( const [ se, dir ] of [ [ s0 - 0.18, - 1 ], [ s1 + 0.18, 1 ] ] ) {
+			kit.color = srgbToLinear( [ 0.93, 0.92, 0.89 ] );
+			for ( const side of [ - 1, 1 ] ) {
 
-				roof.quadFacing( V( sm, - R, CR ), V( sm, R, CR ), V( se, R, CE ), V( se, - R, CE ), [ p.u[ 0 ] * dir * 0.7, 1, p.u[ 1 ] * dir * 0.7 ], [ [ 0, 0 ], [ 2 * R, 0 ], [ 2 * R, 0.6 ], [ 0, 0.6 ] ] );
-				roof.quadFacing( V( se, - R, CE ), V( se, R, CE ), V( se, R, CE - 0.08 ), V( se, - R, CE - 0.08 ), [ p.u[ 0 ] * dir, 0, p.u[ 1 ] * dir ], [ [ 0, 0 ], [ 2 * R, 0 ], [ 2 * R, 0.08 ], [ 0, 0.08 ] ] );
+				// (each slope a little past the ridge, so no seam shows along it)
+				const ae = side < 0 ? cL - 0.15 : cR + 0.15, ye = eT - 0.15 * RS / hw, ar = cm - side * 0.08, yr = yR + 0.04;
+				const up = [ p.n[ 0 ] * side * 0.42, 1, p.n[ 1 ] * side * 0.42 ];
+				roof.quadFacing( V( sA, ar, yr ), V( sZ, ar, yr ), V( sZ, ae, ye ), V( sA, ae, ye ), up, [ [ 0, 0 ], [ len, 0 ], [ len, slope ], [ 0, slope ] ] );
+				// its verge over the east wall
+				roof.quadFacing( V( sA, ar, yr ), V( sA, ae, ye ), V( sA, ae, ye - 0.1 ), V( sA, ar, yr - 0.1 ), [ - p.u[ 0 ], 0, - p.u[ 1 ] ], [ [ 0, 0 ], [ slope, 0 ], [ slope, 0.1 ], [ 0, 0.1 ] ] );
+				// boards under it, whitewashed (dark wood reads black in its shade)
+				kit.color = srgbToLinear( [ 0.93, 0.92, 0.89 ] );
+				kit.vdata = [ 0, 0, 0.53, 4 ];
+				kit.quadFacing( V( sZ, cm, yR - 0.12 ), V( sA + 0.3, cm, yR - 0.12 ), V( sA + 0.3, ae, ye - 0.12 ), V( sZ, ae, ye - 0.12 ), [ - up[ 0 ], - 1, - up[ 2 ] ] );
+				kit.color = srgbToLinear( [ 0.93, 0.92, 0.89 ] );
+				kit.vdata = [ L, 1, 0.31, 0 ];
 
 			}
+
+			// the gable over the east wall, outside and in, down a little into the wings beside it
+			for ( const [ sg, nrm ] of [ [ s0, [ - p.u[ 0 ], 0, - p.u[ 1 ] ] ], [ s1, [ p.u[ 0 ], 0, p.u[ 1 ] ] ] ] ) {
+
+				kit.quadFacing( V( sg, cL, eT - 0.3 ), V( sg, cR, eT - 0.3 ), V( sg, cR, eT ), V( sg, cL, eT ), nrm );
+				kit.quadFacing( V( sg, cL, eT ), V( sg, cR, eT ), V( sg, cm, yR ), V( sg, cm, yR ), nrm );
+
+			}
+
+			// the east wall on across the right wing's set-back (that wing ends short of it there)
+			if ( cR > R ) {
+
+				const q = at( ( s0 + s1 ) / 2, ( R + cR ) / 2 ), h = eT - gE + 0.3, la = cR - R + 0.02;
+				kit.vdata = [ E.depth, 1, 0.31, 0 ];
+				kit.box( q[ 0 ], gE - 0.3 + h / 2, q[ 1 ], E.depth, h, la, Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), 'bottom' );
+				this.colliders.addBox( new Vector3( q[ 0 ], gE - 0.3 + h / 2, q[ 1 ] ), new Vector3( E.depth / 2, h / 2, la / 2 ), Math.atan2( - p.u[ 1 ], p.u[ 0 ] ), { walkable: false, tag: 'house' } );
+
+			}
+
+			// cross beams under the boards
+			kit.color = srgbToLinear( [ 0.62, 0.45, 0.3 ] );
+			kit.vdata = [ 0, 0, 0.53, 4 ];
+			for ( let k = 1; k < 5; k ++ ) {
+
+				const sb = s1 + ( sZ - s1 ) * k / 5, q = at( sb, cm );
+				kit.box( q[ 0 ], eT - 0.08, q[ 1 ], 0.14, 0.16, cR - cL, Math.atan2( - p.u[ 1 ], p.u[ 0 ] ) );
+
+			}
+
+			kit.color = srgbToLinear( [ 0.93, 0.92, 0.89 ] );
+			kit.vdata = [ L, 1, 0.31, 0 ];
 			// on its court side a ring of rough voussoirs round the arch, as the night photo shows it
 			const sk2 = this.stoneWalls, hs = ( k ) => { const x = Math.sin( k * 12.9898 + 7.3 ) * 43758.5453; return x - Math.floor( x ); };
 			sk2.vdata = [ 17.3, 0.6, 0, 0 ];
