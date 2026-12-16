@@ -4909,41 +4909,90 @@ export class Walls {
 	// the Travessa de Santa Maria's first tread, from the bend's diagonal kerb (marked on a screenshot: from the
 	// corner of the house on the right across the junction to by the planter) up to its second kerb; the kerb a
 	// row of long grey stones along the diagonal, its riser down to the Travessa Arco da Cadeia's last tread
-	_smBendTread( { S, M, st, KERB, ROWS, GRANITE, yaw } ) {
+	_smBendTread( { S, M, st, KERB, ROWS, GRANITE, yaw, kl, cosT, upS } ) {
 
 		const kit = this.kit, KK = S.kink, aR = S.aR, aL = S.aW( 0 ) + 0.25;
 		const up = ( p ) => KK.side( p[ 0 ], p[ 1 ] ), kd = Math.hypot( KK.p2[ 0 ] - KK.p1[ 0 ], KK.p2[ 1 ] - KK.p1[ 1 ] );
 		const loc = ( p ) => { const d = ( p[ 0 ] - S.A[ 0 ] ) * S.u[ 0 ] + ( p[ 1 ] - S.A[ 1 ] ) * S.u[ 1 ], a = ( p[ 0 ] - S.A[ 0 ] ) * S.n[ 0 ] + ( p[ 1 ] - S.A[ 1 ] ) * S.n[ 1 ]; return [ d, a, d + S.skew * a ]; };
 		const y = ( p ) => st.yf + ( st.yb - st.yf ) * clamp01( ( loc( p )[ 2 ] - st.d0 ) / ( st.d1 - st.d0 ) );
+		// (below its front kerb at K0 the ground falls away to the high corner by the wall: TerrainData's pocket)
+		const PK = M.pocket, K0 = PK ? PK.dp0 : - 99, front = ( p ) => loc( p )[ 2 ] - K0;
 		const lane = [ [ - 8, aR ], [ st.d1, aR ], [ st.d1, aL ], [ - 8, aL ] ].map( ( [ dp, a ] ) => S.atP( dp, a ) );
-		const tread = clipConvex( clipConvex( lane, up ), ( p ) => up( p ) - KERB * kd );
-		const kerb = clipConvex( clipConvex( lane, up ), ( p ) => KERB * kd - up( p ) );
+		const above = clipConvex( clipConvex( lane, up ), front );
+		const tread = clipConvex( clipConvex( above, ( p ) => up( p ) - KERB * kd ), ( p ) => front( p ) - KERB );
+		const kerb = clipConvex( above, ( p ) => KERB * kd - up( p ) );
+		const kerbF = clipConvex( above, ( p ) => KERB - front( p ) );
 		kit.vdata = ROWS;
 		kit.color = [ 1, 1, 1 ];
 		if ( tread.length >= 3 ) layConvex( kit, tread, y, ( p ) => { const l = loc( p ); return [ l[ 1 ] + 0.2, l[ 2 ] + 0.2 ]; } );
 		kit.vdata = [ 0.37, 0.65, 0, 0 ];
 		kit.color = GRANITE;
 		if ( kerb.length >= 3 ) layConvex( kit, kerb, () => st.yf );
+		if ( kerbF.length >= 3 ) layConvex( kit, kerbF, () => st.yf + 0.002 );
 		// the riser along the diagonal, between where it meets the lane's sides
-		const onK = clipConvex( lane, up ).filter( ( p ) => Math.abs( up( p ) ) < 1e-6 * kd + 1e-6 );
+		const nk = [ - ( KK.p2[ 1 ] - KK.p1[ 1 ] ) / kd, ( KK.p2[ 0 ] - KK.p1[ 0 ] ) / kd ];
+		const onK = above.filter( ( p ) => Math.abs( up( p ) ) < 1e-6 * kd + 1e-6 );
 		if ( onK.length >= 2 ) {
 
-			const [ E0, E1 ] = onK, nk = [ - ( KK.p2[ 1 ] - KK.p1[ 1 ] ) / kd, ( KK.p2[ 0 ] - KK.p1[ 0 ] ) / kd ], lo = M.foot - 0.35;
+			const [ E0, E1 ] = onK, lo = M.foot - 0.35;
 			const sgn = up( [ E0[ 0 ] + nk[ 0 ], E0[ 1 ] + nk[ 1 ] ] ) > 0 ? - 1 : 1;
 			kit.quadFacing( [ E0[ 0 ], lo, E0[ 1 ] ], [ E1[ 0 ], lo, E1[ 1 ] ], [ E1[ 0 ], st.yf, E1[ 1 ] ], [ E0[ 0 ], st.yf, E0[ 1 ] ], [ nk[ 0 ] * sgn, 0, nk[ 1 ] * sgn ] );
 
 		}
 
 		// walkable, in strips along the street
-		const all = clipConvex( lane, up );
 		for ( let d = - 8; d < st.d1 + 1; d += 0.5 ) {
 
-			const strip = clipConvex( all, ( p ) => loc( p )[ 0 ] - d );
+			const strip = clipConvex( above, ( p ) => loc( p )[ 0 ] - d );
 			const s2 = clipConvex( strip, ( p ) => d + 0.5 - loc( p )[ 0 ] );
 			if ( s2.length < 3 ) continue;
 			const ls = s2.map( loc ), a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) );
 			const c = S.at( d + 0.25, ( a0 + a1 ) / 2 ), top = st.yf;
 			this.colliders.addBox( new Vector3( c[ 0 ], top - 0.5, c[ 1 ] ), new Vector3( 0.26, 0.5, ( a1 - a0 ) / 2 ), Math.atan2( - S.u[ 1 ], S.u[ 0 ] ), { walkable: true, tag: 'stair' } );
+
+		}
+
+		if ( ! PK ) return;
+		// below the front kerb: its riser down to the slope, the slope in setts falling to the high corner as far
+		// as the wall's face, and along the bend's diagonal a face of stone where the slope drops below the
+		// Travessa Arco da Cadeia's last tread
+		const gp = [ S.u[ 0 ] + S.skew * S.n[ 0 ], S.u[ 1 ] + S.skew * S.n[ 1 ] ], gl = Math.hypot( ...gp ), fn = [ - gp[ 0 ] / gl, 0, - gp[ 1 ] / gl ];
+		const onF = clipConvex( lane, up ).length >= 3 ? clipConvex( clipConvex( lane, up ), front ).filter( ( p ) => Math.abs( front( p ) ) < 1e-6 ) : [];
+		if ( onF.length >= 2 ) {
+
+			const [ E0, E1 ] = onF;
+			kit.quadFacing( [ E0[ 0 ], PK.yK - 0.06, E0[ 1 ] ], [ E1[ 0 ], PK.yK - 0.06, E1[ 1 ] ], [ E1[ 0 ], st.yf, E1[ 1 ] ], [ E0[ 0 ], st.yf, E0[ 1 ] ], fn );
+
+		}
+
+		const wide = [ [ - 8, aR ], [ K0, aR ], [ K0, 4.8 ], [ - 8, 4.8 ] ].map( ( [ dp, a ] ) => S.atP( dp, a ) );
+		let pocket = clipConvex( wide, up );
+		pocket = clipConvex( pocket, ( p ) => - front( p ) );
+		pocket = clipConvex( pocket, ( p ) => { const l = loc( p ); return S.aW( l[ 0 ] ) + 0.05 - l[ 1 ]; } );
+		pocket = clipConvex( pocket, ( p ) => loc( p )[ 0 ] + 6.0 );
+		if ( pocket.length < 3 ) return;
+		const yP = ( p ) => PK.y( loc( p )[ 2 ] );
+		kit.vdata = ROWS;
+		kit.color = [ 0.86, 0.88, 0.8 ]; // (a little green: moss in the joints, the photo)
+		layConvex( kit, pocket, yP, ( p ) => { const l = loc( p ); return [ l[ 1 ] + 0.6, l[ 0 ] + 0.6 ]; } );
+		const onP = pocket.filter( ( p ) => Math.abs( up( p ) ) < 1e-6 * kd + 1e-6 );
+		if ( onP.length >= 2 ) {
+
+			const [ E0, E1 ] = onP, sgn = up( [ E0[ 0 ] + nk[ 0 ], E0[ 1 ] + nk[ 1 ] ] ) > 0 ? 1 : - 1;
+			kit.vdata = [ 0.41, 0.65, 0, 0 ];
+			kit.color = GRANITE;
+			kit.quadFacing( [ E0[ 0 ], yP( E0 ) - 0.04, E0[ 1 ] ], [ E1[ 0 ], yP( E1 ) - 0.04, E1[ 1 ] ], [ E1[ 0 ], M.foot, E1[ 1 ] ], [ E0[ 0 ], M.foot, E0[ 1 ] ], [ nk[ 0 ] * sgn, 0, nk[ 1 ] * sgn ] );
+
+		}
+
+		// walkable, in bands square to the kerbs, each as high as the slope at its middle
+		for ( let dp = - 8; dp < K0; dp += 0.25 ) {
+
+			const band = clipConvex( clipConvex( pocket, ( p ) => loc( p )[ 2 ] - dp ), ( p ) => dp + 0.25 - loc( p )[ 2 ] );
+			if ( band.length < 3 ) continue;
+			const ls = band.map( loc ), a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) );
+			const c = S.atP( dp + 0.125, ( a0 + a1 ) / 2 ), top = PK.y( dp + 0.125 );
+			this.colliders.addBox( new Vector3( c[ 0 ], top - 0.5, c[ 1 ] ), new Vector3( 0.125 * cosT + 0.01, 0.5, ( a1 - a0 ) * kl / 2 ), yaw, { walkable: true, tag: 'stair' } );
 
 		}
 

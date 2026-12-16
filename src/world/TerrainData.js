@@ -1749,6 +1749,12 @@ export class TerrainData {
 		// starting from the street's level by its mouth, higher)
 		const dpW = S.patio.dWall + S.skew * S.aW( S.patio.dWall ), stW = steps.find( ( q ) => dpW >= q.d0 && dpW < q.d1 ) || steps[ 0 ];
 		this.smTravessa = { steps, foot, patio: stW.yf - 0.04, alleyFoot: steps[ 4 ].yb + 0.04 };
+		// below the first tread's kerb, between the bend's diagonal kerb and the wall on the left, the ground falls
+		// away to the high corner at the wall's far end, near a metre under the patio there (photo
+		// references/...-1541-ebe779fa-...): a slope from the bend's level at the kerb (dp0) down to yL by dpL
+		const PK = { dp0: S.d0, dpL: - 3.5, yK: foot, yL: stW.yf - 0.04 - 0.87 };
+		PK.y = ( dp ) => PK.yL + ( PK.yK - PK.yL ) * clamp( ( dp - PK.dpL ) / ( PK.dp0 - PK.dpL ), 0, 1 );
+		this.smTravessa.pocket = PK;
 		const level = ( dp ) => {
 
 			const st = steps.find( ( q ) => dp >= q.d0 && dp < q.d1 );
@@ -1918,6 +1924,21 @@ export class TerrainData {
 					if ( a > S.aR - 0.3 && a < S.aW( d ) + 0.5 && d + S.skew * a < d1 ) heights[ k ] = Math.min( heights[ k ], yB );
 
 				} else if ( dc > C.dEnd - 2 && ac > C.a0 - 0.3 && ac < 5.3 ) heights[ k ] = Math.min( heights[ k ], yA );
+
+			} );
+
+		}
+
+		// and under the slope down to the high corner below the first tread's kerb (pocket)
+		{
+
+			const PK = this.smTravessa.pocket;
+			this._stroke( [ S.at( - 6.5, 2 ), S.at( 1.5, 2 ) ], 3.3, 0.3, ( k ) => {
+
+				const x = origin + ( k % res + 0.5 ) * texel, z = origin + ( Math.floor( k / res ) + 0.5 ) * texel;
+				const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ], dp = d + S.skew * a;
+				if ( S.kink.side( x, z ) <= - 0.3 || dp > PK.dp0 + 0.3 || a > S.aW( d ) + 0.5 || d < - 6.4 ) return;
+				heights[ k ] = Math.min( heights[ k ], PK.y( dp ) - 0.15 );
 
 			} );
 

@@ -3405,13 +3405,13 @@ Town.prototype._smTravessaWall = function () {
 	// foot, in the corner with the wall, a small bed with a little tree in it
 	{
 
-		const d0 = - 6.0, d1 = D0, a0 = 2.7, a1 = 4.95, Y = P + 0.5;
-		box( d0, d1, a0, a1, bottom, Y - 0.3, OCHRE, true );
-		box( d0, d1, a0, a1, Y - 0.3, Y - 0.03, WHITE );
+		const d0 = - 6.0, d1 = D0, a0 = 2.7, a1 = 4.95, Y = P + 0.04; // (its top the patio's, the ground falling away before it)
+		box( d0, d1, a0, a1, bottom, Y - 0.45, OCHRE, true );
+		box( d0, d1, a0, a1, Y - 0.45, Y - 0.03, WHITE );
 		box( d0, d1 + 0.02, a0 - 0.02, a1, Y - 0.03, Y, srgbToLinear( [ 0.6, 0.6, 0.52 ] ) );
-		// the bed: a low stone kerb round dark earth, against the block's front and the wall's face (on the
-		// street's first tread, which reaches down there)
-		const g = M.steps[ 0 ].yf, b0 = D0 + 0.02, b1 = D0 + 0.75, q0 = S.aW( D0 + 0.4 ) - 0.85, q1 = S.aW( D0 + 0.4 ) - 0.02;
+		// the bed: a low stone kerb round dark earth, against the block's front and the wall's face, on the
+		// ground falling away there (TerrainData's pocket)
+		const g = M.pocket ? M.pocket.y( D0 + 0.4 + S.skew * ( S.aW( D0 + 0.4 ) - 0.4 ) ) : M.steps[ 0 ].yf, b0 = D0 + 0.02, b1 = D0 + 0.75, q0 = S.aW( D0 + 0.4 ) - 0.85, q1 = S.aW( D0 + 0.4 ) - 0.02;
 		box( b0, b1, q0, q1, g - 0.2, g + 0.12, srgbToLinear( [ 0.6, 0.59, 0.55 ] ), true );
 		box( b0 + 0.08, b1 - 0.08, q0 + 0.08, q1 - 0.02, g + 0.12, g + 0.14, srgbToLinear( [ 0.25, 0.2, 0.15 ] ) );
 		// the tree: a thin trunk leaning a little out of the corner, a few small clumps of leaves, sparse
