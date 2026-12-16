@@ -1749,11 +1749,19 @@ export class TerrainData {
 		// starting from the street's level by its mouth, higher)
 		const dpW = S.patio.dWall + S.skew * S.aW( S.patio.dWall ), stW = steps.find( ( q ) => dpW >= q.d0 && dpW < q.d1 ) || steps[ 0 ];
 		this.smTravessa = { steps, foot, patio: stW.yf - 0.04, alleyFoot: steps[ 4 ].yb + 0.04 };
-		// below the first tread's kerb, between the bend's diagonal kerb and the wall on the left, the ground falls
-		// away to the high corner at the wall's far end, near a metre under the patio there (photo
-		// references/...-1541-ebe779fa-...): a slope from the bend's level at the kerb (dp0) down to yL by dpL
-		const PK = { dp0: S.d0, dpL: - 3.5, yK: foot, yL: stW.yf - 0.04 - 0.87 };
-		PK.y = ( dp ) => PK.yL + ( PK.yK - PK.yL ) * clamp( ( dp - PK.dpL ) / ( PK.dp0 - PK.dpL ), 0, 1 );
+		// below the first tread's kerb, between the bend's diagonal kerb and the wall on the left, a small court
+		// near a metre under the patio before the high corner at the wall's far end (photo references/...-1541-
+		// ebe779fa-...), reached by a descent: from the street's level along the bend's diagonal and the kerb
+		// (yK) down at a steep, even slope (s) to its floor (yL). at( x, z ): its height there
+		const kd = Math.hypot( S.kink.p2[ 0 ] - S.kink.p1[ 0 ], S.kink.p2[ 1 ] - S.kink.p1[ 1 ] );
+		const PK = { dp0: S.d0, yK: foot, yL: stW.yf - 0.04 - 0.87, s: 0.36 };
+		PK.at = ( x, z ) => {
+
+			const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ];
+			const from = Math.max( 0, Math.min( S.kink.side( x, z ) / kd, PK.dp0 - d - S.skew * a ) );
+			return Math.max( PK.yL, PK.yK - PK.s * from );
+
+		};
 		this.smTravessa.pocket = PK;
 		const level = ( dp ) => {
 
@@ -1938,7 +1946,7 @@ export class TerrainData {
 				const x = origin + ( k % res + 0.5 ) * texel, z = origin + ( Math.floor( k / res ) + 0.5 ) * texel;
 				const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ], dp = d + S.skew * a;
 				if ( S.kink.side( x, z ) <= - 0.3 || dp > PK.dp0 + 0.3 || a > S.aW( d ) + 0.5 || d < - 6.4 ) return;
-				heights[ k ] = Math.min( heights[ k ], PK.y( dp ) - 0.15 );
+				heights[ k ] = Math.min( heights[ k ], PK.at( x, z ) - 0.15 );
 
 			} );
 

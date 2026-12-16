@@ -4940,15 +4940,24 @@ export class Walls {
 
 		}
 
-		// walkable, in strips along the street
+		// walkable, in strips along the street (with the descent below its front kerb, in cells: the strips would
+		// reach out over the descent)
 		for ( let d = - 8; d < st.d1 + 1; d += 0.5 ) {
 
 			const strip = clipConvex( above, ( p ) => loc( p )[ 0 ] - d );
 			const s2 = clipConvex( strip, ( p ) => d + 0.5 - loc( p )[ 0 ] );
 			if ( s2.length < 3 ) continue;
 			const ls = s2.map( loc ), a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) );
-			const c = S.at( d + 0.25, ( a0 + a1 ) / 2 ), top = st.yf;
-			this.colliders.addBox( new Vector3( c[ 0 ], top - 0.5, c[ 1 ] ), new Vector3( 0.26, 0.5, ( a1 - a0 ) / 2 ), Math.atan2( - S.u[ 1 ], S.u[ 0 ] ), { walkable: true, tag: 'stair' } );
+			const near = M.pocket && Math.min( ...ls.map( ( l ) => l[ 2 ] ) ) < K0 + 0.6;
+			for ( const [ b0, b1 ] of near ? Array.from( { length: Math.ceil( ( a1 - a0 ) / 0.25 ) }, ( _, k ) => [ a0 + k * 0.25, Math.min( a1, a0 + ( k + 1 ) * 0.25 ) ] ) : [ [ a0, a1 ] ] ) {
+
+				const cell = clipConvex( clipConvex( s2, ( p ) => loc( p )[ 1 ] - b0 ), ( p ) => b1 - loc( p )[ 1 ] );
+				if ( cell.length < 3 ) continue;
+				const lc = cell.map( loc ), e0 = Math.min( ...lc.map( ( l ) => l[ 0 ] ) ), e1 = Math.max( ...lc.map( ( l ) => l[ 0 ] ) );
+				const c = S.at( ( e0 + e1 ) / 2, ( b0 + b1 ) / 2 ), top = st.yf;
+				this.colliders.addBox( new Vector3( c[ 0 ], top - 0.5, c[ 1 ] ), new Vector3( ( e1 - e0 ) / 2 + 0.01, 0.5, ( b1 - b0 ) / 2 ), Math.atan2( - S.u[ 1 ], S.u[ 0 ] ), { walkable: true, tag: 'stair' } );
+
+			}
 
 		}
 
@@ -4965,34 +4974,23 @@ export class Walls {
 
 		}
 
-		const wide = [ [ - 8, aR ], [ K0, aR ], [ K0, 4.8 ], [ - 8, 4.8 ] ].map( ( [ dp, a ] ) => S.atP( dp, a ) );
-		let pocket = clipConvex( wide, up );
-		pocket = clipConvex( pocket, ( p ) => - front( p ) );
-		pocket = clipConvex( pocket, ( p ) => { const l = loc( p ); return S.aW( l[ 0 ] ) + 0.05 - l[ 1 ]; } );
-		pocket = clipConvex( pocket, ( p ) => loc( p )[ 0 ] + 6.0 );
-		if ( pocket.length < 3 ) return;
-		const yP = ( p ) => PK.y( loc( p )[ 2 ] );
+		// the small court and the descent to it, in setts, in cells (its floor bends where the slope meets it),
+		// each walkable at its middle's height
+		const yP = ( p ) => PK.at( p[ 0 ], p[ 1 ] ), yawS = Math.atan2( - S.u[ 1 ], S.u[ 0 ] ), CELL = 0.3;
 		kit.vdata = ROWS;
 		kit.color = [ 0.86, 0.88, 0.8 ]; // (a little green: moss in the joints, the photo)
-		layConvex( kit, pocket, yP, ( p ) => { const l = loc( p ); return [ l[ 1 ] + 0.6, l[ 0 ] + 0.6 ]; } );
-		const onP = pocket.filter( ( p ) => Math.abs( up( p ) ) < 1e-6 * kd + 1e-6 );
-		if ( onP.length >= 2 ) {
+		for ( let d = - 6.0; d < K0 + 0.5; d += CELL ) for ( let a = - 1.5; a < 4.8; a += CELL ) {
 
-			const [ E0, E1 ] = onP, sgn = up( [ E0[ 0 ] + nk[ 0 ], E0[ 1 ] + nk[ 1 ] ] ) > 0 ? 1 : - 1;
-			kit.vdata = [ 0.41, 0.65, 0, 0 ];
-			kit.color = GRANITE;
-			kit.quadFacing( [ E0[ 0 ], yP( E0 ) - 0.04, E0[ 1 ] ], [ E1[ 0 ], yP( E1 ) - 0.04, E1[ 1 ] ], [ E1[ 0 ], M.foot, E1[ 1 ] ], [ E0[ 0 ], M.foot, E0[ 1 ] ], [ nk[ 0 ] * sgn, 0, nk[ 1 ] * sgn ] );
-
-		}
-
-		// walkable, in bands square to the kerbs, each as high as the slope at its middle
-		for ( let dp = - 8; dp < K0; dp += 0.25 ) {
-
-			const band = clipConvex( clipConvex( pocket, ( p ) => loc( p )[ 2 ] - dp ), ( p ) => dp + 0.25 - loc( p )[ 2 ] );
-			if ( band.length < 3 ) continue;
-			const ls = band.map( loc ), a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) );
-			const c = S.atP( dp + 0.125, ( a0 + a1 ) / 2 ), top = PK.y( dp + 0.125 );
-			this.colliders.addBox( new Vector3( c[ 0 ], top - 0.5, c[ 1 ] ), new Vector3( 0.125 * cosT + 0.01, 0.5, ( a1 - a0 ) * kl / 2 ), yaw, { walkable: true, tag: 'stair' } );
+			let q = [ [ d, a ], [ d + CELL, a ], [ d + CELL, a + CELL ], [ d, a + CELL ] ].map( ( [ dd, aa ] ) => S.at( dd, aa ) );
+			q = clipConvex( q, up );
+			q = clipConvex( q, ( p ) => - front( p ) );
+			q = clipConvex( q, ( p ) => { const l = loc( p ); return S.aW( l[ 0 ] ) + 0.05 - l[ 1 ]; } );
+			q = clipConvex( q, ( p ) => loc( p )[ 0 ] + 6.0 );
+			if ( q.length < 3 ) continue;
+			layConvex( kit, q, yP, ( p ) => { const l = loc( p ); return [ l[ 1 ] + 0.6, l[ 0 ] + 0.6 ]; } );
+			const ls = q.map( loc ), d0 = Math.min( ...ls.map( ( l ) => l[ 0 ] ) ), d1 = Math.max( ...ls.map( ( l ) => l[ 0 ] ) );
+			const a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) ), c = S.at( ( d0 + d1 ) / 2, ( a0 + a1 ) / 2 ), top = yP( c );
+			this.colliders.addBox( new Vector3( c[ 0 ], top - 0.5, c[ 1 ] ), new Vector3( ( d1 - d0 ) / 2 + 0.01, 0.5, ( a1 - a0 ) / 2 + 0.01 ), yawS, { walkable: true, tag: 'ground' } );
 
 		}
 
