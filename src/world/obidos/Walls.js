@@ -5188,10 +5188,18 @@ export class Walls {
 		const kit = this.kit, A0 = C.a0, A1 = C.a1, B = C.dEnd, BX = B + 2.8, AX = 5.0;
 		const down = ( p ) => - KK.side( p[ 0 ], p[ 1 ] ); // (below the bend's kerb)
 		const loc = ( p ) => { const o = C.o; return [ ( p[ 0 ] - o[ 0 ] ) * C.u[ 0 ] + ( p[ 1 ] - o[ 1 ] ) * C.u[ 1 ], ( p[ 0 ] - o[ 0 ] ) * C.n[ 0 ] + ( p[ 1 ] - o[ 1 ] ) * C.n[ 1 ] ]; };
-		// (rising to the bend's diagonal kerb; but toward the small court by the high corner on the Travessa de
-		// Santa Maria level with its floor, falling to it from round the first tread's corner: TerrainData's pocket)
-		const PK = this.terrain.smTravessa?.pocket;
-		const y = ( p ) => Math.min( yb, yf + ( yb - yf ) * ( loc( p )[ 0 ] - f ) / ( B - f ), PK ? PK.at( p[ 0 ], p[ 1 ] ) : Infinity );
+		// (rising evenly from its kerb to the bend's diagonal kerb, to the level there: a step under the Travessa de
+		// Santa Maria's first tread, and past that the small court's by the high corner, its floor or the slope
+		// down to it (TerrainData's pocket). Each point between the two kerbs: as far up as it is across)
+		const PK = this.terrain.smTravessa?.pocket, kn = [ - ( KK.p2[ 1 ] - KK.p1[ 1 ] ), KK.p2[ 0 ] - KK.p1[ 0 ] ], kl = Math.hypot( ...kn );
+		const y = ( p ) => {
+
+			if ( ! PK ) return Math.min( yb, yf + ( yb - yf ) * ( loc( p )[ 0 ] - f ) / ( B - f ) );
+			const df = Math.max( 0, loc( p )[ 0 ] - f ), dk = Math.max( 0, down( p ) / kl );
+			const top = PK.at( p[ 0 ] + kn[ 0 ] / kl * dk, p[ 1 ] + kn[ 1 ] / kl * dk );
+			return yf + ( top - yf ) * ( df + dk > 1e-6 ? df / ( df + dk ) : 1 );
+
+		};
 		kit.vdata = ROWS;
 		kit.color = [ 1, 1, 1 ];
 		const uv = ( p ) => { const l = loc( p ); return [ l[ 1 ] + i * 0.37, l[ 0 ] + i * 0.37 ]; };
@@ -5221,7 +5229,14 @@ export class Walls {
 		kit.vdata = [ 0.43 + i * 0.05, 0.55, 0, 0 ];
 		kit.color = lin( [ 0.86, 0.84, 0.79 ] );
 		const kerb = clipConvex( [ [ f, A0 ], [ f + KERB, A0 ], [ f + KERB, A1 ], [ f, A1 ] ].map( ( [ d, a ] ) => P( d, a ) ), down );
-		if ( kerb.length >= 3 ) layConvex( kit, kerb, () => yf );
+		if ( kerb.length >= 3 ) {
+
+			layConvex( kit, kerb, () => yf );
+			const ls = kerb.map( loc ), a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) ), m = P( f + KERB / 2, ( a0 + a1 ) / 2 );
+			this.colliders.addBox( new Vector3( m[ 0 ], yf - 0.5, m[ 1 ] ), new Vector3( KERB / 2 + 0.01, 0.5, ( a1 - a0 ) / 2 ), yaw, { walkable: true, tag: 'stair' } );
+
+		}
+
 		const edge = clipConvex( [ [ f, A0 ], [ f - 0.01, A0 ], [ f - 0.01, A1 ], [ f, A1 ] ].map( ( [ d, a ] ) => P( d, a ) ), down );
 		if ( edge.length >= 3 ) {
 

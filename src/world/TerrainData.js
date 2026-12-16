@@ -1949,7 +1949,8 @@ export class TerrainData {
 				const x = origin + ( k % res + 0.5 ) * texel, z = origin + ( Math.floor( k / res ) + 0.5 ) * texel;
 				const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ], dp = d + S.skew * a;
 				if ( ( S.kink.side( x, z ) > 0 && dp > PK.dp0 + 0.3 ) || a > S.aW( d ) + 0.5 || d < - 6.4 ) return;
-				heights[ k ] = Math.min( heights[ k ], PK.at( x, z ) - 0.15 );
+				// (below the diagonal the bend's tread rises from the court's floor: under it, that floor's)
+				heights[ k ] = Math.min( heights[ k ], ( S.kink.side( x, z ) > 0 ? PK.at( x, z ) : PK.yL ) - 0.15 );
 
 			} );
 
