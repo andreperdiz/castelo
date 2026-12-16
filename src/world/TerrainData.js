@@ -195,7 +195,10 @@ export function santaMariaTravessa() {
 	const u = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], n = [ u[ 1 ], - u[ 0 ] ], skew = 0.33;
 	const at = ( d, a ) => [ A[ 0 ] + u[ 0 ] * d + n[ 0 ] * a, A[ 1 ] + u[ 1 ] * d + n[ 1 ] * a ];
 	const wall = [ [ - 6.0, 2.3 ], [ - 6.0, 6.6 ], [ 5.05, 6.6 ], [ 3.26, 9.57 ] ], wallTh = 0.6;
-	const S = { A, u, n, skew, aR: - 2.4, aW: ( d ) => 1.7 + 0.08 * d, d0: 0.6, d1: 13, N: 6, rise: 0.17, at, atP: ( dp, a ) => at( dp - skew * a, a ),
+	// (the wall beside it, below where it ends at dWall, turns out toward the patio's far end, reaching the high
+	// corner under the left window there: photo references/...-1541-ebe779fa-...)
+	const aW = ( d ) => d < 3.8 ? 2.004 + 0.256 * ( 3.8 - d ) : 1.7 + 0.08 * d;
+	const S = { A, u, n, skew, aR: - 2.4, aW, d0: 0.6, d1: 13, N: 6, rise: 0.17, at, atP: ( dp, a ) => at( dp - skew * a, a ),
 		wallBack: wallBackLine( wall, wallTh ),
 		// (the wall beside the street ends at dWall, its top there flush with the street: the patio's level)
 		patio: { d0: - 7.6, d1: 10.8, a1: 8.0, dWall: 3.8 }, // (on under the wall's thickness and a little past it)
@@ -1875,7 +1878,8 @@ export class TerrainData {
 				// (on under the walls round it and a texel past their backs, so the ground behind can't pull its edge up
 				// through the plate; the square's plate covers it there)
 				const hiP = P.hi( d ), lim = hiP >= S.wall[ 1 ][ 1 ] - 1e-6 ? 7.6 : hiP + 0.3; // (under the back wall, or by the parapet)
-				if ( d > P.d0 - 1.6 && d < P.d1 + 0.3 && a > P.lo( d ) - 0.2 && a < lim ) {
+				// (and under the high corner at the wall's far end, Town's, which the wall's line leaves outside it)
+				if ( ( d > P.d0 - 1.6 && d < P.d1 + 0.3 && a > P.lo( d ) - 0.2 && a < lim ) || ( d > - 6.4 && d < - 4.2 && a > 2.4 && a < 5.5 ) ) {
 
 					heights[ k ] = yP - 0.3;
 					continue;

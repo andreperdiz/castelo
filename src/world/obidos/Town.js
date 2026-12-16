@@ -3356,39 +3356,84 @@ Town.prototype._smTravessaWall = function () {
 
 	};
 	const P = M.patio + 0.04, bottom = M.foot - 1.2, D0 = - 4.4, D1 = S.patio.dWall; // (to where its top meets the street's)
-	// the wall, in stretches (its face follows aW)
-	for ( let d = D0; d < D1 - 1e-3; d += 1.5 ) {
+	// the wall: straight from its end by the steps out to the high corner at the patio's far end (its face along
+	// aW), in a frame along it: t from that end, q across toward the patio
+	const WA = S.at( D1, S.aW( D1 ) ), WB = S.at( D0, S.aW( D0 ) ), WL = Math.hypot( WB[ 0 ] - WA[ 0 ], WB[ 1 ] - WA[ 1 ] );
+	const wt = [ ( WB[ 0 ] - WA[ 0 ] ) / WL, ( WB[ 1 ] - WA[ 1 ] ) / WL ], wq = ( () => {
 
-		const e = Math.min( D1, d + 1.5 ), a = S.aW( ( d + e ) / 2 );
-		box( d, e + 0.01, a, a + TH, bottom, P - 0.2, OCHRE );
-		box( d, e + 0.01, a, a + 0.36, P - 0.2, P, WHITE );
-		// (walkable level with the patio, over the strip of setts behind its cap: the ground's step up is under it)
-		const c = S.at( ( d + e ) / 2, a + 0.675 );
-		this.colliders.addBox( new Vector3( c[ 0 ], ( bottom + P ) / 2, c[ 1 ] ), new Vector3( ( e - d ) / 2 + 0.01, ( P - bottom ) / 2, 0.675 ), yaw, { walkable: true, tag: 'wall' } );
-		box( d - 0.01, e + 0.02, a - 0.03, a + 0.38, P, P + 0.06, CAP );
+		// (toward the patio: the side a grows on)
+		const q = [ - wt[ 1 ], wt[ 0 ] ], P1 = S.at( 0, 1 ), P0 = S.at( 0, 0 );
+		return q[ 0 ] * ( P1[ 0 ] - P0[ 0 ] ) + q[ 1 ] * ( P1[ 1 ] - P0[ 1 ] ) > 0 ? q : [ - q[ 0 ], - q[ 1 ] ];
 
-	}
+	} )();
+	const yawW = Math.atan2( - wt[ 1 ], wt[ 0 ] );
+	const wbox = ( t0, t1, q0, q1, y0, y1, color, walk = null ) => {
 
-	// the planter at its far end, higher, its sides ochre with the white band, a small tree in it
+		const c = [ WA[ 0 ] + wt[ 0 ] * ( t0 + t1 ) / 2 + wq[ 0 ] * ( q0 + q1 ) / 2, WA[ 1 ] + wt[ 1 ] * ( t0 + t1 ) / 2 + wq[ 1 ] * ( q0 + q1 ) / 2 ];
+		kit.color = color;
+		kit.vdata = [ 0, 0, 0.53, 4 ];
+		kit.box( c[ 0 ], ( y0 + y1 ) / 2, c[ 1 ], t1 - t0, y1 - y0, q1 - q0, yawW, 'bottom' );
+		if ( walk !== null ) this.colliders.addBox( new Vector3( c[ 0 ], ( y0 + y1 ) / 2, c[ 1 ] ), new Vector3( ( t1 - t0 ) / 2, ( y1 - y0 ) / 2, ( q1 - q0 ) / 2 ), yawW, { walkable: walk, tag: 'wall' } );
+
+	};
+	wbox( - 0.01, WL, 0, TH, bottom, P - 0.2, OCHRE );
+	wbox( - 0.01, WL, 0, 0.36, P - 0.2, P, WHITE );
+	// (walkable level with the patio, over the strip of setts behind its cap: the ground's step up is under it)
 	{
 
-		const a = S.aW( - 5.2 ), Y = P + 0.55, d0 = - 6.0, d1 = D0;
-		box( d0, d1, a, a + 1.7, bottom, Y - 0.25, OCHRE, false );
-		box( d0, d1, a, a + 1.7, Y - 0.25, Y, WHITE );
-		box( d0 + 0.12, d1 - 0.12, a + 0.12, a + 1.58, Y, Y + 0.02, srgbToLinear( [ 0.3, 0.25, 0.18 ] ) );
-		const c = S.at( ( d0 + d1 ) / 2, a + 0.85 ), r = mulberry32( 1434 );
-		kit.color = srgbToLinear( [ 0.3, 0.24, 0.18 ] );
-		kit.vdata = [ 0, 0, 0.53, 4 ];
-		kit.box( c[ 0 ], Y + 0.6, c[ 1 ], 0.06, 1.2, 0.06, yaw );
-		for ( let i = 0; i < 26; i ++ ) {
+		const c = [ WA[ 0 ] + wt[ 0 ] * WL / 2 + wq[ 0 ] * 0.675, WA[ 1 ] + wt[ 1 ] * WL / 2 + wq[ 1 ] * 0.675 ];
+		this.colliders.addBox( new Vector3( c[ 0 ], ( bottom + P ) / 2, c[ 1 ] ), new Vector3( WL / 2, ( P - bottom ) / 2, 0.675 ), yawW, { walkable: true, tag: 'wall' } );
 
-			const ox = ( r() - 0.5 ) * 0.9, oz = ( r() - 0.5 ) * 0.9, oy = 0.7 + r() * 0.9, sz = 0.12 + r() * 0.14;
-			kit.color = srgbToLinear( r() < 0.5 ? [ 0.2, 0.33, 0.13 ] : [ 0.27, 0.4, 0.17 ] );
-			kit.box( c[ 0 ] + ox, Y + oy, c[ 1 ] + oz, sz, sz * 0.7, sz, r() * 3 );
+	}
+	// its cap: rough grey stones of uneven length, some proud, set in a line along its top (the photo)
+	{
+
+		const r = mulberry32( 1541 );
+		let t = - 0.02;
+		while ( t < WL - 0.05 ) {
+
+			const len = Math.min( WL + 0.01 - t, 0.28 + r() * 0.3 ), h = 0.05 + r() * 0.06, g = 0.86 + r() * 0.24;
+			wbox( t, t + len - 0.015, - 0.04 + r() * 0.03, 0.36 + r() * 0.06, P, P + h, CAP.map( ( v ) => v * g ) );
+			t += len;
 
 		}
 
-		this.colliders.addBox( new Vector3( ...( ( q ) => [ q[ 0 ], ( bottom + Y ) / 2, q[ 1 ] ] )( S.at( ( d0 + d1 ) / 2, a + 0.85 ) ) ), new Vector3( ( d1 - d0 ) / 2, ( Y - bottom ) / 2, 0.85 ), yaw, { walkable: false, tag: 'wall' } );
+	}
+
+	// at its far end the high corner (the photo): a raised block against the patio's far wall under its left
+	// window, the wall running into its corner; ochre, a white band along its top, its top mossy stone. At its
+	// foot, in the corner with the wall, a small bed with a little tree in it
+	{
+
+		const d0 = - 6.0, d1 = D0, a0 = 2.7, a1 = 4.95, Y = P + 0.5;
+		box( d0, d1, a0, a1, bottom, Y - 0.3, OCHRE, true );
+		box( d0, d1, a0, a1, Y - 0.3, Y - 0.03, WHITE );
+		box( d0, d1 + 0.02, a0 - 0.02, a1, Y - 0.03, Y, srgbToLinear( [ 0.6, 0.6, 0.52 ] ) );
+		// the bed: a low stone kerb round dark earth, against the block's front and the wall's face (on the
+		// street's first tread, which reaches down there)
+		const g = M.steps[ 0 ].yf, b0 = D0 + 0.02, b1 = D0 + 0.75, q0 = S.aW( D0 + 0.4 ) - 0.85, q1 = S.aW( D0 + 0.4 ) - 0.02;
+		box( b0, b1, q0, q1, g - 0.2, g + 0.12, srgbToLinear( [ 0.6, 0.59, 0.55 ] ), true );
+		box( b0 + 0.08, b1 - 0.08, q0 + 0.08, q1 - 0.02, g + 0.12, g + 0.14, srgbToLinear( [ 0.25, 0.2, 0.15 ] ) );
+		// the tree: a thin trunk leaning a little out of the corner, a few small clumps of leaves, sparse
+		const c = S.at( ( b0 + b1 ) / 2, ( q0 + q1 ) / 2 ), r = mulberry32( 1434 );
+		kit.color = srgbToLinear( [ 0.3, 0.24, 0.18 ] );
+		kit.vdata = [ 0, 0, 0.53, 4 ];
+		for ( let k = 0; k < 6; k ++ ) {
+
+			// (in pieces, each a little further out)
+			const lean = 0.05 * k;
+			kit.box( c[ 0 ] + S.n[ 0 ] * - lean * 0.6 + S.u[ 0 ] * lean, g + 0.14 + 0.22 * ( k + 0.5 ), c[ 1 ] + S.n[ 1 ] * - lean * 0.6 + S.u[ 1 ] * lean, 0.06 - k * 0.005, 0.24, 0.06 - k * 0.005, yaw );
+
+		}
+
+		const top = [ c[ 0 ] - S.n[ 0 ] * 0.18 + S.u[ 0 ] * 0.3, g + 1.45, c[ 1 ] - S.n[ 1 ] * 0.18 + S.u[ 1 ] * 0.3 ];
+		for ( let i = 0; i < 22; i ++ ) {
+
+			const ox = ( r() - 0.5 ) * 1.0, oz = ( r() - 0.5 ) * 1.0, oy = ( r() - 0.4 ) * 0.9, sz = 0.1 + r() * 0.12;
+			kit.color = srgbToLinear( r() < 0.5 ? [ 0.2, 0.33, 0.13 ] : [ 0.27, 0.4, 0.17 ] );
+			kit.box( top[ 0 ] + ox, top[ 1 ] + oy, top[ 2 ] + oz, sz, sz * 0.7, sz, r() * 3 );
+
+		}
 
 	}
 
