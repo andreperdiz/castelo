@@ -1762,7 +1762,10 @@ export class TerrainData {
 			const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ];
 			// (how far from that corner: past the diagonal, past the kerb, or both)
 			const dk = Math.max( 0, - S.kink.side( x, z ) / kd ), df = Math.max( 0, ( PK.dp0 - d - S.skew * a ) / skl );
-			return Math.max( PK.yL, PK.yK - PK.s * Math.hypot( dk, df ) );
+			// (eased in at the top and out at the bottom, no fold in the setts where it starts and ends; as steep at its
+			// middle as s)
+			const R = 1.5 * ( PK.yK - PK.yL ) / PK.s;
+			return PK.yL + ( PK.yK - PK.yL ) * ( 1 - smoothstep( 0, R, Math.hypot( dk, df ) ) );
 
 		};
 		this.smTravessa.pocket = PK;

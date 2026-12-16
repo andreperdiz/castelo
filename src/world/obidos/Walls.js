@@ -5197,7 +5197,10 @@ export class Walls {
 			if ( ! PK ) return Math.min( yb, yf + ( yb - yf ) * ( loc( p )[ 0 ] - f ) / ( B - f ) );
 			const df = Math.max( 0, loc( p )[ 0 ] - f ), dk = Math.max( 0, down( p ) / kl );
 			const top = PK.at( p[ 0 ] + kn[ 0 ] / kl * dk, p[ 1 ] + kn[ 1 ] / kl * dk );
-			return yf + ( top - yf ) * ( df + dk > 1e-6 ? df / ( df + dk ) : 1 );
+			const rise = yf + ( top - yf ) * ( df + dk > 1e-6 ? df / ( df + dk ) : 1 );
+			// (near the diagonal, eased into the court's own slope across it: no fold along it)
+			const w = dk < 1.2 ? 1 - ( dk / 1.2 ) ** 2 * ( 3 - 2 * dk / 1.2 ) : 0;
+			return rise + ( PK.at( p[ 0 ], p[ 1 ] ) - rise ) * w * ( df > 0.6 ? 1 : df / 0.6 );
 
 		};
 		kit.vdata = ROWS;
