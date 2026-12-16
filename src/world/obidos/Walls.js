@@ -5188,13 +5188,35 @@ export class Walls {
 		const kit = this.kit, A0 = C.a0, A1 = C.a1, B = C.dEnd, BX = B + 2.8, AX = 5.0;
 		const down = ( p ) => - KK.side( p[ 0 ], p[ 1 ] ); // (below the bend's kerb)
 		const loc = ( p ) => { const o = C.o; return [ ( p[ 0 ] - o[ 0 ] ) * C.u[ 0 ] + ( p[ 1 ] - o[ 1 ] ) * C.u[ 1 ], ( p[ 0 ] - o[ 0 ] ) * C.n[ 0 ] + ( p[ 1 ] - o[ 1 ] ) * C.n[ 1 ] ]; };
-		const y = ( p ) => Math.min( yb, yf + ( yb - yf ) * ( loc( p )[ 0 ] - f ) / ( B - f ) );
+		// (rising to the bend's diagonal kerb; but toward the small court by the high corner on the Travessa de
+		// Santa Maria level with its floor, falling to it from round the first tread's corner: TerrainData's pocket)
+		const PK = this.terrain.smTravessa?.pocket;
+		const y = ( p ) => Math.min( yb, yf + ( yb - yf ) * ( loc( p )[ 0 ] - f ) / ( B - f ), PK ? PK.at( p[ 0 ], p[ 1 ] ) : Infinity );
 		kit.vdata = ROWS;
 		kit.color = [ 1, 1, 1 ];
 		const uv = ( p ) => { const l = loc( p ); return [ l[ 1 ] + i * 0.37, l[ 0 ] + i * 0.37 ]; };
 		const pieces = [ [ [ f + KERB, A0 ], [ B, A0 ], [ B, A1 ], [ f + KERB, A1 ] ], [ [ B, A0 ], [ BX, A0 ], [ BX, AX ], [ B, AX ] ], [ [ f + KERB, A1 ], [ B, A1 ], [ B, AX ], [ f + KERB + 1.2, AX ] ] ];
 		const kept = pieces.map( ( q ) => clipConvex( q.map( ( [ d, a ] ) => P( d, a ) ), down ) ).filter( ( q ) => q.length >= 3 );
-		for ( const q of kept ) layConvex( kit, q, y, uv );
+		// (in cells: where it falls to the court its surface bends; each cell walkable at its middle's height)
+		const CELL = 0.3, cells = [];
+		for ( const q of kept ) {
+
+			const ls = q.map( loc ), d0 = Math.min( ...ls.map( ( l ) => l[ 0 ] ) ), d1 = Math.max( ...ls.map( ( l ) => l[ 0 ] ) );
+			const a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) );
+			for ( let d = d0; d < d1 - 1e-4; d += CELL ) for ( let a = a0; a < a1 - 1e-4; a += CELL ) {
+
+				let c = clipConvex( q, ( p ) => loc( p )[ 0 ] - d );
+				c = clipConvex( c, ( p ) => d + CELL - loc( p )[ 0 ] );
+				c = clipConvex( c, ( p ) => loc( p )[ 1 ] - a );
+				c = clipConvex( c, ( p ) => a + CELL - loc( p )[ 1 ] );
+				if ( c.length < 3 ) continue;
+				layConvex( kit, c, y, uv );
+				cells.push( c );
+
+			}
+
+		}
+
 		// its kerb (pale worn limestone) and riser, as far as the bend's kerb
 		kit.vdata = [ 0.43 + i * 0.05, 0.55, 0, 0 ];
 		kit.color = lin( [ 0.86, 0.84, 0.79 ] );
@@ -5215,18 +5237,17 @@ export class Walls {
 		if ( side.length >= 3 ) {
 
 			const ls = side.map( loc ), d0 = Math.min( ...ls.map( ( l ) => l[ 0 ] ) ), d1 = Math.max( ...ls.map( ( l ) => l[ 0 ] ) );
-			kit.quadFacing( V( d0, AX, yb - 0.45 ), V( d1, AX, yb - 0.45 ), V( d1, AX, yb ), V( d0, AX, yb ), [ C.n[ 0 ], 0, C.n[ 1 ] ] );
+			const y0 = y( P( d0, AX ) ), y1 = y( P( d1, AX ) );
+			kit.quadFacing( V( d0, AX, Math.min( y0, y1 ) - 0.45 ), V( d1, AX, Math.min( y0, y1 ) - 0.45 ), V( d1, AX, y1 ), V( d0, AX, y0 ), [ C.n[ 0 ], 0, C.n[ 1 ] ] );
 
 		}
 
-		// walkable: in strips across the lane, each as high as the tread there
-		for ( let d = f; d < BX; d += 0.5 ) {
+		// walkable: each cell as high as the tread at its middle
+		for ( const c of cells ) {
 
-			const strip = clipConvex( [ [ d, A0 ], [ d + 0.5, A0 ], [ d + 0.5, d + 0.25 < B ? A1 : AX ], [ d, d + 0.25 < B ? A1 : AX ] ].map( ( [ dd, a ] ) => P( dd, a ) ), down );
-			if ( strip.length < 3 ) continue;
-			const ls = strip.map( loc ), a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) );
-			const c = P( d + 0.25, ( a0 + a1 ) / 2 ), top = Math.min( yb, yf + ( yb - yf ) * ( d + 0.25 - f ) / ( B - f ) ), bot = top - 1;
-			this.colliders.addBox( new Vector3( c[ 0 ], ( top + bot ) / 2, c[ 1 ] ), new Vector3( 0.26, 0.5, ( a1 - a0 ) / 2 ), yaw, { walkable: true, tag: 'stair' } );
+			const ls = c.map( loc ), d0 = Math.min( ...ls.map( ( l ) => l[ 0 ] ) ), d1 = Math.max( ...ls.map( ( l ) => l[ 0 ] ) );
+			const a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) ), m = P( ( d0 + d1 ) / 2, ( a0 + a1 ) / 2 ), top = y( m ), bot = top - 1;
+			this.colliders.addBox( new Vector3( m[ 0 ], ( top + bot ) / 2, m[ 1 ] ), new Vector3( ( d1 - d0 ) / 2 + 0.01, 0.5, ( a1 - a0 ) / 2 + 0.01 ), yaw, { walkable: true, tag: 'stair' } );
 
 		}
 

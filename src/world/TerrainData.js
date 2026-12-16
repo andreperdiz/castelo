@@ -1751,15 +1751,18 @@ export class TerrainData {
 		this.smTravessa = { steps, foot, patio: stW.yf - 0.04, alleyFoot: steps[ 4 ].yb + 0.04 };
 		// below the first tread's kerb, between the bend's diagonal kerb and the wall on the left, a small court
 		// near a metre under the patio before the high corner at the wall's far end (photo references/...-1541-
-		// ebe779fa-...), reached by a descent: from the street's level along the bend's diagonal and the kerb
-		// (yK) down at a steep, even slope (s) to its floor (yL). at( x, z ): its height there
-		const kd = Math.hypot( S.kink.p2[ 0 ] - S.kink.p1[ 0 ], S.kink.p2[ 1 ] - S.kink.p1[ 1 ] );
-		const PK = { dp0: S.d0, yK: foot, yL: stW.yf - 0.04 - 0.87, s: 0.36 };
+		// ebe779fa-...), its floor (yL) the Travessa Arco da Cadeia's last tread's, which runs on level into it
+		// (as asked: no rise out of it toward the arch). The first tread's corner (above the diagonal, past the
+		// kerb at dp0) stands over it, the ground falling from round it (yK) at a steep, even slope (s) to that
+		// floor. at( x, z ): the height there
+		const kd = Math.hypot( S.kink.p2[ 0 ] - S.kink.p1[ 0 ], S.kink.p2[ 1 ] - S.kink.p1[ 1 ] ), skl = Math.hypot( 1, S.skew );
+		const PK = { dp0: S.d0, yK: foot, yL: this.cadeia?.steps ? this.cadeia.steps.at( - 1 ).yf : stW.yf - 0.91, s: 0.36 };
 		PK.at = ( x, z ) => {
 
 			const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ];
-			const from = Math.max( 0, Math.min( S.kink.side( x, z ) / kd, PK.dp0 - d - S.skew * a ) );
-			return Math.max( PK.yL, PK.yK - PK.s * from );
+			// (how far from that corner: past the diagonal, past the kerb, or both)
+			const dk = Math.max( 0, - S.kink.side( x, z ) / kd ), df = Math.max( 0, ( PK.dp0 - d - S.skew * a ) / skl );
+			return Math.max( PK.yL, PK.yK - PK.s * Math.hypot( dk, df ) );
 
 		};
 		this.smTravessa.pocket = PK;
@@ -1941,11 +1944,11 @@ export class TerrainData {
 		{
 
 			const PK = this.smTravessa.pocket;
-			this._stroke( [ S.at( - 6.5, 2 ), S.at( 1.5, 2 ) ], 3.3, 0.3, ( k ) => {
+			this._stroke( [ S.at( - 6.5, 1 ), S.at( 3, 1 ) ], 4.3, 0.3, ( k ) => {
 
 				const x = origin + ( k % res + 0.5 ) * texel, z = origin + ( Math.floor( k / res ) + 0.5 ) * texel;
 				const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ], dp = d + S.skew * a;
-				if ( S.kink.side( x, z ) <= - 0.3 || dp > PK.dp0 + 0.3 || a > S.aW( d ) + 0.5 || d < - 6.4 ) return;
+				if ( ( S.kink.side( x, z ) > 0 && dp > PK.dp0 + 0.3 ) || a > S.aW( d ) + 0.5 || d < - 6.4 ) return;
 				heights[ k ] = Math.min( heights[ k ], PK.at( x, z ) - 0.15 );
 
 			} );
