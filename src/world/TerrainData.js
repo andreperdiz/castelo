@@ -1749,23 +1749,17 @@ export class TerrainData {
 		// starting from the street's level by its mouth, higher)
 		const dpW = S.patio.dWall + S.skew * S.aW( S.patio.dWall ), stW = steps.find( ( q ) => dpW >= q.d0 && dpW < q.d1 ) || steps[ 0 ];
 		this.smTravessa = { steps, foot, patio: stW.yf - 0.04, alleyFoot: steps[ 4 ].yb + 0.04 };
-		// below the first tread's kerb, between the bend's diagonal kerb and the wall on the left, a small court
-		// near a metre under the patio before the high corner at the wall's far end (photo references/...-1541-
-		// ebe779fa-...), its floor (yL) the Travessa Arco da Cadeia's last tread's, which runs on level into it
-		// (as asked: no rise out of it toward the arch). The first tread's corner (above the diagonal, past the
-		// kerb at dp0) stands over it, the ground falling from round it (yK) at a steep, even slope (s) to that
-		// floor. at( x, z ): the height there
-		const kd = Math.hypot( S.kink.p2[ 0 ] - S.kink.p1[ 0 ], S.kink.p2[ 1 ] - S.kink.p1[ 1 ] ), skl = Math.hypot( 1, S.skew );
-		const PK = { dp0: S.d0, yK: foot, yL: this.cadeia?.steps ? this.cadeia.steps.at( - 1 ).yf : stW.yf - 0.91, s: 0.36 };
+		// the Travessa de Santa Maria's first tread, above the bend's diagonal kerb (photo references/...-1619-
+		// 8d8021fc-..., from the bend): wide at the wall's side, it falls evenly along the wall from its back kerb
+		// (dp1, its back's level) down to a small court near a metre under the patio before the high corner at
+		// the wall's far end (yL: the Travessa Arco da Cadeia's last tread's level; photo -1541-), easing into it.
+		// The diagonal kerb a step (step) over the bend's tread all along. at( x, z ): its height there
+		const PK = { dp1: steps[ 0 ].d1, yB: steps[ 0 ].yb, yL: this.cadeia?.steps ? this.cadeia.steps.at( - 1 ).yf : stW.yf - 0.91, dpL: - 3.4, step: 0.15 };
 		PK.at = ( x, z ) => {
 
-			const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ];
-			// (how far from that corner: past the diagonal, past the kerb, or both)
-			const dk = Math.max( 0, - S.kink.side( x, z ) / kd ), df = Math.max( 0, ( PK.dp0 - d - S.skew * a ) / skl );
-			// (eased in at the top and out at the bottom, no fold in the setts where it starts and ends; as steep at its
-			// middle as s)
-			const R = 1.5 * ( PK.yK - PK.yL ) / PK.s;
-			return PK.yL + ( PK.yK - PK.yL ) * ( 1 - smoothstep( 0, R, Math.hypot( dk, df ) ) );
+			const dp = ( x - S.A[ 0 ] ) * ( S.u[ 0 ] + S.skew * S.n[ 0 ] ) + ( z - S.A[ 1 ] ) * ( S.u[ 1 ] + S.skew * S.n[ 1 ] );
+			const lin = PK.yB - ( PK.yB - PK.yL ) * ( PK.dp1 - Math.min( dp, PK.dp1 ) ) / ( PK.dp1 - PK.dpL ), k = 0.25;
+			return ( lin + PK.yL + Math.sqrt( ( lin - PK.yL ) ** 2 + k * k ) ) / 2; // (a smooth max with the court's floor)
 
 		};
 		this.smTravessa.pocket = PK;
@@ -1943,7 +1937,7 @@ export class TerrainData {
 
 		}
 
-		// and under the slope down to the high corner below the first tread's kerb (pocket)
+		// and under the first tread falling to the small court by the high corner (pocket)
 		{
 
 			const PK = this.smTravessa.pocket;
@@ -1951,9 +1945,9 @@ export class TerrainData {
 
 				const x = origin + ( k % res + 0.5 ) * texel, z = origin + ( Math.floor( k / res ) + 0.5 ) * texel;
 				const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ], dp = d + S.skew * a;
-				if ( ( S.kink.side( x, z ) > 0 && dp > PK.dp0 + 0.3 ) || a > S.aW( d ) + 0.5 || d < - 6.4 ) return;
-				// (below the diagonal the bend's tread rises from the court's floor: under it, that floor's)
-				heights[ k ] = Math.min( heights[ k ], ( S.kink.side( x, z ) > 0 ? PK.at( x, z ) : PK.yL ) - 0.15 );
+				if ( ( S.kink.side( x, z ) > 0 && dp > PK.dp1 + 0.3 ) || a > S.aW( d ) + 0.5 || d < - 6.4 ) return;
+				// (below the diagonal the bend's tread, a step under it: under that)
+				heights[ k ] = Math.min( heights[ k ], ( S.kink.side( x, z ) > 0 ? PK.at( x, z ) : PK.yL - PK.step ) - 0.2 );
 
 			} );
 
