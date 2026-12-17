@@ -326,7 +326,7 @@ export const SAO_TIAGO_GARDEN = { wall: [ [ - 9.75, - 115.6 ], [ - 10.0, - 142.0
 // outer corner rounded: step k (0 the landing, to N - 1) is s (along the face from a) <= sC + r( k ) and d (out
 // from it) <= dC + r( k ), r( k ) = r0 + k * tread, from s = w; its top top - k * rise, rise from the street
 // (street) up to top in N risers
-export const SAO_TIAGO_STEPS = { a: [ - 20.2, - 169.0 ], b: [ - 2.7, - 172.7 ], sC: 9.9, dC: 1.4, r0: 0.6, tread: 0.35, w: 5.0, N: 9, top: 69.2, street: 67.3 };
+export const SAO_TIAGO_STEPS = { a: [ - 20.2, - 169.0 ], b: [ - 2.7, - 172.7 ], sC: 6.75, dC: 1.4, r0: 0.6, tread: 0.35, w: 5.0, N: 9, top: 69.2, street: 67.3 };
 
 export class TerrainData {
 
@@ -2254,6 +2254,17 @@ export class TerrainData {
 
 		}
 
+		// and the whole square paved, from Rua Direita to the church and the castle's gate (photo references/...-1707-
+		// a1982be4-..., from the top of the street: setts everywhere, no bare ground)
+		this._fill( [ [ - 16.2, - 145.6 ], [ - 4.3, - 146.8 ], [ - 3.9, - 149.5 ], [ - 2.8, - 160.5 ], [ 5.8, - 159.8 ], [ 6.2, - 164.7 ], [ 10.5, - 165.5 ], [ 10.5, - 171 ], [ - 2.7, - 173.5 ], [ - 13, - 170.5 ], [ - 18.6, - 165.3 ], [ - 17.7, - 157.6 ] ], ( k ) => {
+
+			// (the LiDAR's hump before the castle's gate, past the tower, eased down to the square's level)
+			const x = origin + ( k % res + 0.5 ) * texel;
+			if ( x > 1 ) heights[ k ] = Math.min( heights[ k ], 67.6 + Math.max( 0, x - 6 ) * 0.35 );
+			this.path[ k ] = 255;
+			this.scarp[ k ] = 255;
+
+		} );
 		this.saoTiagoSteps = { ...S, e, n, length: L, rise, r };
 
 	}

@@ -88,7 +88,14 @@ const OUTLINE = { 298902328: [ [ - 64.4, 195.6 ], [ - 68.3, 195.2 ], [ - 76.8, 1
 // footprints built as several houses (each its own id for the tables below): behind Praça de Santa Maria's
 // terrace (photo references/...-1113-814e8453-...), OSM's one big block is, from the north, a low annex with a
 // Gothic doorway in its front (a), the house behind it up the slope (b), and the tall house of three storeys (c)
-const PARTS = { 299063419: [
+const PARTS = {
+	// the Livraria de São Tiago (photo references/...-1707-a1982be4-...): the nave as wide as its gabled front
+	// (Walls._saoTiagoChurch dresses it), the bell tower east of it in Walls, the rest behind lower
+	298856006: [
+		{ id: '298856006n', pts: [ [ - 20.2, - 169 ], [ - 8.07, - 171.57 ], [ - 11.59, - 188.2 ], [ - 23.72, - 185.63 ] ] },
+		{ id: '298856006r', pts: [ [ - 23.72, - 185.63 ], [ - 11.59, - 188.2 ], [ - 9.6, - 190.2 ], [ - 12.7, - 189.8 ], [ - 14, - 199 ], [ - 21.3, - 197.9 ], [ - 20, - 188 ], [ - 23, - 187.3 ] ] },
+		{ id: '298856006e', pts: [ [ - 9.21, - 176.95 ], [ - 3.84, - 178.08 ], [ - 3.8, - 179.1 ], [ - 7.8, - 178.5 ], [ - 9.6, - 190.2 ], [ - 11.59, - 188.2 ] ] } ],
+	299063419: [
 	// (the annex shallow, so its roof runs along the front and falls toward it)
 	{ id: '299063419a', pts: [ [ - 14.2, - 37.3 ], [ - 18.3, - 37.6 ], [ - 18.45, - 44.5 ], [ - 14.15, - 44.5 ] ] },
 	// (behind it, low, in two narrow ranges whose roofs run north-south: one broad roof's gable would show over it)
@@ -113,16 +120,16 @@ const PARTS = { 299063419: [
 const TELHEIRO = { wall: [ [ - 10.44, - 60.88 ], [ 5.86, - 58.78 ] ], depth: 2.2, floor: 59.2 };
 // the ridge's direction (x, z) where the footprint's box would turn it the other way: the annex's along its front
 // (and the house before the Torre Albarrã: its eave along its front to the square, photo references/...-1636-a8f2c683-...)
-const RIDGE = { 298877313: [ 0.13, 0.99 ], '299063419a': [ 0, 1 ], '299063419c': [ 0, 1 ], '147555812n': [ 1, 0 ], '147555812c': [ 1, 0 ], '147555812a': [ 1, 0 ], '147555812s': [ 1, 0 ] };
+const RIDGE = { 298877313: [ 0.13, 0.99 ], '298856006n': [ 0.207, 0.978 ], '299063419a': [ 0, 1 ], '299063419c': [ 0, 1 ], '147555812n': [ 1, 0 ], '147555812c': [ 1, 0 ], '147555812a': [ 1, 0 ], '147555812s': [ 1, 0 ] };
 // (and these keep that outline: the walls' clear lines would push their street corners in behind the curtain)
-const KEEP_OUTLINE = new Set( [ 299072134, 299064033 ] );
+const KEEP_OUTLINE = new Set( [ 299072134, 299064033, '298856006n', '298856006r', '298856006e' ] );
 // (and these keep their corners on OSM's street lines too: the Misericórdia's on the old Praça line by the stair)
-const KEEP_STREET_CORNERS = new Set( [ 299064033 ] );
+const KEEP_STREET_CORNERS = new Set( [ 299064033, '298856006n' ] );
 // as in the photos: the Casa da Música is white with strong blue trim, two storeys
 const PAINT = { 298902328: [ 0.08, 0.2, 0.72 ],
 	// (photo references/...-1636-a8f2c683-...): that house, white over a blue foot; São Tiago plain white (its black
 	// foot along the steps: Walls._saoTiagoChurch)
-	298877313: [ 0.14, 0.3, 0.78 ], 298856006: [ 0.9, 0.89, 0.86 ],
+	298877313: [ 0.14, 0.3, 0.78 ], '298856006n': [ 0.9, 0.89, 0.86 ], '298856006r': [ 0.9, 0.89, 0.86 ], '298856006e': [ 0.9, 0.89, 0.86 ],
 	// the house on the left going up Travessa do Beneficiado: yellow (photo references/...-ruaperpendiculara)
 	299068737: [ 0.86, 0.64, 0.17 ],
 	// the house on the right going up the Calçada da Misericórdia: a charcoal foot (photo
@@ -163,7 +170,7 @@ const WING_PAINT = { 299069498: [ [ [ 59.79, - 6.83 ], [ 0.16, 0.16, 0.17 ] ], [
 const EAVE = { 299088554: 43.2, 299088587: 43.5,
 	// the house before the Torre Albarrã, two storeys to the square below São Tiago, and the church, its front's
 	// gable starting a little under the tower's top (photo references/...-1636-a8f2c683-...)
-	298877313: 71.3, 298856006: 77.8,
+	298877313: 71.3, '298856006n': 77.8, '298856006r': 77.0, '298856006e': 75.5,
 	// the stone house-tower on the Largo da Misericórdia: three storeys over the Largo (photo references/...-1912-3408fb6f-...)
 	299064346: 57.8,
 	// the Igreja da Misericórdia: its front's gable over the big barred window (photo references/...-1526-)
@@ -196,7 +203,7 @@ const STONE_HOUSES = { 299064346: [ 23, 12 ] };
 // Largo, the baroque portal (photo references/...-1512-...), by a point on that front
 const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5.0 ], [ 28.15, - 7.8 ] ], // (along it: its roof's crease splits it)
 	// and São Tiago's front to its square, its door, niche and windows (Walls._saoTiagoChurch)
-	298856006: [ [ - 11.45, - 170.85 ], [ - 16, - 169.9 ], [ - 6, - 172 ] ],
+	'298856006n': [ [ - 17.27, - 169.62 ], [ - 11.39, - 170.86 ] ],
 	// and the Igreja de Santa Maria's front and its north aisle's (Walls._santaMariaChurch)
 	'147555812n': [ [ 19.2, - 41 ], [ 19.2, - 46.3 ] ], '147555812a': [ [ 22.9, - 49.5 ] ], '147555812c': [ [ CH.x, ( CH.z0 + CH.z1 ) / 2 ], [ ( CH.x + 23.2 ) / 2, CH.z1 ] ], // (its side too: plain)
 	// (and the south aisle's side past the tower: plain, no doors)
@@ -368,6 +375,8 @@ export class Town {
 		this._slabPath( [ [ - 58.5, 236.4 ], [ - 58.7, 241.1 ], [ - 56.6, 246.5 ], [ - 54.6, 261 ] ] );
 		// down the middle of Rua Direita from the junction below São Tiago, longer slabs (photo references/...-1614-9ff7a690-...)
 		this._slabPath( [ [ - 12.65, - 148.6 ], [ - 12.2, - 140.4 ], [ - 11.0, - 117.6 ] ], 0.85, 0.04, [ 0.9, 0.6 ] );
+		// and on over the square to the castle's gate, past the church's steps and its tower (photo references/...-1707-)
+		this._slabPath( [ [ - 12.65, - 148.6 ], [ - 12.9, - 154.6 ], [ - 11.5, - 158.7 ], [ - 10.1, - 161.9 ], [ - 8.4, - 164.5 ], [ - 6.2, - 166.7 ], [ - 3.6, - 168.6 ], [ - 0.5, - 170.0 ], [ 1.5, - 170.6 ] ], 0.85, 0.04, [ 0.9, 0.6 ] );
 		// a narrower one through Porta do Vale's hall and out of it (photo references/...-img-4407)
 		if ( walls?.valePath ) this._slabPath( walls.valePath, 0.62, 0.03 );
 		// the line of pale stones between Rua Dom João de Ornelas' setts and the worn strip by the curtain
@@ -437,6 +446,8 @@ export class Town {
 					const wall = this._nearestWallEdge( x, z, 5 );
 					if ( ! wall ) continue;
 					const { px, pz, nx, nz } = wall;
+					// (not on São Tiago's front: it has its own, by the right window, Walls._saoTiagoChurch)
+					if ( Math.hypot( px + 10.3, pz + 170.5 ) < 6 ) continue;
 					const g = T.heightAt( px + nx, pz + nz );
 					const lx = px + nx * 0.32, lz = pz + nz * 0.32, ly = g + 3.3;
 					placed.push( [ x, z ] );

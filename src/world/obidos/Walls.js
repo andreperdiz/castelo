@@ -3465,13 +3465,15 @@ export class Walls {
 
 	}
 
-	// The Igreja de São Tiago's front to its square and the castle's arch beside it (photo references/...-1636-
-	// a8f2c683-...; TerrainData levels the square under the steps). Along the white front, from the arch: a round-
-	// headed blind niche, the door in a frame of pale stone, round-headed, a pointed hood over it, an iron lantern
-	// over that on a scrolled bracket; high up, a small window, a round-headed one over the lantern and a tall
-	// one with a stone frame. The steps of grey stone descend east from a landing at the door, their outer corner
-	// rounded like a fan (and stepping down toward the arch too); a black foot on the front over them, sloping down with them. Between the front and the
-	// Torre Albarrã, the arch: a tall round arch through a thick wall of the tower's stone, crenellated.
+	// The Igreja de São Tiago's front to its square and the castle's arch beside it (photos references/...-1636-
+	// a8f2c683-... and, from Rua Direita, -1707-a1982be4-...; TerrainData levels the square under the steps). The
+	// nave's white front between black corner bands, under a black cornice and a pediment with two black triangles
+	// and a round window; on its axis the door in a frame of pale stone, round-headed, a small pointed pediment over
+	// it, and over that three windows, the middle one round-headed; a blind niche left of the door, an iron
+	// lantern by the right window. The steps of grey stone descend from a landing at the door, their east corner
+	// rounded like a fan (and stepping down toward the arch too); a black foot on the front beside them, sloping
+	// down with them. East of the nave the bell tower with its clock and belfry. Between the front and the Torre
+	// Albarrã, the arch: a tall round arch through a thick wall of the tower's stone, crenellated.
 	_saoTiagoChurch( materials ) {
 
 		const S = this.terrain.saoTiagoSteps;
@@ -3493,7 +3495,7 @@ export class Walls {
 		};
 		// a round head: the ring between radii rIn and rOut over the springing ys, centred at sc, standing out o0..o1
 		// (rIn 0: a half disc, for an opening's head)
-		const head = ( sc, ys, rIn, rOut, o0, o1, c, N = 12 ) => {
+		const head = ( sc, ys, rIn, rOut, o0, o1, c, N = 12, span = Math.PI ) => {
 
 			plaster.color = c;
 			plaster.vdata = FLAT;
@@ -3501,7 +3503,7 @@ export class Walls {
 			const front = [ n[ 0 ], 0, n[ 1 ] ];
 			for ( let i = 0; i < N; i ++ ) {
 
-				const a0 = Math.PI * i / N, a1 = Math.PI * ( i + 1 ) / N;
+				const a0 = span * i / N, a1 = span * ( i + 1 ) / N;
 				plaster.quadFacing( P( a0, rIn, o1 ), P( a0, rOut, o1 ), P( a1, rOut, o1 ), P( a1, rIn, o1 ), front );
 				const m = ( a0 + a1 ) / 2, up = [ e[ 0 ] * Math.cos( m ), Math.sin( m ), e[ 1 ] * Math.cos( m ) ];
 				plaster.quadFacing( P( a0, rOut, o0 ), P( a1, rOut, o0 ), P( a1, rOut, o1 ), P( a0, rOut, o1 ), up );
@@ -3561,31 +3563,67 @@ export class Walls {
 
 		}
 
-		// the black foot over the steps, from the door's frame down with them to where they end
-		{
+		// the front's paint (photo references/...-1707-a1982be4-..., from Rua Direita): white over a black foot, a
+		// black band up each corner, a black cornice, the pediment's sloping cornices black too; under them two black
+		// triangles either side of a round window. Everything on the nave's axis
+		const AX = 6.2, NE = 12.4, PA = 81.75, CO = 77.95, m = ( PA - CO ) / AX, WHITE = lin( [ 0.9, 0.89, 0.86 ] );
+		// a flat shape on the front, its outline counter-clockwise in ( s, y ), from o0 to o1 out
+		const slab = ( poly, o0, o1, c ) => {
 
-			plaster.color = DARK;
+			plaster.color = c;
 			plaster.vdata = FLAT;
-			const s0 = 10.35, s1 = 12.75, y0 = S.top + 0.75, y1 = S.street + 0.9;
-			plaster.quadFacing( F( s0, yB, 0.01 ), F( s1, yB, 0.01 ), F( s1, y1, 0.01 ), F( s0, y0, 0.01 ), [ n[ 0 ], 0, n[ 1 ] ] );
+			const front = [ n[ 0 ], 0, n[ 1 ] ], back = [ - n[ 0 ], 0, - n[ 1 ] ];
+			for ( let i = 1; i + 1 < poly.length; i ++ ) {
 
-		}
+				const [ p, q, r ] = [ poly[ 0 ], poly[ i ], poly[ i + 1 ] ];
+				plaster.quadFacing( F( p[ 0 ], p[ 1 ], o1 ), F( q[ 0 ], q[ 1 ], o1 ), F( r[ 0 ], r[ 1 ], o1 ), F( r[ 0 ], r[ 1 ], o1 ), front );
+				plaster.quadFacing( F( p[ 0 ], p[ 1 ], o0 ), F( r[ 0 ], r[ 1 ], o0 ), F( q[ 0 ], q[ 1 ], o0 ), F( q[ 0 ], q[ 1 ], o0 ), back );
 
-		// the door: dark boards, round-headed, in its frame of pale stone; the hood over it
-		const y0 = S.top, DC = 9.65, DW = 0.62, DS = 72.4;
+			}
+
+			for ( let i = 0; i < poly.length; i ++ ) {
+
+				const p = poly[ i ], q = poly[ ( i + 1 ) % poly.length ], ds = q[ 0 ] - p[ 0 ], dy = q[ 1 ] - p[ 1 ], L = Math.hypot( ds, dy ) || 1;
+				plaster.quadFacing( F( p[ 0 ], p[ 1 ], o0 ), F( q[ 0 ], q[ 1 ], o0 ), F( q[ 0 ], q[ 1 ], o1 ), F( p[ 0 ], p[ 1 ], o1 ), [ e[ 0 ] * dy / L, - ds / L, e[ 1 ] * dy / L ] );
+
+			}
+
+		};
+
+		// the foot, and over it either side of the steps a black slope down with them
+		on( plaster, 0, NE, yB, 68.3, 0, 0.012, DARK );
+		slab( [ [ 2.1, yB ], [ 4.75, yB ], [ 4.75, S.top + 0.6 ], [ 2.1, 68.3 ] ], 0, 0.012, DARK );
+		slab( [ [ 7.6, yB ], [ 10.4, yB ], [ 10.4, 68.3 ], [ 7.6, S.top + 0.6 ] ], 0, 0.012, DARK );
+		on( plaster, 0, 0.6, 68.3, CO, 0, 0.03, DARK );
+		on( plaster, NE - 0.75, NE - 0.15, 68.3, CO, 0, 0.03, DARK );
+
+		// the pediment: the white gable standing over the roof, the cornices, the triangles, the round window, a cross
+		slab( [ [ 0, CO ], [ NE, CO ], [ AX, PA ] ], - 0.45, 0.02, WHITE );
+		on( plaster, - 0.3, NE + 0.3, CO - 0.42, CO, - 0.45, 0.3, DARK );
+		const U = ( s ) => CO + s * m;
+		slab( [ [ - 0.3, CO ], [ 0, CO ], [ AX, PA ], [ AX, PA + 0.48 ], [ - 0.3, U( - 0.3 ) + 0.48 ] ], - 0.45, 0.3, DARK );
+		slab( [ [ NE, CO ], [ NE + 0.3, CO ], [ NE + 0.3, U( - 0.3 ) + 0.48 ], [ AX, PA + 0.48 ], [ AX, PA ] ], - 0.45, 0.3, DARK );
+		slab( [ [ 1.7, CO + 0.4 ], [ AX - 1.25, CO + 0.4 ], [ AX - 1.25, U( AX - 1.25 ) - 0.75 ] ], 0, 0.035, DARK );
+		slab( [ [ AX + 1.25, CO + 0.4 ], [ NE - 1.7, CO + 0.4 ], [ AX + 1.25, U( AX - 1.25 ) - 0.75 ] ], 0, 0.035, DARK );
+		head( AX, 79.35, 0, 0.42, 0, 0.03, GLASS, 20, 2 * Math.PI );
+		head( AX, 79.35, 0.42, 0.6, 0, 0.1, STONE, 20, 2 * Math.PI );
+		on( plaster, AX - 0.07, AX + 0.07, PA + 0.4, PA + 1.55, - 0.1, 0.04, STONE );
+		on( plaster, AX - 0.32, AX + 0.32, PA + 1.08, PA + 1.22, - 0.1, 0.04, STONE );
+
+		// the door: dark boards, round-headed, in its frame of pale stone; over it a ledge, a small pointed pediment
+		const y0 = S.top, DC = AX, DW = 0.75, DS = 71.75;
 		on( plaster, DC - DW, DC + DW, y0, DS, 0, 0.02, WOOD );
 		head( DC, DS, 0, DW, 0, 0.02, WOOD );
-		on( plaster, DC - DW - 0.26, DC - DW, y0, DS, 0, 0.1, STONE );
-		on( plaster, DC + DW, DC + DW + 0.26, y0, DS, 0, 0.1, STONE );
-		head( DC, DS, DW, DW + 0.26, 0, 0.1, STONE );
-		on( plaster, DC - DW - 0.32, DC - DW - 0.18, y0 - 0.01, y0 + 0.25, 0, 0.14, STONE ); // (the frame's feet)
-		on( plaster, DC + DW + 0.18, DC + DW + 0.32, y0 - 0.01, y0 + 0.25, 0, 0.14, STONE );
-		on( plaster, DC - 1.05, DC + 1.05, 73.2, 73.36, 0, 0.22, STONE ); // the hood's ledge
+		on( plaster, DC - DW - 0.36, DC - DW, y0, DS, 0, 0.1, STONE );
+		on( plaster, DC + DW, DC + DW + 0.36, y0, DS, 0, 0.1, STONE );
+		head( DC, DS, DW, DW + 0.36, 0, 0.1, STONE );
+		on( plaster, DC - DW - 0.42, DC - DW - 0.26, y0 - 0.01, y0 + 0.25, 0, 0.14, STONE ); // (the frame's feet)
+		on( plaster, DC + DW + 0.26, DC + DW + 0.42, y0 - 0.01, y0 + 0.25, 0, 0.14, STONE );
+		on( plaster, DC - 1.3, DC + 1.3, 72.72, 72.9, 0, 0.22, STONE ); // the ledge
 		{
 
-			// a low pointed gable of stone on the ledge, its edges standing out
 			plaster.color = STONE;
-			const A = ( s, y, o ) => F( s, y, o ), L0 = DC - 1.0, L1 = DC + 1.0, YA = 74.65, YB = 73.36;
+			const A = ( s, y, o ) => F( s, y, o ), L0 = DC - 1.2, L1 = DC + 1.2, YA = 73.6, YB = 72.9;
 			plaster.quadFacing( A( L0, YB, 0.2 ), A( L1, YB, 0.2 ), A( DC, YA, 0.2 ), A( DC, YA, 0.2 ), [ n[ 0 ], 0, n[ 1 ] ] );
 			for ( const [ sa, sb ] of [ [ L0, DC ], [ DC, L1 ] ] ) {
 
@@ -3596,47 +3634,178 @@ export class Walls {
 
 		}
 
-		// the niche to its left, round-headed, plain plaster shadowed, a thin stone frame
-		const NC = 7.05, NW = 0.45, NS = 72.05;
-		on( plaster, NC - NW, NC + NW, y0, NS, - 0.02, 0.005, lin( [ 0.7, 0.69, 0.66 ] ) );
-		head( NC, NS, 0, NW, - 0.02, 0.005, lin( [ 0.7, 0.69, 0.66 ] ) );
-		on( plaster, NC - NW - 0.14, NC - NW, y0, NS, 0, 0.06, STONE );
-		on( plaster, NC + NW, NC + NW + 0.14, y0, NS, 0, 0.06, STONE );
-		head( NC, NS, NW, NW + 0.14, 0, 0.06, STONE );
+		// the niche to its left, round-headed, plain plaster shadowed, a stone frame
+		const NC = 3.35, NW = 0.5, NS = 71.2, NB = 69.0;
+		on( plaster, NC - NW, NC + NW, NB, NS, - 0.02, 0.015, lin( [ 0.7, 0.69, 0.66 ] ) );
+		head( NC, NS, 0, NW, - 0.02, 0.015, lin( [ 0.7, 0.69, 0.66 ] ) );
+		on( plaster, NC - NW - 0.16, NC - NW, NB, NS, 0, 0.06, STONE );
+		on( plaster, NC + NW, NC + NW + 0.16, NB, NS, 0, 0.06, STONE );
+		head( NC, NS, NW, NW + 0.16, 0, 0.06, STONE );
 
-		// the windows high up: dark glass in frames of stone
+		// the three windows over the door: dark glass in frames of stone, the middle one round-headed
 		const win = ( sc, w, ya, yb, round ) => {
 
 			on( plaster, sc - w / 2, sc + w / 2, ya, yb, 0, 0.015, GLASS );
-			on( plaster, sc - w / 2 - 0.16, sc - w / 2, ya - 0.16, yb, 0, 0.08, STONE );
-			on( plaster, sc + w / 2, sc + w / 2 + 0.16, ya - 0.16, yb, 0, 0.08, STONE );
-			on( plaster, sc - w / 2 - 0.22, sc + w / 2 + 0.22, ya - 0.24, ya - 0.08, 0, 0.12, STONE ); // the sill
+			on( plaster, sc - w / 2 - 0.18, sc - w / 2, ya - 0.18, yb, 0, 0.08, STONE );
+			on( plaster, sc + w / 2, sc + w / 2 + 0.18, ya - 0.18, yb, 0, 0.08, STONE );
+			on( plaster, sc - w / 2 - 0.24, sc + w / 2 + 0.24, ya - 0.26, ya - 0.1, 0, 0.12, STONE ); // the sill
+			on( plaster, sc - 0.2, sc + 0.2, ya - 0.5, ya - 0.26, 0, 0.06, STONE ); // (and its carved apron)
 			if ( round ) {
 
 				head( sc, yb, 0, w / 2, 0, 0.015, GLASS );
-				head( sc, yb, w / 2, w / 2 + 0.16, 0, 0.08, STONE );
+				head( sc, yb, w / 2, w / 2 + 0.18, 0, 0.08, STONE );
+				on( plaster, sc - 0.16, sc + 0.16, yb + w / 2 + 0.18, yb + w / 2 + 0.55, 0, 0.1, STONE ); // (its keystone)
 
-			} else on( plaster, sc - w / 2 - 0.16, sc + w / 2 + 0.16, yb, yb + 0.18, 0, 0.1, STONE );
+			} else {
+
+				on( plaster, sc - w / 2 - 0.18, sc + w / 2 + 0.18, yb, yb + 0.2, 0, 0.1, STONE );
+				on( plaster, sc - w / 2 - 0.08, sc + w / 2 + 0.08, yb + 0.2, yb + 0.34, 0, 0.06, STONE );
+
+			}
 
 		};
-		win( 6.75, 0.55, 74.8, 76.4, false );
-		win( 9.65, 0.7, 76.1, 77.5, true );
-		win( 12.3, 1.0, 75.3, 77.6, false );
+		win( AX - 3.3, 0.72, 74.15, 75.5, false );
+		win( AX, 0.8, 74.3, 75.85, true );
+		win( AX + 3.3, 0.72, 74.15, 75.5, false );
+		head( AX, 77.2, 0, 0.2, 0, 0.08, STONE, 12, 2 * Math.PI ); // (a boss under the cornice)
 
-		// the lantern over the hood, hanging from a scrolled iron arm out of the front
+		// the lantern beside the right window, hanging from a scrolled iron arm out of the front
 		{
 
-			const [ lx, , lz ] = F( DC + 0.55, 0, 0.7 ), ly = 75.2;
+			const LS = AX + 3.75, [ lx, , lz ] = F( LS, 0, 0.62 ), ly = 73.35;
 			lamps.vdata = [ 0, 0, 0, 0 ];
-			const [ ax, , az ] = F( DC + 0.55, 0, 0.37 );
-			lamps.box( ax, 75.7, az, 0.04, 0.04, 0.8, yaw );
-			lamps.box( ax, 75.47, az, 0.03, 0.03, 0.45, yaw ); // (its scroll, under it)
-			lamps.box( lx, ly + 0.36, lz, 0.04, 0.3, 0.04, yaw );
-			lamps.box( lx, ly + 0.27, lz, 0.38, 0.07, 0.38, yaw );
-			lamps.box( lx, ly - 0.3, lz, 0.26, 0.06, 0.26, yaw );
+			const [ ax, , az ] = F( LS, 0, 0.33 );
+			lamps.box( ax, 73.95, az, 0.04, 0.04, 0.72, yaw );
+			lamps.box( ax, 73.75, az, 0.03, 0.03, 0.4, yaw ); // (its scroll, under it)
+			lamps.box( lx, ly + 0.4, lz, 0.04, 0.22, 0.04, yaw );
+			lamps.box( lx, ly + 0.27, lz, 0.36, 0.07, 0.36, yaw );
+			lamps.box( lx, ly - 0.28, lz, 0.24, 0.06, 0.24, yaw );
 			lamps.vdata = [ 1, 0, 0, 0 ];
-			lamps.box( lx, ly, lz, 0.3, 0.52, 0.3, yaw, 'top bottom' );
+			lamps.box( lx, ly, lz, 0.28, 0.48, 0.28, yaw, 'top bottom' );
 			this.lights.push( { position: new Vector3( lx, ly - 0.05, lz ), color: new Color( 1.0, 0.66, 0.36 ), intensity: 9, range: 16, kind: 'lantern', flicker: 0.04 } );
+
+		}
+
+		// the bell tower east of the nave, on the front's line (Town leaves its footprint out): white, a black
+		// band up each corner, a black band and a ledge under the belfry; a clock, two slits and a small door on the
+		// front; the belfry an arch on each side, a bell in the front one, a cornice; on it a little white cupola,
+		// stone balls on its corners, a cross
+		{
+
+			const TS0 = NE, TS1 = S.length, TD = 5.5, TB = 78.3, BT = 82.2, hl = ( TS1 - TS0 ) / 2, TC = F( ( TS0 + TS1 ) / 2, 0, - TD / 2 );
+			const face = ( C, u, w, half ) => ( { C, u, w, half } );
+			const faces = [ face( F( ( TS0 + TS1 ) / 2, 0, 0 ), e, n, hl ), face( F( TS1, 0, - TD / 2 ), [ - n[ 0 ], - n[ 1 ] ], e, TD / 2 ),
+				face( F( ( TS0 + TS1 ) / 2, 0, - TD ), [ - e[ 0 ], - e[ 1 ] ], [ - n[ 0 ], - n[ 1 ] ], hl ), face( F( TS0, 0, - TD / 2 ), n, [ - e[ 0 ], - e[ 1 ] ], TD / 2 ) ];
+			const P = ( f, t, y, k ) => [ f.C[ 0 ] + f.u[ 0 ] * t + f.w[ 0 ] * k, y, f.C[ 2 ] + f.u[ 1 ] * t + f.w[ 1 ] * k ];
+			const fb = ( f, t0, t1, y0, y1, k0, k1, c ) => {
+
+				plaster.color = c;
+				plaster.vdata = FLAT;
+				const [ x, , z ] = P( f, ( t0 + t1 ) / 2, 0, ( k0 + k1 ) / 2 );
+				plaster.box( x, ( y0 + y1 ) / 2, z, t1 - t0, y1 - y0, k1 - k0, Math.atan2( - f.u[ 1 ], f.u[ 0 ] ) );
+
+			};
+			const ring = ( f, tc, yc, r0, r1, k, c, N = 12, span = Math.PI ) => {
+
+				plaster.color = c;
+				plaster.vdata = FLAT;
+				const Q = ( a, r ) => P( f, tc + Math.cos( a ) * r, yc + Math.sin( a ) * r, k );
+				for ( let i = 0; i < N; i ++ ) {
+
+					const a0 = span * i / N, a1 = span * ( i + 1 ) / N;
+					plaster.quadFacing( Q( a0, r0 ), Q( a0, r1 ), Q( a1, r1 ), Q( a1, r0 ), [ f.w[ 0 ], 0, f.w[ 1 ] ] );
+
+				}
+
+			};
+
+			for ( const [ i, f ] of faces.entries() ) {
+
+				// the body to under the belfry, the belfry set in a little
+				fb( f, - f.half, f.half, yB, TB, - 0.3, 0, WHITE );
+				fb( f, - f.half + 0.15, f.half - 0.15, TB, BT, - 0.45, - 0.15, WHITE );
+				for ( const sd of [ - 1, 1 ] ) {
+
+					fb( f, sd > 0 ? f.half - 0.7 : - f.half, sd > 0 ? f.half : - f.half + 0.7, yB, TB, - 0.3, 0.03, DARK );
+					fb( f, sd > 0 ? f.half - 0.75 : - f.half + 0.15, sd > 0 ? f.half - 0.15 : - f.half + 0.75, TB, BT, - 0.45, - 0.12, DARK );
+
+				}
+
+				fb( f, - f.half - 0.03, f.half + 0.03, TB - 0.45, TB, - 0.3, 0.04, DARK );
+				fb( f, - f.half - 0.15, f.half + 0.15, TB, TB + 0.16, - 0.3, 0.15, STONE );
+				// the belfry's arch, dark, in a frame of stone, its sill
+				const BW = 0.62, BS = 78.95, BA = 80.85;
+				fb( f, - BW, BW, BS, BA, - 0.2, - 0.13, DARK );
+				ring( f, 0, BA, 0, BW, - 0.13, DARK );
+				fb( f, - BW - 0.16, - BW, BS, BA, - 0.2, - 0.09, STONE );
+				fb( f, BW, BW + 0.16, BS, BA, - 0.2, - 0.09, STONE );
+				ring( f, 0, BA, BW, BW + 0.16, - 0.09, STONE );
+				fb( f, - BW - 0.3, BW + 0.3, BS - 0.15, BS, - 0.2, 0.0, STONE );
+				if ( i === 0 ) {
+
+					// the bell, and the front's clock, slits and door
+					const BR = lin( [ 0.42, 0.33, 0.18 ] );
+					fb( f, - 0.36, 0.36, 79.3, 79.42, - 0.13, - 0.05, BR );
+					fb( f, - 0.3, 0.3, 79.42, 79.85, - 0.13, - 0.06, BR );
+					fb( f, - 0.22, 0.22, 79.85, 80.2, - 0.13, - 0.07, BR );
+					fb( f, - 0.06, 0.06, 80.2, 80.85, - 0.13, - 0.08, lin( [ 0.2, 0.18, 0.15 ] ) );
+					const CY = 77.25;
+					ring( f, 0, CY, 0, 0.44, 0.02, lin( [ 0.92, 0.91, 0.88 ] ), 20, 2 * Math.PI );
+					ring( f, 0, CY, 0.44, 0.52, 0.03, DARK, 20, 2 * Math.PI );
+					fb( f, - 0.02, 0.02, CY - 0.05, CY + 0.32, 0.02, 0.05, DARK );
+					fb( f, - 0.02, 0.24, CY - 0.02, CY + 0.02, 0.02, 0.05, DARK );
+					for ( const sy of [ 74.4, 71.7 ] ) {
+
+						fb( f, - 0.15, 0.15, sy, sy + 0.5, 0, 0.015, GLASS );
+						fb( f, - 0.24, 0.24, sy - 0.09, sy + 0.59, 0, 0.008, STONE );
+
+					}
+
+					const g = T.heightAt( ...( ( q ) => [ q[ 0 ], q[ 2 ] ] )( P( f, 0.75, 0, 0.6 ) ) ), TW = 0.55, TSp = 69.6;
+					fb( f, 0.75 - TW, 0.75 + TW, g - 0.1, TSp, 0, 0.02, WOOD );
+					ring( f, 0.75, TSp, 0, TW, 0.02, WOOD );
+					fb( f, 0.75 - TW - 0.18, 0.75 - TW, g - 0.1, TSp, 0, 0.07, STONE );
+					fb( f, 0.75 + TW, 0.75 + TW + 0.18, g - 0.1, TSp, 0, 0.07, STONE );
+					ring( f, 0.75, TSp, TW, TW + 0.18, 0.07, STONE );
+					fb( f, 0.73, 0.77, TSp + 0.85, TSp + 1.25, 0, 0.05, STONE );
+					fb( f, 0.62, 0.88, TSp + 1.1, TSp + 1.14, 0, 0.05, STONE );
+
+				}
+
+			}
+
+			// the cornice, the cupola, its balls, the cross
+			const yawT = yaw, cb = ( y0, y1, ws, wd, c, dy = 0 ) => {
+
+				plaster.color = c;
+				plaster.vdata = FLAT;
+				plaster.box( TC[ 0 ], ( y0 + y1 ) / 2 + dy, TC[ 2 ], ws, y1 - y0, wd, yawT );
+
+			};
+			cb( BT, BT + 0.28, 2 * hl + 0.3, TD + 0.3, STONE );
+			cb( BT + 0.28, BT + 0.4, 2 * hl, TD, DARK );
+			// (tall enough to show over the cornice from the street below, as in the photo)
+			cb( BT + 0.4, BT + 1.0, 3.0, 3.0, WHITE );
+			cb( BT + 1.0, BT + 1.5, 2.4, 2.4, WHITE );
+			cb( BT + 1.5, BT + 1.95, 1.8, 1.8, WHITE );
+			cb( BT + 1.95, BT + 2.3, 1.2, 1.2, WHITE );
+			cb( BT + 2.3, BT + 2.45, 0.8, 0.8, DARK );
+			cb( BT + 2.45, BT + 2.95, 0.5, 0.5, STONE );
+			plaster.box( TC[ 0 ], BT + 2.7, TC[ 2 ], 0.5, 0.5, 0.5, yawT + Math.PI / 4 );
+			cb( BT + 2.95, BT + 3.2, 0.24, 0.24, STONE );
+			cb( BT + 3.2, BT + 4.4, 0.05, 0.05, DARK );
+			plaster.box( TC[ 0 ], BT + 4.0, TC[ 2 ], 0.55, 0.05, 0.05, yawT );
+			for ( const sd of [ - 1, 1 ] ) for ( const sk of [ - 1, 1 ] ) {
+
+				const [ x, , z ] = F( ( TS0 + TS1 ) / 2 + sd * ( hl - 0.3 ), 0, - TD / 2 + sk * ( TD / 2 - 0.3 ) );
+				plaster.color = STONE;
+				plaster.box( x, BT + 0.45, z, 0.34, 0.34, 0.34, yawT );
+				plaster.box( x, BT + 0.75, z, 0.3, 0.26, 0.3, yawT + Math.PI / 4 );
+				plaster.box( x, BT + 0.95, z, 0.1, 0.18, 0.1, yawT );
+
+			}
+
+			this.colliders.addBox( new Vector3( TC[ 0 ], ( yB + BT ) / 2, TC[ 2 ] ), new Vector3( hl, ( BT - yB ) / 2, TD / 2 ), yaw, { walkable: false, tag: 'tower' } );
 
 		}
 

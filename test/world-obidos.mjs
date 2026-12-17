@@ -202,7 +202,7 @@ if ( sti ) {
 
 		const [ x0, z0 ] = F( ...from );
 		P.placeAt( x0, T.heightAt( x0, z0 ) + 0.2, z0 );
-		ok = walkTo( ...F( 9.6, 0.8 ), 20, 0.5 );
+		ok = walkTo( ...F( 6.2, 0.8 ), 20, 0.5 );
 		check( ok && P.position.y > sti.top - 0.2, `up São Tiago's steps ${ label } (y ${ P.position.y.toFixed( 2 ) } of ${ sti.top })` );
 
 	}
