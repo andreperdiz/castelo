@@ -314,6 +314,13 @@ export const SANTA_MARIA_CHAPEL = { x: 20.2, z0: - 40.1, z1: - 35.2, eave: 59.8 
 // garden's (OSM), x0 > x1, z at each end
 export const BIBLIOTECA = { north: [ [ 43.2, 67.1 ], [ 34.2, 67.6 ], [ 23.8, 67.6 ] ], south: [ [ 42.7, 72.8 ], [ 34.2, 73.6 ], [ 23.8, 73.6 ] ], xb: 42.6, xt: 27.4, xw: 23.8 };
 
+// the walled garden on the left going down Rua Direita from the Igreja de São Tiago (photo references/
+// ...-1614-9ff7a690-...): its wall, from where it meets the house down the street, north along Rua Direita to the
+// gate pillar at its corner, then east along the top of Rua Coronel Pacheco (OSM's village_green); street: Rua
+// Direita's line beside it, south to north
+export const SAO_TIAGO_GARDEN = { wall: [ [ - 9.75, - 115.6 ], [ - 10.0, - 142.0 ], [ - 4.2, - 139.8 ], [ 8.5, - 128.0 ] ],
+	street: [ [ - 12.4, - 116.6 ], [ - 13.0, - 141.8 ], [ - 13.5, - 149.4 ] ] };
+
 export class TerrainData {
 
 	constructor( dem, seed = 7 ) {
@@ -363,6 +370,7 @@ export class TerrainData {
 		this._santaMariaSquare();
 		this._santaMariaSteps();
 		this._escadariaBiblioteca();
+		this._saoTiagoGarden();
 		this._pvLaneLevel();
 		this._pvClimb();
 		this._valeLane();
@@ -2167,6 +2175,45 @@ export class TerrainData {
 		}
 
 		this.biblioteca = { north, south, surf, yB, yT, N, tread, rise, xb: B.xb, xt: B.xt, xw: B.xw };
+
+	}
+
+	// Rua Direita beside the walled garden below São Tiago (SAO_TIAGO_GARDEN): the LiDAR slopes it down into the
+	// garden, which lies a metre or two lower; in the photo the street runs level across to the wall's foot.
+	// this.saoTiago tells Walls where the wall goes and the street's level along it.
+	_saoTiagoGarden() {
+
+		const G = SAO_TIAGO_GARDEN, { res, heights } = this;
+		// the street's level by z, from its middle (sampled before any of it changes)
+		const zs = [];
+		for ( let z = - 150; z <= - 112; z += 1 ) {
+
+			const L = G.street, i = z < L[ 1 ][ 1 ] ? 1 : 0, [ xa, za ] = L[ i ], [ xb, zb ] = L[ i + 1 ];
+			const x = xa + ( xb - xa ) * clamp( ( z - za ) / ( zb - za ), 0, 1 );
+			zs.push( this.heightAt( x, z ) );
+
+		}
+
+		const level = ( z ) => {
+
+			const f = clamp( z + 150, 0, zs.length - 1.001 ), i = Math.floor( f );
+			return lerp( zs[ i ], zs[ i + 1 ], f - i );
+
+		};
+		// from the street's middle to the wall's face (and a little under it)
+		this._stroke( [ [ - 11.1, - 115.2 ], [ - 11.4, - 142.4 ] ], 1.45, 0.6, ( k, w ) => {
+
+			const z = this.origin + ( Math.floor( k / res ) + 0.5 ) * this.texel;
+			heights[ k ] = lerp( heights[ k ], level( z ), w );
+			if ( w > 0.5 ) {
+
+				this.path[ k ] = 255;
+				this.scarp[ k ] = 255;
+
+			}
+
+		} );
+		this.saoTiago = { wall: G.wall, level };
 
 	}
 

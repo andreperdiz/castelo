@@ -296,6 +296,7 @@ export class Walls {
 		this._smTravessaSteps();
 		this._senhoraDaGraca( materials );
 		this._escadariaBiblioteca( materials );
+		this._saoTiagoGarden( materials );
 		this._valePassage( materials );
 		// the trees in the garden against the curtain beside Rua Dom João de Ornelas (photo references/...-img-4391)
 		this.extraTrees = this.extraTrees || [];
@@ -3040,13 +3041,14 @@ export class Walls {
 	// An old garden wall from W0 to W1 into plaster: weathered white over a faded yellow foot (or foot), its front on
 	// the street (side +1: the street to the left going W0 -> W1, -1 to the right), thick away from it; from
 	// streetY( [ x, z ] ) up H0 at W0 to H1 at W1. Ivy over its top and hanging down; flowers: roses and
-	// shrubs at its foot.
-	_oldWall( plaster, W0, W1, side, streetY, H0, H1, seed, flowers = false, { foot = null, ivy = true } = {} ) {
+	// shrubs at its foot. sink: how far it goes below the street (deeper where the ground behind it is lower); bar:
+	// the foot band's scale (higher, a lower band).
+	_oldWall( plaster, W0, W1, side, streetY, H0, H1, seed, flowers = false, { foot = null, ivy = true, sink = 0.6, bar = 0.75 } = {} ) {
 
 		const WL = Math.hypot( W1[ 0 ] - W0[ 0 ], W1[ 1 ] - W0[ 1 ] );
 		const wu = [ ( W1[ 0 ] - W0[ 0 ] ) / WL, ( W1[ 1 ] - W0[ 1 ] ) / WL ];
 		const back = side > 0 ? [ - wu[ 1 ], wu[ 0 ] ] : [ wu[ 1 ], - wu[ 0 ] ]; // away from the street
-		const TH = 0.5, FADED = lin( [ 0.8, 0.62, 0.26 ] ), BAR = 0.75;
+		const TH = 0.5, FADED = lin( [ 0.8, 0.62, 0.26 ] ), BAR = bar;
 		plaster.color = foot || FADED;
 		plaster.vdata = [ 20, 0, 0.47, 0 ];
 		const pt = ( u, k = 0 ) => [ W0[ 0 ] + wu[ 0 ] * u + back[ 0 ] * k, W0[ 1 ] + wu[ 1 ] * u + back[ 1 ] * k ];
@@ -3055,7 +3057,7 @@ export class Walls {
 		for ( let i = 0; i < n; i ++ ) {
 
 			const ua = WL * i / n, ub = WL * ( i + 1 ) / n, A = pt( ua ), Bp = pt( ub ), A2 = pt( ua, TH ), B2 = pt( ub, TH );
-			const ga = streetY( A ), gb = streetY( Bp ), ya = ga - 0.6, yb = gb - 0.6, ta = topAt( ua ), tb = topAt( ub );
+			const ga = streetY( A ), gb = streetY( Bp ), ya = ga - sink, yb = gb - sink, ta = topAt( ua ), tb = topAt( ub );
 			plaster.quadFacing( [ A[ 0 ], ya, A[ 1 ] ], [ Bp[ 0 ], yb, Bp[ 1 ] ], [ Bp[ 0 ], tb, Bp[ 1 ] ], [ A[ 0 ], ta, A[ 1 ] ], [ - back[ 0 ], 0, - back[ 1 ] ],
 				[ [ ua, ( ya - ga ) * BAR ], [ ub, ( yb - gb ) * BAR ], [ ub, ( tb - gb ) * BAR ], [ ua, ( ta - ga ) * BAR ] ] );
 			plaster.quadFacing( [ A[ 0 ], ta, A[ 1 ] ], [ Bp[ 0 ], tb, Bp[ 1 ] ], [ B2[ 0 ], tb, B2[ 1 ] ], [ A2[ 0 ], ta, A2[ 1 ] ], [ 0, 1, 0 ], [ [ ua, 5 ], [ ub, 5 ], [ ub, 5.5 ], [ ua, 5.5 ] ] );
@@ -3069,8 +3071,8 @@ export class Walls {
 
 			// its ends
 			const E = pt( u ), E2 = pt( u, TH ), g = streetY( E ), tt = topAt( u ), dir = u === 0 ? - 1 : 1;
-			plaster.quadFacing( [ E[ 0 ], g - 0.6, E[ 1 ] ], [ E2[ 0 ], g - 0.6, E2[ 1 ] ], [ E2[ 0 ], tt, E2[ 1 ] ], [ E[ 0 ], tt, E[ 1 ] ], [ wu[ 0 ] * dir, 0, wu[ 1 ] * dir ],
-				[ [ 0, - 0.45 ], [ TH, - 0.45 ], [ TH, ( tt - g ) * BAR ], [ 0, ( tt - g ) * BAR ] ] );
+			plaster.quadFacing( [ E[ 0 ], g - sink, E[ 1 ] ], [ E2[ 0 ], g - sink, E2[ 1 ] ], [ E2[ 0 ], tt, E2[ 1 ] ], [ E[ 0 ], tt, E[ 1 ] ], [ wu[ 0 ] * dir, 0, wu[ 1 ] * dir ],
+				[ [ 0, - sink * BAR ], [ TH, - sink * BAR ], [ TH, ( tt - g ) * BAR ], [ 0, ( tt - g ) * BAR ] ] );
 
 		}
 
@@ -3345,6 +3347,120 @@ export class Walls {
 			this.group.add( mesh );
 
 		}
+
+	}
+
+	// The walled garden on the left going down Rua Direita from São Tiago (photo references/...-1614-9ff7a690-...;
+	// TerrainData levels the street to its foot): a tall old wall, whitewashed, its top rounded, over a grey foot;
+	// at its corner by the church a square grey pillar standing over it. Bougainvillea: red over the pillar and the
+	// wall up Rua Coronel Pacheco, from a trunk at the pillar's foot; purple spilling over the far end, by the house.
+	_saoTiagoGarden( materials ) {
+
+		const G = this.terrain.saoTiago;
+		if ( ! G ) return;
+		const T = this.terrain, plaster = new MeshKit(), W = G.wall, GREY = lin( [ 0.36, 0.37, 0.38 ] );
+		// Rua Direita's side: the street's level; up Rua Coronel Pacheco, the ground just out from the wall
+		const direita = ( p ) => G.level( p[ 1 ] );
+		const ground = ( p ) => T.heightAt( p[ 0 ], p[ 1 ] - 0.5 );
+		const opts = { foot: GREY, ivy: false, sink: 2.2, bar: 1.2 };
+		this._oldWall( plaster, W[ 0 ], W[ 1 ], 1, direita, 2.4, 3.0, 61, false, opts );
+		this._oldWall( plaster, W[ 1 ], W[ 2 ], 1, ground, 2.9, 2.5, 67, false, opts );
+		this._oldWall( plaster, W[ 2 ], W[ 3 ], 1, ground, 2.5, 2.2, 71, false, opts );
+
+		// the pillar, square on the corner, proud of both faces
+		const [ cx, cz ] = W[ 1 ], y0 = direita( W[ 1 ] ), PW = 0.95, PH = 3.3;
+		const px = cx + 0.22, pz = cz + 0.12;
+		plaster.vdata = [ 0, 0, 0.53, 4 ];
+		plaster.color = lin( [ 0.5, 0.5, 0.48 ] );
+		plaster.box( px, y0 - 1, pz, PW, PH + 1, PW, 0, 'bottom' );
+		plaster.color = lin( [ 0.58, 0.57, 0.54 ] );
+		plaster.box( px, y0 + PH, pz, PW + 0.08, 0.1, PW + 0.08, 0, 'bottom' ); // its cap
+		this.colliders.addBox( new Vector3( px, y0 + PH / 2, pz ), new Vector3( PW / 2, PH / 2 + 0.6, PW / 2 ), 0, { walkable: false, tag: 'wall' } );
+
+		// bougainvillea: a mound over the wall's top along W0 -> W1 from s0 to s1 (m), on the garden's side and over,
+		// sprays hanging down the street face; flowers in colour, leaves among them
+		let seed = 23;
+		const rnd = () => ( ( seed = ( seed * 16807 ) % 2147483647 ) / 2147483647 );
+		const bush = ( A, B, s0, s1, topAt, n, bloom, rise ) => {
+
+			const L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] ), u = [ ( B[ 0 ] - A[ 0 ] ) / L, ( B[ 1 ] - A[ 1 ] ) / L ], back = [ - u[ 1 ], u[ 0 ] ];
+			for ( let i = 0; i < n; i ++ ) {
+
+				const t = rnd(), s = s0 + ( s1 - s0 ) * t, hump = Math.sin( Math.PI * t ) ** 0.7, hang = rnd() < 0.2;
+				const d = hang ? - 0.08 - rnd() * 0.1 : ( rnd() * 1.2 - 0.15 ) * ( 0.4 + 0.6 * hump );
+				const top = topAt( [ A[ 0 ] + u[ 0 ] * s, A[ 1 ] + u[ 1 ] * s ], s );
+				const y = hang ? top - rnd() * 1.3 * hump : top - 0.25 + rise * hump * Math.sqrt( rnd() ) * ( 1 - Math.max( 0, d - 0.7 ) / 0.8 );
+				const x = A[ 0 ] + u[ 0 ] * s + back[ 0 ] * d, z = A[ 1 ] + u[ 1 ] * s + back[ 1 ] * d;
+				const leaf = rnd() < 0.45, sz = 0.04 + rnd() * 0.08;
+				plaster.color = lin( leaf ? [ 0.16 + rnd() * 0.08, 0.3 + rnd() * 0.1, 0.1 ] : bloom( rnd ) );
+				plaster.box( x, y, z, sz, sz * 0.8, sz, rnd() * 3 );
+
+			}
+
+			// its trunks, up the wall's back from the garden's lower ground, leafy
+			for ( let k = 1; k < 4; k ++ ) {
+
+				const s = s0 + ( s1 - s0 ) * k / 4, x = A[ 0 ] + u[ 0 ] * s + back[ 0 ] * 0.75, z = A[ 1 ] + u[ 1 ] * s + back[ 1 ] * 0.75;
+				const g = T.heightAt( x, z ), top = topAt( [ A[ 0 ] + u[ 0 ] * s, A[ 1 ] + u[ 1 ] * s ], s );
+				plaster.color = lin( [ 0.3, 0.24, 0.17 ] );
+				plaster.box( x, g - 0.1, z, 0.12, top - g + 0.1, 0.12, k, 'bottom' );
+				for ( let i = 0; i < 60; i ++ ) {
+
+					const sz = 0.04 + rnd() * 0.08;
+					plaster.color = lin( [ 0.15 + rnd() * 0.08, 0.29 + rnd() * 0.1, 0.1 ] );
+					plaster.box( x + ( rnd() - 0.5 ) * 0.5, g + 0.4 + rnd() * ( top - g - 0.4 ), z + ( rnd() - 0.5 ) * 0.5, sz, sz * 0.8, sz, rnd() * 3 );
+
+				}
+
+			}
+
+		};
+		const L01 = Math.hypot( W[ 1 ][ 0 ] - W[ 0 ][ 0 ], W[ 1 ][ 1 ] - W[ 0 ][ 1 ] ), L12 = Math.hypot( W[ 2 ][ 0 ] - W[ 1 ][ 0 ], W[ 2 ][ 1 ] - W[ 1 ][ 1 ] );
+		const topDireita = ( p, s ) => direita( p ) + 2.4 + 0.6 * s / L01;
+		const topPacheco = ( p, s ) => ground( p ) + 2.9 - 0.4 * s / L12;
+		const PURPLE = ( r ) => [ 0.62 + r() * 0.12, 0.16 + r() * 0.1, 0.55 + r() * 0.15 ];
+		const RED = ( r ) => r() < 0.3 ? [ 0.95, 0.35 + r() * 0.15, 0.4 ] : [ 0.88 + r() * 0.1, 0.12 + r() * 0.1, 0.2 + r() * 0.1 ];
+		bush( W[ 0 ], W[ 1 ], 0.2, 11, topDireita, 4400, PURPLE, 2.0 );
+		bush( W[ 1 ], W[ 2 ], 0.3, 5.5, topPacheco, 4200, RED, 1.3 );
+		// the red one over the pillar's top and down its face, from a trunk at its foot on Rua Coronel Pacheco's side
+		{
+
+			const tx = cx + 1.5, wz = cz + 1.5 * ( W[ 2 ][ 1 ] - cz ) / ( W[ 2 ][ 0 ] - cx ), tz = wz - 0.35, g = ground( [ tx, wz ] );
+			plaster.color = lin( [ 0.3, 0.24, 0.17 ] );
+			for ( let k = 0; k < 6; k ++ ) {
+
+				const y = g + k * 0.45, lean = k * 0.04;
+				plaster.box( tx - lean, y + 0.25, tz, 0.16 - k * 0.012, 0.5, 0.16 - k * 0.012, k * 0.4, 'bottom' );
+
+			}
+
+			for ( let i = 0; i < 1600; i ++ ) {
+
+				const a = rnd() * Math.PI * 2, r = Math.sqrt( rnd() ) * 1.1, y = y0 + PH - 0.6 + rnd() * 1.1;
+				const leaf = rnd() < 0.45, sz = 0.04 + rnd() * 0.08;
+				plaster.color = lin( leaf ? [ 0.16 + rnd() * 0.08, 0.3 + rnd() * 0.1, 0.1 ] : RED( rnd ) );
+				plaster.box( px + 0.4 + Math.cos( a ) * r, y, pz - 0.2 + Math.sin( a ) * r * 0.7, sz, sz * 0.8, sz, rnd() * 3 );
+
+			}
+
+			// leafy sprays down between the trunk and the pillar
+			for ( let i = 0; i < 900; i ++ ) {
+
+				const h = rnd(), sz = 0.04 + rnd() * 0.08;
+				const x = cx + 0.7 + rnd() * 1.6, z = wz - 0.08 - rnd() * 0.3, y = g + 0.6 + h * ( y0 + PH - g - 0.6 );
+				plaster.color = lin( rnd() < 0.55 ? [ 0.14 + rnd() * 0.08, 0.28 + rnd() * 0.1, 0.09 ] : RED( rnd ) );
+				plaster.box( x, y, z, sz, sz * 0.8, sz * 0.6, rnd() * 3 );
+
+			}
+
+		}
+
+		const mesh = new Mesh( plaster.build(), materials.plaster );
+		mesh.name = 'sao-tiago-garden';
+		mesh.castShadow = true;
+		mesh.receiveShadow = true;
+		mesh.staticVelocity = true;
+		this.group.add( mesh );
 
 	}
 
