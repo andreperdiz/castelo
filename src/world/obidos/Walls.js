@@ -2,7 +2,7 @@ import { Group, Mesh, Vector3, Color } from '../../engine/index.js';
 import { MeshKit } from './MeshKit.js';
 import { mulberry32, smoothstep, lerp } from '../../util/Noise.js';
 import { OSM, resample, pointInPolygon, polygonArea, SegmentIndex, segmentDistance } from './Geo.js';
-import { PV_ALLEY, VALE_STEPS, ORNELAS_MARKERS, SANTA_MARIA_CHAPEL } from '../TerrainData.js';
+import { PV_ALLEY, VALE_STEPS, ORNELAS_MARKERS, SANTA_MARIA_CHAPEL, cadeiaLane, santaMariaTravessa } from '../TerrainData.js';
 
 // The walls of Óbidos: the curtain round the town, the castle's own enclosure, the towers and the
 // gates, with a walkable wall walk all the way round.
@@ -45,6 +45,40 @@ const clamp01 = ( v ) => Math.min( 1, Math.max( 0, v ) );
 const segDist = ( x, z, a, b ) => segmentDistance( x, z, a, b )[ 0 ];
 
 // a bar of iron into kit from a to b ([ x, y, z ]), w thick (square in section)
+// a convex polygon of points [ x, z ] cut to where f( p ) >= 0, f linear (Sutherland-Hodgman)
+function clipConvex( poly, f ) {
+
+	const out = [];
+	for ( let i = 0; i < poly.length; i ++ ) {
+
+		const a = poly[ i ], b = poly[ ( i + 1 ) % poly.length ], fa = f( a ), fb = f( b );
+		if ( fa >= 0 ) out.push( a );
+		if ( ( fa >= 0 ) !== ( fb >= 0 ) ) {
+
+			const t = fa / ( fa - fb );
+			out.push( [ a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * t, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * t ] );
+
+		}
+
+	}
+
+	return out;
+
+}
+
+// a convex polygon of points [ x, z ] laid flat (or tilted: yAt( p )) as a fan of triangles facing up, uv( p )
+function layConvex( kit, poly, yAt, uv ) {
+
+	const V = ( p ) => [ p[ 0 ], yAt( p ), p[ 1 ] ];
+	for ( let i = 1; i + 1 < poly.length; i ++ ) {
+
+		const a = poly[ 0 ], b = poly[ i ], c = poly[ i + 1 ];
+		kit.quadFacing( V( a ), V( b ), V( c ), V( c ), [ 0, 1, 0 ], uv && [ uv( a ), uv( b ), uv( c ), uv( c ) ] );
+
+	}
+
+}
+
 function ironBar( kit, a, b, w ) {
 
 	const dx = b[ 0 ] - a[ 0 ], dz = b[ 2 ] - a[ 2 ], l = Math.hypot( dx, dz );
@@ -258,6 +292,8 @@ export class Walls {
 		this._torreLargo( materials );
 		this._torreLane( materials );
 		this._misericordiaPortal( materials );
+		this._cadeiaSteps();
+		this._smTravessaSteps();
 		this._senhoraDaGraca( materials );
 		this._escadariaBiblioteca( materials );
 		this._valePassage( materials );
@@ -4868,6 +4904,479 @@ export class Walls {
 		mesh.staticVelocity = true;
 		this.group.add( mesh );
 
+	}
+
+	// the Travessa de Santa Maria's first tread, from the bend's diagonal kerb (marked on a screenshot: from the
+	// corner of the house on the right going up, across the junction toward the high corner by the wall) up to
+	// its second kerb, and on along the wall down to the small court before that corner (photo references/...-
+	// 1619-8d8021fc-...: wide at the wall's side, falling evenly along it; TerrainData's pocket gives its
+	// height); the diagonal kerb a row of long grey stones, its riser a step down to the Travessa Arco da
+	// Cadeia's last tread all along it
+	_smBendTread( { S, M, st, KERB, ROWS, GRANITE } ) {
+
+		const kit = this.kit, KK = S.kink, aR = S.aR, PK = M.pocket;
+		const up = ( p ) => KK.side( p[ 0 ], p[ 1 ] ), kd = Math.hypot( KK.p2[ 0 ] - KK.p1[ 0 ], KK.p2[ 1 ] - KK.p1[ 1 ] );
+		const loc = ( p ) => { const d = ( p[ 0 ] - S.A[ 0 ] ) * S.u[ 0 ] + ( p[ 1 ] - S.A[ 1 ] ) * S.u[ 1 ], a = ( p[ 0 ] - S.A[ 0 ] ) * S.n[ 0 ] + ( p[ 1 ] - S.A[ 1 ] ) * S.n[ 1 ]; return [ d, a, d + S.skew * a ]; };
+		const yT = PK ? ( p ) => PK.at( p[ 0 ], p[ 1 ] ) : () => st.yf, yawS = Math.atan2( - S.u[ 1 ], S.u[ 0 ] );
+		// (above the diagonal, short of its back kerb, from the right house's front to the wall's face, not past
+		// the patio's far end)
+		let R = clipConvex( [ [ - 8, aR ], [ st.d1, aR ], [ st.d1, 4.8 ], [ - 8, 4.8 ] ].map( ( [ dp, a ] ) => S.atP( dp, a ) ), up );
+		R = clipConvex( R, ( p ) => { const l = loc( p ); return S.aW( l[ 0 ] ) + 0.05 - l[ 1 ] + ( l[ 0 ] > 3.8 ? 9 : 0 ); } );
+		R = clipConvex( R, ( p ) => loc( p )[ 0 ] + 6.0 );
+		if ( R.length < 3 ) return;
+		// the tread, in setts, in cells (it bends where it eases into the court), each walkable at its middle's height
+		const CELL = 0.3, ls0 = R.map( loc );
+		const D0 = Math.min( ...ls0.map( ( l ) => l[ 0 ] ) ), D1 = Math.max( ...ls0.map( ( l ) => l[ 0 ] ) ), A0 = Math.min( ...ls0.map( ( l ) => l[ 1 ] ) ), A1 = Math.max( ...ls0.map( ( l ) => l[ 1 ] ) );
+		kit.vdata = ROWS;
+		kit.color = [ 0.93, 0.94, 0.9 ];
+		for ( let d = D0; d < D1 - 1e-4; d += CELL ) for ( let a = A0; a < A1 - 1e-4; a += CELL ) {
+
+			let q = clipConvex( R, ( p ) => loc( p )[ 0 ] - d );
+			q = clipConvex( q, ( p ) => d + CELL - loc( p )[ 0 ] );
+			q = clipConvex( q, ( p ) => loc( p )[ 1 ] - a );
+			q = clipConvex( q, ( p ) => a + CELL - loc( p )[ 1 ] );
+			if ( q.length < 3 ) continue;
+			layConvex( kit, q, yT, ( p ) => { const l = loc( p ); return [ l[ 1 ] + 0.2, l[ 2 ] + 0.2 ]; } );
+			const lq = q.map( loc ), e0 = Math.min( ...lq.map( ( l ) => l[ 0 ] ) ), e1 = Math.max( ...lq.map( ( l ) => l[ 0 ] ) );
+			const b0 = Math.min( ...lq.map( ( l ) => l[ 1 ] ) ), b1 = Math.max( ...lq.map( ( l ) => l[ 1 ] ) ), c = S.at( ( e0 + e1 ) / 2, ( b0 + b1 ) / 2 ), top = yT( c );
+			this.colliders.addBox( new Vector3( c[ 0 ], top - 0.5, c[ 1 ] ), new Vector3( ( e1 - e0 ) / 2 + 0.01, 0.5, ( b1 - b0 ) / 2 + 0.01 ), yawS, { walkable: true, tag: 'stair' } );
+
+		}
+
+		// the diagonal kerb: long grey stones along it, a little proud, in lengths, following the tread down, and
+		// its riser down to the bend's tread a step below
+		const onK = R.filter( ( p ) => Math.abs( up( p ) ) < 1e-6 * kd + 1e-6 );
+		if ( onK.length < 2 ) return;
+		const [ E0, E1 ] = onK, nk = [ - ( KK.p2[ 1 ] - KK.p1[ 1 ] ) / kd, ( KK.p2[ 0 ] - KK.p1[ 0 ] ) / kd ];
+		const sgn = up( [ E0[ 0 ] + nk[ 0 ], E0[ 1 ] + nk[ 1 ] ] ) > 0 ? - 1 : 1, step = PK ? PK.step : 0.17;
+		const at = ( t, o ) => [ E0[ 0 ] + ( E1[ 0 ] - E0[ 0 ] ) * t - nk[ 0 ] * sgn * o, E0[ 1 ] + ( E1[ 1 ] - E0[ 1 ] ) * t - nk[ 1 ] * sgn * o ];
+		// (only in from the steps' outer edge: the diagonal ends there, the court opening off the bend's tread
+		// level with it past it, photo references/...-1418-942c5f1d-...)
+		const inE = ( t ) => ! S.edge || S.edge.dist( ...at( t, 0 ) ) > 0;
+		let tA = 0, tB = 1;
+		while ( tA < 1 && ! inE( tA ) ) tA += 0.005;
+		while ( tB > tA && ! inE( tB ) ) tB -= 0.005;
+		if ( tB - tA < 0.02 ) return;
+		const len = Math.hypot( E1[ 0 ] - E0[ 0 ], E1[ 1 ] - E0[ 1 ] ) * ( tB - tA ), N = Math.max( 1, Math.round( len / 0.9 ) );
+		for ( let k = 0; k < N; k ++ ) {
+
+			// (each stone a little apart, its top following the tread; the riser in front of it, down past the
+			// lower ground by the right house's corner)
+			const t0 = tA + ( tB - tA ) * k / N + 0.004, t1 = tA + ( tB - tA ) * ( k + 1 ) / N - 0.004, W = KERB;
+			const p0 = at( t0, 0 ), p1 = at( t1, 0 ), q0 = at( t0, W ), q1 = at( t1, W );
+			const y0 = yT( p0 ) + 0.015, y1 = yT( p1 ) + 0.015;
+			kit.vdata = [ 0.37 + ( k % 3 ) * 0.05, 0.65, 0, 0 ];
+			kit.color = GRANITE.map( ( v ) => v * ( 0.93 + 0.1 * ( ( k * 7 ) % 3 ) / 2 ) );
+			kit.quadFacing( [ p0[ 0 ], y0, p0[ 1 ] ], [ p1[ 0 ], y1, p1[ 1 ] ], [ q1[ 0 ], yT( q1 ) + 0.015, q1[ 1 ] ], [ q0[ 0 ], yT( q0 ) + 0.015, q0[ 1 ] ], [ 0, 1, 0 ] );
+			kit.quadFacing( [ p0[ 0 ], y0 - 1.0, p0[ 1 ] ], [ p1[ 0 ], y1 - 1.0, p1[ 1 ] ], [ p1[ 0 ], y1, p1[ 1 ] ], [ p0[ 0 ], y0, p0[ 1 ] ], [ nk[ 0 ] * sgn, 0, nk[ 1 ] * sgn ] );
+
+		}
+
+	}
+
+	// The Travessa de Santa Maria's steps up from the top of the Travessa Arco da Cadeia (photo references/...-1422-
+	// 8d8021fc-...; TerrainData plans them and brings the ground down under them): long cobbled treads, each with a
+	// kerb of long grey stones along its front, askew to the street, their right ends further up; from the right
+	// house's front to just behind the low wall on the left (Town builds it)
+	_smTravessaSteps() {
+
+		const T = this.terrain, kit = this.kit, S = santaMariaTravessa(), M = T.smTravessa;
+		if ( ! S || ! M ) return;
+		const V = ( dp, a, y ) => { const q = S.atP( dp, a ); return [ q[ 0 ], y, q[ 1 ] ]; };
+		// (the steps' own axis: square to their kerbs)
+		const k = [ - S.n[ 0 ] + S.skew * S.u[ 0 ], - S.n[ 1 ] + S.skew * S.u[ 1 ] ], kl = Math.hypot( ...k ), up = [ - k[ 1 ] / kl, k[ 0 ] / kl ];
+		const upS = up[ 0 ] * S.u[ 0 ] + up[ 1 ] * S.u[ 1 ] > 0 ? up : [ - up[ 0 ], - up[ 1 ] ], cosT = upS[ 0 ] * S.u[ 0 ] + upS[ 1 ] * S.u[ 1 ];
+		const yaw = Math.atan2( - upS[ 1 ], upS[ 0 ] ), ROWS = [ 0, 0, 0, 2 ], KERB = 0.28, GRANITE = lin( [ 0.6, 0.6, 0.57 ] ); // (calçada laid at random)
+		let back = M.foot;
+		M.steps.forEach( ( st, i ) => {
+
+			if ( i === 0 && S.kink ) {
+
+				this._smBendTread( { S, M, st, V, KERB, ROWS, GRANITE, yaw, kl, cosT, upS } );
+				back = st.yb;
+				return;
+
+			}
+
+			const aR = S.aR, aL = S.aW( ( st.d0 + st.d1 ) / 2 ) + 0.25, len = st.d1 - st.d0;
+			const y = ( dp ) => st.yf + ( st.yb - st.yf ) * ( dp - st.d0 ) / len, foot = Math.min( back, st.yf ) - 0.4;
+			kit.vdata = ROWS;
+			kit.color = [ 1, 1, 1 ];
+			const r0 = i * 0.41, q = ( dp, a ) => [ a + r0, dp + r0 ];
+			kit.quadFacing( V( st.d0 + KERB, aR, y( st.d0 + KERB ) ), V( st.d1, aR, st.yb ), V( st.d1, aL, st.yb ), V( st.d0 + KERB, aL, y( st.d0 + KERB ) ), [ 0, 1, 0 ],
+				[ q( st.d0 + KERB, aR ), q( st.d1, aR ), q( st.d1, aL ), q( st.d0 + KERB, aL ) ] );
+			// the kerb: its top and its face down to the tread below
+			kit.vdata = [ 0.37 + i * 0.07, 0.65, 0, 0 ];
+			kit.color = GRANITE;
+			kit.quadFacing( V( st.d0, aR, st.yf ), V( st.d0 + KERB, aR, y( st.d0 + KERB ) ), V( st.d0 + KERB, aL, y( st.d0 + KERB ) ), V( st.d0, aL, st.yf ), [ 0, 1, 0 ] );
+			kit.quadFacing( V( st.d0, aR, back - 0.06 ), V( st.d0, aL, back - 0.06 ), V( st.d0, aL, st.yf ), V( st.d0, aR, st.yf ), [ - upS[ 0 ], 0, - upS[ 1 ] ] );
+			// past the wall beside it, its end open to the patio below: a face of grey stone down to it
+			if ( st.d1 - S.skew * aL > S.patio.dWall ) {
+
+				const e0 = Math.max( st.d0, S.patio.dWall + S.skew * aL );
+				kit.vdata = [ 0.51 + i * 0.07, 0.65, 0, 0 ];
+				kit.color = GRANITE;
+				kit.quadFacing( V( e0, aL, M.patio - 0.45 ), V( st.d1, aL, M.patio - 0.45 ), V( st.d1, aL, st.yb ), V( e0, aL, y( e0 ) ), [ S.n[ 0 ], 0, S.n[ 1 ] ] );
+
+			}
+
+			// walkable in four pieces up its tilt, square to the kerbs
+			const w = ( aL - aR ) * kl; // (the kerb's length across)
+			for ( let j = 0; j < 4; j ++ ) {
+
+				const dp = st.d0 + len * ( j + 0.5 ) / 4, c = S.atP( dp, ( aR + aL ) / 2 ), top = y( dp );
+				this.colliders.addBox( new Vector3( c[ 0 ], ( top + foot ) / 2, c[ 1 ] ), new Vector3( len * cosT / 8 + 0.01, ( top - foot ) / 2, w / 2 ), yaw, { walkable: true, tag: 'stair' } );
+
+			}
+
+			back = st.yb;
+
+		} );
+		// the ground round the patio as solid plates of setts (TerrainData's smPlates; the terrain is brought down
+		// under them): the patio, and the square behind its wall with the alley's top, each with a floor to walk on
+		if ( S.plates && M.square !== undefined ) {
+
+			const PL = S.plates, yawS = Math.atan2( - S.u[ 1 ], S.u[ 0 ] );
+			const W3p = ( d, a, y ) => { const q = S.at( d, a ); return [ q[ 0 ], y, q[ 1 ] ]; };
+			const floor = ( d0, d1, a0, a1, y ) => {
+
+				const c = S.at( ( d0 + d1 ) / 2, ( a0 + a1 ) / 2 );
+				this.colliders.addBox( new Vector3( c[ 0 ], y - 0.5, c[ 1 ] ), new Vector3( ( d1 - d0 ) / 2, 0.5, ( a1 - a0 ) / 2 ), yawS, { walkable: true, tag: 'ground' } );
+
+			};
+			kit.vdata = ROWS;
+			kit.color = [ 1, 1, 1 ];
+			// the patio, in slices across it
+			{
+
+				const P = PL.patio, y = M.patio + 0.02, STEP = 0.25;
+				for ( let d = P.d0; d < P.d1 - 1e-3; d += STEP ) {
+
+					const e = Math.min( P.d1, d + STEP ), l0 = P.lo( d ), l1 = P.lo( e ), h0 = Math.max( l0, P.hi( d ) ), h1 = Math.max( l1, P.hi( e ) );
+					kit.quadFacing( W3p( d, l0, y ), W3p( e, l1, y ), W3p( e, h1, y ), W3p( d, h0, y ), [ 0, 1, 0 ], [ [ l0, d ], [ l1, e ], [ h1, e ], [ h0, d ] ] );
+					floor( d, e, Math.min( l0, l1 ), Math.max( h0, h1 ), y );
+
+				}
+
+			}
+
+			// the square's polygon, in triangles (ear clipping), and its floor in runs along scanlines
+			{
+
+				const pts = PL.square.pts, y = M.square + 0.02;
+				const area2 = ( a, b, c ) => ( b[ 0 ] - a[ 0 ] ) * ( c[ 1 ] - a[ 1 ] ) - ( b[ 1 ] - a[ 1 ] ) * ( c[ 0 ] - a[ 0 ] );
+				let idx = pts.map( ( _, i ) => i );
+				const sgn = Math.sign( pts.reduce( ( acc, p, i ) => acc + area2( [ 0, 0 ], p, pts[ ( i + 1 ) % pts.length ] ), 0 ) );
+				const inTri = ( p, a, b, c ) => sgn * area2( a, b, p ) > 0 && sgn * area2( b, c, p ) > 0 && sgn * area2( c, a, p ) > 0;
+				let guard = 0;
+				while ( idx.length > 3 && guard ++ < 200 ) {
+
+					for ( let k = 0; k < idx.length; k ++ ) {
+
+						const ia = idx[ ( k + idx.length - 1 ) % idx.length ], ib = idx[ k ], ic = idx[ ( k + 1 ) % idx.length ];
+						const a = pts[ ia ], b = pts[ ib ], c = pts[ ic ];
+						if ( sgn * area2( a, b, c ) <= 1e-9 ) continue;
+						if ( idx.some( ( j ) => j !== ia && j !== ib && j !== ic && inTri( pts[ j ], a, b, c ) ) ) continue;
+						kit.quadFacing( W3p( ...a, y ), W3p( ...b, y ), W3p( ...c, y ), W3p( ...c, y ), [ 0, 1, 0 ], [ [ a[ 1 ], a[ 0 ] ], [ b[ 1 ], b[ 0 ] ], [ c[ 1 ], c[ 0 ] ], [ c[ 1 ], c[ 0 ] ] ] );
+						idx.splice( k, 1 );
+						break;
+
+					}
+
+				}
+
+				if ( idx.length === 3 ) {
+
+					const [ a, b, c ] = idx.map( ( i ) => pts[ i ] );
+					kit.quadFacing( W3p( ...a, y ), W3p( ...b, y ), W3p( ...c, y ), W3p( ...c, y ), [ 0, 1, 0 ], [ [ a[ 1 ], a[ 0 ] ], [ b[ 1 ], b[ 0 ] ], [ c[ 1 ], c[ 0 ] ], [ c[ 1 ], c[ 0 ] ] ] );
+
+				}
+
+				const inside = ( d, a ) => {
+
+					let r = false;
+					for ( let i = 0, j = pts.length - 1; i < pts.length; j = i ++ ) {
+
+						const [ di, ai ] = pts[ i ], [ dj, aj ] = pts[ j ];
+						if ( ( ai > a ) !== ( aj > a ) && d < ( dj - di ) * ( a - ai ) / ( aj - ai ) + di ) r = ! r;
+
+					}
+
+					return r;
+
+				};
+				const ds = pts.map( ( p ) => p[ 0 ] ), as = pts.map( ( p ) => p[ 1 ] ), G = 0.5;
+				for ( let d = Math.min( ...ds ); d < Math.max( ...ds ); d += G ) {
+
+					let run = null;
+					for ( let a = Math.min( ...as ); a <= Math.max( ...as ) + G; a += G / 2 ) {
+
+						const inn = a <= Math.max( ...as ) && inside( d + G / 2, a );
+						if ( inn && run === null ) run = a;
+						if ( ! inn && run !== null ) { floor( d, d + G, run, a, y ); run = null; }
+
+					}
+
+				}
+
+			}
+
+		}
+
+		// the alley up from the patio's top end to the square, along the church (photo references/...-2132-716c22e4-...):
+		// level cobbled treads, each with a kerb of long grey stones along its front
+		if ( M.alley ) {
+
+			const Al = S.alley, B = M.alley;
+			const AP = ( sv, q ) => S.at( Al.base[ 0 ] + Al.w[ 0 ] * sv + Al.l[ 0 ] * q, Al.base[ 1 ] + Al.w[ 1 ] * sv + Al.l[ 1 ] * q );
+			const A3 = ( sv, q, y ) => { const p = AP( sv, q ); return [ p[ 0 ], y, p[ 1 ] ]; };
+			const p0 = AP( 0, 0 ), p1 = AP( 1, 0 ), wv = [ p1[ 0 ] - p0[ 0 ], p1[ 1 ] - p0[ 1 ] ], yawA = Math.atan2( - wv[ 1 ], wv[ 0 ] );
+			const H = Al.W / 2 + 0.1, K = 0.26;
+			let below = M.alleyFoot;
+			B.steps.forEach( ( st, i ) => {
+
+				const foot = below - 0.5, c = AP( ( st.s0 + st.s1 ) / 2, 0 );
+				kit.vdata = ROWS;
+				kit.color = [ 1, 1, 1 ];
+				const r0 = i * 0.29;
+				kit.quadFacing( A3( st.s0 + K, - H, st.y ), A3( st.s1 + 0.01, - H, st.y ), A3( st.s1 + 0.01, H, st.y ), A3( st.s0 + K, H, st.y ), [ 0, 1, 0 ],
+					[ [ - H + r0, st.s0 + K ], [ - H + r0, st.s1 ], [ H + r0, st.s1 ], [ H + r0, st.s0 + K ] ] );
+				kit.vdata = [ 0.33 + i * 0.07, 0.25, 0, 0 ];
+				kit.color = lin( [ 0.84, 0.83, 0.79 ] ); // (paler, less weathered than the street's: photo references/...-2132-...)
+				kit.quadFacing( A3( st.s0, - H, st.y ), A3( st.s0 + K, - H, st.y ), A3( st.s0 + K, H, st.y ), A3( st.s0, H, st.y ), [ 0, 1, 0 ] );
+				kit.quadFacing( A3( st.s0, - H, foot ), A3( st.s0, H, foot ), A3( st.s0, H, st.y ), A3( st.s0, - H, st.y ), [ - wv[ 0 ], 0, - wv[ 1 ] ] );
+				// its sides, down below the ground (they show at the top, past the church's corner, where it is open)
+				const lv = [ - wv[ 1 ], wv[ 0 ] ];
+				for ( const q of [ - H, H ] ) kit.quadFacing( A3( st.s0, q, foot ), A3( st.s1 + 0.01, q, foot ), A3( st.s1 + 0.01, q, st.y ), A3( st.s0, q, st.y ), [ lv[ 0 ] * Math.sign( q ), 0, lv[ 1 ] * Math.sign( q ) ] );
+				this.colliders.addBox( new Vector3( c[ 0 ], ( st.y + foot ) / 2, c[ 1 ] ), new Vector3( ( st.s1 - st.s0 ) / 2 + 0.01, ( st.y - foot ) / 2, H ), yawA, { walkable: true, tag: 'stair' } );
+				below = st.y;
+
+			} );
+
+		}
+
+	}
+
+	// the Travessa Arco da Cadeia's last tread, at the bend into the Travessa de Santa Maria (marked on screenshots):
+	// a long level fan from its kerb across the lane out to the bend's diagonal kerb, where the next street's
+	// first tread begins (its kerb and riser _smTravessaSteps lays); widened on the outside of the bend, past where
+	// the lane's own end was, toward the planter
+	_cadeiaBendTread( { C, P, V, f, yf, yb, back, KERB, ROWS, yaw, i, KK } ) {
+
+		const kit = this.kit, A0 = C.a0, A1 = C.a1, B = C.dEnd, BX = B + 2.8, AX = 5.0;
+		const down = ( p ) => - KK.side( p[ 0 ], p[ 1 ] ); // (below the bend's kerb)
+		const loc = ( p ) => { const o = C.o; return [ ( p[ 0 ] - o[ 0 ] ) * C.u[ 0 ] + ( p[ 1 ] - o[ 1 ] ) * C.u[ 1 ], ( p[ 0 ] - o[ 0 ] ) * C.n[ 0 ] + ( p[ 1 ] - o[ 1 ] ) * C.n[ 1 ] ]; };
+		// (rising evenly from its kerb to the bend's diagonal kerb, a step under the Travessa de Santa Maria's first
+		// tread there, which falls along the wall to the small court by the high corner (TerrainData's pocket):
+		// each point between the two kerbs as far up as it is across)
+		const PK = this.terrain.smTravessa?.pocket, kn = [ - ( KK.p2[ 1 ] - KK.p1[ 1 ] ), KK.p2[ 0 ] - KK.p1[ 0 ] ], kl = Math.hypot( ...kn );
+		const y = ( p ) => {
+
+			if ( ! PK ) return Math.min( yb, yf + ( yb - yf ) * ( loc( p )[ 0 ] - f ) / ( B - f ) );
+			const df = Math.max( 0, loc( p )[ 0 ] - f ), dk = Math.max( 0, down( p ) / kl );
+			const yq = PK.at( p[ 0 ] + kn[ 0 ] / kl * dk, p[ 1 ] + kn[ 1 ] / kl * dk ), q = [ p[ 0 ] + kn[ 0 ] / kl * dk, p[ 1 ] + kn[ 1 ] / kl * dk ], top = yq - PK.step * PK.kerb( ...q );
+			return yf + ( top - yf ) * ( df + dk > 1e-6 ? df / ( df + dk ) : 1 );
+
+		};
+		kit.vdata = ROWS;
+		kit.color = [ 1, 1, 1 ];
+		const uv = ( p ) => { const l = loc( p ); return [ l[ 1 ] + i * 0.37, l[ 0 ] + i * 0.37 ]; };
+		const pieces = [ [ [ f + KERB, A0 ], [ B, A0 ], [ B, A1 ], [ f + KERB, A1 ] ], [ [ B, A0 ], [ BX, A0 ], [ BX, AX ], [ B, AX ] ], [ [ f + KERB, A1 ], [ B, A1 ], [ B, AX ], [ f + KERB + 1.2, AX ] ] ];
+		const kept = pieces.map( ( q ) => clipConvex( q.map( ( [ d, a ] ) => P( d, a ) ), down ) ).filter( ( q ) => q.length >= 3 );
+		// (in cells: where it falls to the court its surface bends; each cell walkable at its middle's height)
+		const CELL = 0.3, cells = [];
+		for ( const q of kept ) {
+
+			const ls = q.map( loc ), d0 = Math.min( ...ls.map( ( l ) => l[ 0 ] ) ), d1 = Math.max( ...ls.map( ( l ) => l[ 0 ] ) );
+			const a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) );
+			for ( let d = d0; d < d1 - 1e-4; d += CELL ) for ( let a = a0; a < a1 - 1e-4; a += CELL ) {
+
+				let c = clipConvex( q, ( p ) => loc( p )[ 0 ] - d );
+				c = clipConvex( c, ( p ) => d + CELL - loc( p )[ 0 ] );
+				c = clipConvex( c, ( p ) => loc( p )[ 1 ] - a );
+				c = clipConvex( c, ( p ) => a + CELL - loc( p )[ 1 ] );
+				if ( c.length < 3 ) continue;
+				layConvex( kit, c, y, uv );
+				cells.push( c );
+
+			}
+
+		}
+
+		// its kerb (pale worn limestone) and riser, as far as the bend's kerb
+		kit.vdata = [ 0.43 + i * 0.05, 0.55, 0, 0 ];
+		kit.color = lin( [ 0.86, 0.84, 0.79 ] );
+		const SE = santaMariaTravessa()?.edge, inE = ( p ) => SE ? SE.dist( p[ 0 ], p[ 1 ] ) : 1; // (only in from the steps' outer edge)
+		const kerb = clipConvex( clipConvex( [ [ f, A0 ], [ f + KERB, A0 ], [ f + KERB, A1 ], [ f, A1 ] ].map( ( [ d, a ] ) => P( d, a ) ), down ), inE );
+		if ( kerb.length >= 3 ) {
+
+			layConvex( kit, kerb, () => yf );
+			const ls = kerb.map( loc ), a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) ), m = P( f + KERB / 2, ( a0 + a1 ) / 2 );
+			this.colliders.addBox( new Vector3( m[ 0 ], yf - 0.5, m[ 1 ] ), new Vector3( KERB / 2 + 0.01, 0.5, ( a1 - a0 ) / 2 ), yaw, { walkable: true, tag: 'stair' } );
+
+		}
+
+		const edge = clipConvex( clipConvex( [ [ f, A0 ], [ f - 0.01, A0 ], [ f - 0.01, A1 ], [ f, A1 ] ].map( ( [ d, a ] ) => P( d, a ) ), down ), inE );
+		if ( edge.length >= 3 ) {
+
+			const ls = edge.map( loc ), a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) );
+			kit.quadFacing( V( f, a0, back - 0.05 ), V( f, a1, back - 0.05 ), V( f, a1, yf ), V( f, a0, yf ), [ - C.u[ 0 ], 0, - C.u[ 1 ] ] );
+
+		}
+
+		// its open side past the lane's, toward the planter
+		kit.vdata = ROWS;
+		kit.color = [ 0.85, 0.85, 0.85 ];
+		const side = clipConvex( [ [ B, AX ], [ BX, AX ], [ BX, AX + 0.01 ], [ B, AX + 0.01 ] ].map( ( [ d, a ] ) => P( d, a ) ), down );
+		if ( side.length >= 3 ) {
+
+			const ls = side.map( loc ), d0 = Math.min( ...ls.map( ( l ) => l[ 0 ] ) ), d1 = Math.max( ...ls.map( ( l ) => l[ 0 ] ) );
+			const y0 = y( P( d0, AX ) ), y1 = y( P( d1, AX ) );
+			kit.quadFacing( V( d0, AX, Math.min( y0, y1 ) - 0.45 ), V( d1, AX, Math.min( y0, y1 ) - 0.45 ), V( d1, AX, y1 ), V( d0, AX, y0 ), [ C.n[ 0 ], 0, C.n[ 1 ] ] );
+
+		}
+
+		// walkable: each cell as high as the tread at its middle
+		for ( const c of cells ) {
+
+			const ls = c.map( loc ), d0 = Math.min( ...ls.map( ( l ) => l[ 0 ] ) ), d1 = Math.max( ...ls.map( ( l ) => l[ 0 ] ) );
+			const a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) ), m = P( ( d0 + d1 ) / 2, ( a0 + a1 ) / 2 ), top = y( m ), bot = top - 1;
+			this.colliders.addBox( new Vector3( m[ 0 ], ( top + bot ) / 2, m[ 1 ] ), new Vector3( ( d1 - d0 ) / 2 + 0.01, 0.5, ( a1 - a0 ) / 2 + 0.01 ), yaw, { walkable: true, tag: 'stair' } );
+
+		}
+
+	}
+
+	// The Travessa Arco da Cadeia up from the arch (photo references/...-1336-75eb9309-...; TerrainData levels
+	// the ground under it): long cobbled treads tilted up with the lane, each with a row of pale long stones
+	// along its front, a low riser at each. d up the lane from the arch's face, a across it (+ toward the
+	// outside stair)
+	_cadeiaSteps() {
+
+		const T = this.terrain, kit = this.kit, C = cadeiaLane();
+		if ( ! C ) return;
+		const { u, n } = C, P = C.at;
+		const V = ( d, a, y ) => { const q = P( d, a ); return [ q[ 0 ], y, q[ 1 ] ]; };
+		// (from the left-hand houses' fronts, under them a little, to past the stair's foot on the right)
+		const A0 = C.a0, A1 = C.a1, D_END = C.dEnd, N = 7, LEN = D_END / N, RISE = 0.13, KERB = 0.22;
+		const ROWS = [ 0, 0, 0, 2 ], yaw = Math.atan2( - u[ 1 ], u[ 0 ] ); // (calçada laid at random: photo -1336-)
+		const ground = ( d ) => T.heightAt( ...P( d, C.mid ) ) + 0.08; // (TerrainData's level, back up to the lane's own)
+		const F = T.cadeia, SM = santaMariaTravessa(), KK = SM && SM.kink;
+		let back = ( F ? F.yW : ground( 0 ) ) + 0.03;
+		// the steps' outer edge round the bend (TerrainData's santaMariaTravessa edge): from the fourth kerb from the
+		// top the treads and their kerbs end at it, a smooth slope of setts past it up to the bend (rampTo) on the
+		// left. aE( d ): how far across the steps reach there
+		const ED = SM && SM.edge, dS = 3 * LEN + KERB, dR = ( N - 1 ) * LEN;
+		const aE = ( d ) => {
+
+			if ( ! ED || d < dS - 1e-6 || ED.dist( ...P( d, A1 ) ) > 0 ) return A1;
+			let lo = 0, hi = A1;
+			for ( let k = 0; k < 24; k ++ ) { const m = ( lo + hi ) / 2; if ( ED.dist( ...P( d, m ) ) > 0 ) lo = m; else hi = m; }
+			return lo;
+
+		};
+		const yAt = ( j, d ) => {
+
+			const s = F?.steps?.[ j ];
+			return s ? s.yf + ( s.yb - s.yf ) * ( d - s.f ) / LEN : null;
+
+		};
+		const rampY = ( d ) => {
+
+			const y0 = yAt( 3, dS ), y1 = F?.steps ? F.steps[ N - 1 ].yf : y0;
+			return y0 + ( y1 - y0 ) * clamp01( ( d - dS ) / ( dR - dS ) );
+
+		};
+		if ( ED && F?.steps ) {
+
+			// the slope: in slices up the lane, each walkable at its middle's height; its open side on the right
+			// and, along the edge, a face between it and each tread
+			// (cut at each tread's front, so each slice's face along the edge is against one tread)
+			const cuts = [];
+			for ( let d = dS; d < dR - 1e-4; d += 0.3 ) cuts.push( d );
+			for ( let j = 4; j < N - 1; j ++ ) cuts.push( j * LEN );
+			cuts.sort( ( p, q ) => p - q ).push( dR );
+			for ( let c0 = 0; c0 + 1 < cuts.length; c0 ++ ) {
+
+				const d = cuts[ c0 ], e = cuts[ c0 + 1 ];
+				if ( e - d < 1e-3 ) continue;
+				const a0 = aE( d ), a1 = aE( e ), y0 = rampY( d ), y1 = rampY( e );
+				kit.vdata = ROWS;
+				kit.color = [ 1, 1, 1 ];
+				kit.quadFacing( V( d, a0, y0 ), V( e, a1, y1 ), V( e, A1, y1 ), V( d, A1, y0 ), [ 0, 1, 0 ], [ [ a0 + 0.3, d ], [ a1 + 0.3, e ], [ A1 + 0.3, e ], [ A1 + 0.3, d ] ] );
+				kit.color = [ 0.85, 0.85, 0.85 ];
+				kit.quadFacing( V( d, A1, y0 - 0.5 ), V( e, A1, y1 - 0.5 ), V( e, A1, y1 ), V( d, A1, y0 ), [ n[ 0 ], 0, n[ 1 ] ] );
+				const j = Math.min( N - 2, Math.floor( ( d + e ) / 2 / LEN ) ), t0 = yAt( j, d ), t1 = yAt( j, e );
+				const out = ( t0 + t1 ) / 2 > ( y0 + y1 ) / 2 ? 1 : - 1;
+				kit.color = [ 0.9, 0.9, 0.88 ];
+				kit.quadFacing( V( d, a0, Math.min( t0, y0 ) ), V( e, a1, Math.min( t1, y1 ) ), V( e, a1, Math.max( t1, y1 ) ), V( d, a0, Math.max( t0, y0 ) ), [ n[ 0 ] * out, 0, n[ 1 ] * out ] );
+				const m = ( d + e ) / 2, am = ( Math.min( a0, a1 ) + A1 ) / 2, c = P( m, am ), top = rampY( m );
+				this.colliders.addBox( new Vector3( c[ 0 ], top - 0.5, c[ 1 ] ), new Vector3( ( e - d ) / 2 + 0.01, 0.5, ( A1 - Math.min( a0, a1 ) ) / 2 + 0.01 ), yaw, { walkable: true, tag: 'stair' } );
+
+			}
+
+		}
+
+		for ( let i = 0; i < N; i ++ ) {
+
+			// (TerrainData's levels, worked out before the bend reshaped the ground by the top)
+			const f = i * LEN, b = f + LEN, yf = F?.steps ? F.steps[ i ].yf : back + RISE, yb = F?.steps ? F.steps[ i ].yb : Math.max( yf, ground( b ) + 0.03 );
+			if ( i === N - 1 && KK ) {
+
+				this._cadeiaBendTread( { C, P, V, f, yf, yb, back, KERB, ROWS, yaw, i, KK } );
+				break;
+
+			}
+
+			const y = ( d ) => yf + ( yb - yf ) * ( d - f ) / LEN, foot = Math.min( back, T.heightAt( ...P( b, A1 ) ) ) - 0.3;
+			// the tread behind the kerb, the setts in rows across the lane, each tread's own
+			kit.vdata = ROWS;
+			kit.color = [ 1, 1, 1 ];
+			const r0 = i * 0.37, q = ( d, a ) => [ a + r0, d + r0 ];
+			const aF = aE( f ), aK = aE( f + KERB ), aB = aE( b );
+			kit.quadFacing( V( f + KERB, A0, y( f + KERB ) ), V( b, A0, yb ), V( b, aB, yb ), V( f + KERB, aK, y( f + KERB ) ), [ 0, 1, 0 ],
+				[ q( f + KERB, A0 ), q( b, A0 ), q( b, aB ), q( f + KERB, aK ) ] );
+			// the kerb: pale worn limestone, its top and its face down to the tread below
+			kit.vdata = [ 0.43 + i * 0.05, 0.55, 0, 0 ];
+			kit.color = lin( [ 0.86, 0.84, 0.79 ] );
+			kit.quadFacing( V( f, A0, yf ), V( f + KERB, A0, y( f + KERB ) ), V( f + KERB, aK, y( f + KERB ) ), V( f, aF, yf ), [ 0, 1, 0 ] );
+			kit.quadFacing( V( f, A0, back - 0.05 ), V( f, aF, back - 0.05 ), V( f, aF, yf ), V( f, A0, yf ), [ - u[ 0 ], 0, - u[ 1 ] ] );
+			// its open end on the right, where the lane widens past the stair (where it reaches)
+			if ( aB >= A1 - 1e-6 ) {
+
+				kit.vdata = ROWS;
+				kit.color = [ 0.85, 0.85, 0.85 ];
+				kit.quadFacing( V( f, A1, foot ), V( b, A1, foot ), V( b, A1, yb ), V( f, A1, yf ), [ n[ 0 ], 0, n[ 1 ] ] );
+
+			}
+
+			// walkable in four pieces up its tilt, each as high as its middle
+			for ( let k = 0; k < 4; k ++ ) {
+
+				const d = f + LEN * ( k + 0.5 ) / 4, aM = Math.min( aE( d - LEN / 8 ), aE( d + LEN / 8 ) ), c = P( d, ( A0 + aM ) / 2 ), top = y( d );
+				this.colliders.addBox( new Vector3( c[ 0 ], ( top + foot ) / 2, c[ 1 ] ), new Vector3( LEN / 8 + 0.01, ( top - foot ) / 2, ( aM - A0 ) / 2 ), yaw, { walkable: true, tag: 'stair' } );
+
+			}
+
+			back = yb;
+
+		}
+
+		// between the arches (the night photo from under the west arch, references/...-dentrodoarcodacadeia): calçada
+		// falling from the west face to the east, no steps
+		if ( ! F?.slope ) return;
+		// (on the right as far as the bar's side stands back, Town's court.right)
+		const H = C.half + 0.05, HR = H + 0.9, d0 = C.dEast - 0.3, d1 = 0.02, NS = 12;
+		kit.vdata = ROWS;
+		kit.color = [ 1, 1, 1 ];
+		for ( let k = 0; k < NS; k ++ ) {
+
+			const a0 = d0 + ( d1 - d0 ) * k / NS, a1 = d0 + ( d1 - d0 ) * ( k + 1 ) / NS, y0 = F.slope( a0 ) + 0.02, y1 = F.slope( a1 ) + 0.02;
+			kit.quadFacing( V( a0, - H, y0 ), V( a1, - H, y1 ), V( a1, HR, y1 ), V( a0, HR, y0 ), [ 0, 1, 0 ], [ [ - H, a0 ], [ - H, a1 ], [ HR, a1 ], [ HR, a0 ] ] );
+			const c = P( ( a0 + a1 ) / 2, ( HR - H ) / 2 ), ym = ( y0 + y1 ) / 2;
+			this.colliders.addBox( new Vector3( c[ 0 ], ym - 0.5, c[ 1 ] ), new Vector3( ( a1 - a0 ) / 2 + 0.01, 0.5, ( H + HR ) / 2 ), yaw, { walkable: true, tag: 'ground' } );
+
+		}
 	}
 
 	// The Igreja da Misericórdia's front to its Largo (photo references/...-1512-...; Town leaves it without painted
