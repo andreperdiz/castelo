@@ -4949,16 +4949,20 @@ export class Walls {
 		if ( onK.length < 2 ) return;
 		const [ E0, E1 ] = onK, nk = [ - ( KK.p2[ 1 ] - KK.p1[ 1 ] ) / kd, ( KK.p2[ 0 ] - KK.p1[ 0 ] ) / kd ];
 		const sgn = up( [ E0[ 0 ] + nk[ 0 ], E0[ 1 ] + nk[ 1 ] ] ) > 0 ? - 1 : 1, step = PK ? PK.step : 0.17;
-		const len = Math.hypot( E1[ 0 ] - E0[ 0 ], E1[ 1 ] - E0[ 1 ] ), N = Math.max( 1, Math.round( len / 0.9 ) );
 		const at = ( t, o ) => [ E0[ 0 ] + ( E1[ 0 ] - E0[ 0 ] ) * t - nk[ 0 ] * sgn * o, E0[ 1 ] + ( E1[ 1 ] - E0[ 1 ] ) * t - nk[ 1 ] * sgn * o ];
+		// (only in from the steps' outer edge: the diagonal ends there, the court opening off the bend's tread
+		// level with it past it, photo references/...-1418-942c5f1d-...)
+		const inE = ( t ) => ! S.edge || S.edge.dist( ...at( t, 0 ) ) > 0;
+		let tA = 0, tB = 1;
+		while ( tA < 1 && ! inE( tA ) ) tA += 0.005;
+		while ( tB > tA && ! inE( tB ) ) tB -= 0.005;
+		if ( tB - tA < 0.02 ) return;
+		const len = Math.hypot( E1[ 0 ] - E0[ 0 ], E1[ 1 ] - E0[ 1 ] ) * ( tB - tA ), N = Math.max( 1, Math.round( len / 0.9 ) );
 		for ( let k = 0; k < N; k ++ ) {
 
-			// (no stone where the tread has come down to the court's floor: the diagonal ends there, the court opening
-			// off the bend's tread level with it, photo references/...-1418-942c5f1d-...)
-			if ( PK && PK.kerb( yT( at( ( k + 0.5 ) / N, 0 ) ) ) < 0.5 ) continue;
 			// (each stone a little apart, its top following the tread; the riser in front of it, down past the
 			// lower ground by the right house's corner)
-			const t0 = k / N + 0.004, t1 = ( k + 1 ) / N - 0.004, W = KERB;
+			const t0 = tA + ( tB - tA ) * k / N + 0.004, t1 = tA + ( tB - tA ) * ( k + 1 ) / N - 0.004, W = KERB;
 			const p0 = at( t0, 0 ), p1 = at( t1, 0 ), q0 = at( t0, W ), q1 = at( t1, W );
 			const y0 = yT( p0 ) + 0.015, y1 = yT( p1 ) + 0.015;
 			kit.vdata = [ 0.37 + ( k % 3 ) * 0.05, 0.65, 0, 0 ];
@@ -5170,7 +5174,7 @@ export class Walls {
 
 			if ( ! PK ) return Math.min( yb, yf + ( yb - yf ) * ( loc( p )[ 0 ] - f ) / ( B - f ) );
 			const df = Math.max( 0, loc( p )[ 0 ] - f ), dk = Math.max( 0, down( p ) / kl );
-			const yq = PK.at( p[ 0 ] + kn[ 0 ] / kl * dk, p[ 1 ] + kn[ 1 ] / kl * dk ), top = yq - PK.step * PK.kerb( yq );
+			const yq = PK.at( p[ 0 ] + kn[ 0 ] / kl * dk, p[ 1 ] + kn[ 1 ] / kl * dk ), q = [ p[ 0 ] + kn[ 0 ] / kl * dk, p[ 1 ] + kn[ 1 ] / kl * dk ], top = yq - PK.step * PK.kerb( ...q );
 			return yf + ( top - yf ) * ( df + dk > 1e-6 ? df / ( df + dk ) : 1 );
 
 		};
@@ -5202,7 +5206,8 @@ export class Walls {
 		// its kerb (pale worn limestone) and riser, as far as the bend's kerb
 		kit.vdata = [ 0.43 + i * 0.05, 0.55, 0, 0 ];
 		kit.color = lin( [ 0.86, 0.84, 0.79 ] );
-		const kerb = clipConvex( [ [ f, A0 ], [ f + KERB, A0 ], [ f + KERB, A1 ], [ f, A1 ] ].map( ( [ d, a ] ) => P( d, a ) ), down );
+		const SE = santaMariaTravessa()?.edge, inE = ( p ) => SE ? SE.dist( p[ 0 ], p[ 1 ] ) : 1; // (only in from the steps' outer edge)
+		const kerb = clipConvex( clipConvex( [ [ f, A0 ], [ f + KERB, A0 ], [ f + KERB, A1 ], [ f, A1 ] ].map( ( [ d, a ] ) => P( d, a ) ), down ), inE );
 		if ( kerb.length >= 3 ) {
 
 			layConvex( kit, kerb, () => yf );
@@ -5211,7 +5216,7 @@ export class Walls {
 
 		}
 
-		const edge = clipConvex( [ [ f, A0 ], [ f - 0.01, A0 ], [ f - 0.01, A1 ], [ f, A1 ] ].map( ( [ d, a ] ) => P( d, a ) ), down );
+		const edge = clipConvex( clipConvex( [ [ f, A0 ], [ f - 0.01, A0 ], [ f - 0.01, A1 ], [ f, A1 ] ].map( ( [ d, a ] ) => P( d, a ) ), down ), inE );
 		if ( edge.length >= 3 ) {
 
 			const ls = edge.map( loc ), a0 = Math.min( ...ls.map( ( l ) => l[ 1 ] ) ), a1 = Math.max( ...ls.map( ( l ) => l[ 1 ] ) );
@@ -5258,6 +5263,60 @@ export class Walls {
 		const ground = ( d ) => T.heightAt( ...P( d, C.mid ) ) + 0.08; // (TerrainData's level, back up to the lane's own)
 		const F = T.cadeia, SM = santaMariaTravessa(), KK = SM && SM.kink;
 		let back = ( F ? F.yW : ground( 0 ) ) + 0.03;
+		// the steps' outer edge round the bend (TerrainData's santaMariaTravessa edge): from the fourth kerb from the
+		// top the treads and their kerbs end at it, a smooth slope of setts past it up to the bend (rampTo) on the
+		// left. aE( d ): how far across the steps reach there
+		const ED = SM && SM.edge, dS = 3 * LEN + KERB, dR = ( N - 1 ) * LEN;
+		const aE = ( d ) => {
+
+			if ( ! ED || d < dS - 1e-6 || ED.dist( ...P( d, A1 ) ) > 0 ) return A1;
+			let lo = 0, hi = A1;
+			for ( let k = 0; k < 24; k ++ ) { const m = ( lo + hi ) / 2; if ( ED.dist( ...P( d, m ) ) > 0 ) lo = m; else hi = m; }
+			return lo;
+
+		};
+		const yAt = ( j, d ) => {
+
+			const s = F?.steps?.[ j ];
+			return s ? s.yf + ( s.yb - s.yf ) * ( d - s.f ) / LEN : null;
+
+		};
+		const rampY = ( d ) => {
+
+			const y0 = yAt( 3, dS ), y1 = F?.steps ? F.steps[ N - 1 ].yf : y0;
+			return y0 + ( y1 - y0 ) * clamp01( ( d - dS ) / ( dR - dS ) );
+
+		};
+		if ( ED && F?.steps ) {
+
+			// the slope: in slices up the lane, each walkable at its middle's height; its open side on the right
+			// and, along the edge, a face between it and each tread
+			// (cut at each tread's front, so each slice's face along the edge is against one tread)
+			const cuts = [];
+			for ( let d = dS; d < dR - 1e-4; d += 0.3 ) cuts.push( d );
+			for ( let j = 4; j < N - 1; j ++ ) cuts.push( j * LEN );
+			cuts.sort( ( p, q ) => p - q ).push( dR );
+			for ( let c0 = 0; c0 + 1 < cuts.length; c0 ++ ) {
+
+				const d = cuts[ c0 ], e = cuts[ c0 + 1 ];
+				if ( e - d < 1e-3 ) continue;
+				const a0 = aE( d ), a1 = aE( e ), y0 = rampY( d ), y1 = rampY( e );
+				kit.vdata = ROWS;
+				kit.color = [ 1, 1, 1 ];
+				kit.quadFacing( V( d, a0, y0 ), V( e, a1, y1 ), V( e, A1, y1 ), V( d, A1, y0 ), [ 0, 1, 0 ], [ [ a0 + 0.3, d ], [ a1 + 0.3, e ], [ A1 + 0.3, e ], [ A1 + 0.3, d ] ] );
+				kit.color = [ 0.85, 0.85, 0.85 ];
+				kit.quadFacing( V( d, A1, y0 - 0.5 ), V( e, A1, y1 - 0.5 ), V( e, A1, y1 ), V( d, A1, y0 ), [ n[ 0 ], 0, n[ 1 ] ] );
+				const j = Math.min( N - 2, Math.floor( ( d + e ) / 2 / LEN ) ), t0 = yAt( j, d ), t1 = yAt( j, e );
+				const out = ( t0 + t1 ) / 2 > ( y0 + y1 ) / 2 ? 1 : - 1;
+				kit.color = [ 0.9, 0.9, 0.88 ];
+				kit.quadFacing( V( d, a0, Math.min( t0, y0 ) ), V( e, a1, Math.min( t1, y1 ) ), V( e, a1, Math.max( t1, y1 ) ), V( d, a0, Math.max( t0, y0 ) ), [ n[ 0 ] * out, 0, n[ 1 ] * out ] );
+				const m = ( d + e ) / 2, am = ( Math.min( a0, a1 ) + A1 ) / 2, c = P( m, am ), top = rampY( m );
+				this.colliders.addBox( new Vector3( c[ 0 ], top - 0.5, c[ 1 ] ), new Vector3( ( e - d ) / 2 + 0.01, 0.5, ( A1 - Math.min( a0, a1 ) ) / 2 + 0.01 ), yaw, { walkable: true, tag: 'stair' } );
+
+			}
+
+		}
+
 		for ( let i = 0; i < N; i ++ ) {
 
 			// (TerrainData's levels, worked out before the bend reshaped the ground by the top)
@@ -5274,22 +5333,28 @@ export class Walls {
 			kit.vdata = ROWS;
 			kit.color = [ 1, 1, 1 ];
 			const r0 = i * 0.37, q = ( d, a ) => [ a + r0, d + r0 ];
-			kit.quadFacing( V( f + KERB, A0, y( f + KERB ) ), V( b, A0, yb ), V( b, A1, yb ), V( f + KERB, A1, y( f + KERB ) ), [ 0, 1, 0 ],
-				[ q( f + KERB, A0 ), q( b, A0 ), q( b, A1 ), q( f + KERB, A1 ) ] );
+			const aF = aE( f ), aK = aE( f + KERB ), aB = aE( b );
+			kit.quadFacing( V( f + KERB, A0, y( f + KERB ) ), V( b, A0, yb ), V( b, aB, yb ), V( f + KERB, aK, y( f + KERB ) ), [ 0, 1, 0 ],
+				[ q( f + KERB, A0 ), q( b, A0 ), q( b, aB ), q( f + KERB, aK ) ] );
 			// the kerb: pale worn limestone, its top and its face down to the tread below
 			kit.vdata = [ 0.43 + i * 0.05, 0.55, 0, 0 ];
 			kit.color = lin( [ 0.86, 0.84, 0.79 ] );
-			kit.quadFacing( V( f, A0, yf ), V( f + KERB, A0, y( f + KERB ) ), V( f + KERB, A1, y( f + KERB ) ), V( f, A1, yf ), [ 0, 1, 0 ] );
-			kit.quadFacing( V( f, A0, back - 0.05 ), V( f, A1, back - 0.05 ), V( f, A1, yf ), V( f, A0, yf ), [ - u[ 0 ], 0, - u[ 1 ] ] );
-			// its open end on the right, where the lane widens past the stair
-			kit.vdata = ROWS;
-			kit.color = [ 0.85, 0.85, 0.85 ];
-			kit.quadFacing( V( f, A1, foot ), V( b, A1, foot ), V( b, A1, yb ), V( f, A1, yf ), [ n[ 0 ], 0, n[ 1 ] ] );
+			kit.quadFacing( V( f, A0, yf ), V( f + KERB, A0, y( f + KERB ) ), V( f + KERB, aK, y( f + KERB ) ), V( f, aF, yf ), [ 0, 1, 0 ] );
+			kit.quadFacing( V( f, A0, back - 0.05 ), V( f, aF, back - 0.05 ), V( f, aF, yf ), V( f, A0, yf ), [ - u[ 0 ], 0, - u[ 1 ] ] );
+			// its open end on the right, where the lane widens past the stair (where it reaches)
+			if ( aB >= A1 - 1e-6 ) {
+
+				kit.vdata = ROWS;
+				kit.color = [ 0.85, 0.85, 0.85 ];
+				kit.quadFacing( V( f, A1, foot ), V( b, A1, foot ), V( b, A1, yb ), V( f, A1, yf ), [ n[ 0 ], 0, n[ 1 ] ] );
+
+			}
+
 			// walkable in four pieces up its tilt, each as high as its middle
 			for ( let k = 0; k < 4; k ++ ) {
 
-				const d = f + LEN * ( k + 0.5 ) / 4, c = P( d, ( A0 + A1 ) / 2 ), top = y( d );
-				this.colliders.addBox( new Vector3( c[ 0 ], ( top + foot ) / 2, c[ 1 ] ), new Vector3( LEN / 8 + 0.01, ( top - foot ) / 2, ( A1 - A0 ) / 2 ), yaw, { walkable: true, tag: 'stair' } );
+				const d = f + LEN * ( k + 0.5 ) / 4, aM = Math.min( aE( d - LEN / 8 ), aE( d + LEN / 8 ) ), c = P( d, ( A0 + aM ) / 2 ), top = y( d );
+				this.colliders.addBox( new Vector3( c[ 0 ], ( top + foot ) / 2, c[ 1 ] ), new Vector3( LEN / 8 + 0.01, ( top - foot ) / 2, ( aM - A0 ) / 2 ), yaw, { walkable: true, tag: 'stair' } );
 
 			}
 

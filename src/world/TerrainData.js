@@ -211,6 +211,30 @@ export function santaMariaTravessa() {
 	// Arco da Cadeia's last, widened out to it. side( x, z ) > 0 above it
 	const K1 = [ 45.59, - 22.21 ], K2 = [ 41.18, - 19.13 ];
 	S.kink = { p1: K1, p2: K2, side: ( x, z ) => ( K2[ 0 ] - K1[ 0 ] ) * ( z - K1[ 1 ] ) - ( K2[ 1 ] - K1[ 1 ] ) * ( x - K1[ 0 ] ) };
+	// the steps' outer edge round the bend (drawn on a screenshot): up the Travessa Arco da Cadeia's left side
+	// from its fourth kerb from the top, round to where the low wall meets the Travessa de Santa Maria's second
+	// kerb. The kerbs end at it; past it the ground runs on smooth, without steps. dist( x, z ): how far in from
+	// it toward the steps (< 0 past it)
+	const EP = [ [ 47.05, - 14.75 ], [ 45.38, - 15.72 ], [ 43.97, - 16.58 ], [ 42.53, - 17.38 ], [ 41.70, - 18.03 ], [ 41.00, - 18.96 ], [ 40.57, - 20.21 ], [ 40.59, - 21.47 ], [ 41.07, - 23.03 ] ];
+	const ext = ( P, Q, l ) => { const L = Math.hypot( P[ 0 ] - Q[ 0 ], P[ 1 ] - Q[ 1 ] ); return [ P[ 0 ] + ( P[ 0 ] - Q[ 0 ] ) / L * l, P[ 1 ] + ( P[ 1 ] - Q[ 1 ] ) / L * l ]; };
+	EP.unshift( ext( EP[ 0 ], EP[ 1 ], 4 ) );
+	EP.push( ext( EP.at( - 1 ), EP.at( - 2 ), 2 ) );
+	const rawDist = ( x, z ) => {
+
+		let best = Infinity, sg = 1;
+		for ( let i = 0; i + 1 < EP.length; i ++ ) {
+
+			const A = EP[ i ], B = EP[ i + 1 ], ex = B[ 0 ] - A[ 0 ], ez = B[ 1 ] - A[ 1 ], L2 = ex * ex + ez * ez;
+			const t = Math.max( 0, Math.min( 1, ( ( x - A[ 0 ] ) * ex + ( z - A[ 1 ] ) * ez ) / L2 ) ), dx = x - A[ 0 ] - ex * t, dz = z - A[ 1 ] - ez * t, d = Math.hypot( dx, dz );
+			if ( d < best ) { best = d; sg = Math.sign( ex * dz - ez * dx ) || 1; }
+
+		}
+
+		return best * sg;
+
+	};
+	const inSign = Math.sign( rawDist( ...K1 ) );
+	S.edge = { pts: EP, dist: ( x, z ) => rawDist( x, z ) * inSign };
 	S.plates = smPlates( S );
 	return S;
 
@@ -1755,8 +1779,7 @@ export class TerrainData {
 		// the wall's far end (yL: the Travessa Arco da Cadeia's last tread's level; photo -1541-), easing into it.
 		// The diagonal kerb a step (step) over the bend's tread all along. at( x, z ): its height there
 		const PK = { dp1: steps[ 0 ].d1, yB: steps[ 0 ].yb, yL: this.cadeia?.steps ? this.cadeia.steps.at( - 1 ).yf : stW.yf - 0.91, dpL: - 3.4, step: 0.15 };
-		// (how much of the step the diagonal makes where the tread is at y: none once down at the court's floor)
-		PK.kerb = ( y ) => smoothstep( PK.yL + 0.08, PK.yL + 0.3, y );
+		PK.kerb = ( x, z ) => smoothstep( 0, 0.4, S.edge.dist( x, z ) ); // (how much of the step the diagonal makes: all of it in from the steps' outer edge, none at it)
 		// it climbs round the corner of the house on the right as a curve, fanned like a turning stair's treads: its
 		// level by the angle round O (on the back kerb's line at that corner), from the court's floor at phi0 up to
 		// the back kerb's line (phi1), so steep by the corner and easier on the outside
