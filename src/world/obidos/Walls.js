@@ -4953,6 +4953,9 @@ export class Walls {
 		const at = ( t, o ) => [ E0[ 0 ] + ( E1[ 0 ] - E0[ 0 ] ) * t - nk[ 0 ] * sgn * o, E0[ 1 ] + ( E1[ 1 ] - E0[ 1 ] ) * t - nk[ 1 ] * sgn * o ];
 		for ( let k = 0; k < N; k ++ ) {
 
+			// (no stone where the tread has come down to the court's floor: the diagonal ends there, the court opening
+			// off the bend's tread level with it, photo references/...-1418-942c5f1d-...)
+			if ( PK && PK.kerb( yT( at( ( k + 0.5 ) / N, 0 ) ) ) < 0.5 ) continue;
 			// (each stone a little apart, its top following the tread; the riser in front of it, down past the
 			// lower ground by the right house's corner)
 			const t0 = k / N + 0.004, t1 = ( k + 1 ) / N - 0.004, W = KERB;
@@ -5167,7 +5170,7 @@ export class Walls {
 
 			if ( ! PK ) return Math.min( yb, yf + ( yb - yf ) * ( loc( p )[ 0 ] - f ) / ( B - f ) );
 			const df = Math.max( 0, loc( p )[ 0 ] - f ), dk = Math.max( 0, down( p ) / kl );
-			const top = PK.at( p[ 0 ] + kn[ 0 ] / kl * dk, p[ 1 ] + kn[ 1 ] / kl * dk ) - PK.step;
+			const yq = PK.at( p[ 0 ] + kn[ 0 ] / kl * dk, p[ 1 ] + kn[ 1 ] / kl * dk ), top = yq - PK.step * PK.kerb( yq );
 			return yf + ( top - yf ) * ( df + dk > 1e-6 ? df / ( df + dk ) : 1 );
 
 		};

@@ -720,11 +720,60 @@ export class Town {
 				kitW.box( x, y, z, sx, sy, sz, yaw + ( r() - 0.5 ) * 0.9 );
 
 			};
-			for ( let i = 0; i < 46; i ++ ) {
+			// (as the photo up the lane shows it, references/...-1418-942c5f1d-...: no pile of rocks but a broad bank of
+			// loose cobbles sloping from the wall down onto the steps' ends, rising with the lane; a few stones loose
+			// on it)
+			{
 
-				const t = 2.3 + r() * 2.9, d = 0.08 + r() * r() * 1.15, s0 = 0.14 + r() * 0.32, y = g( t ) + ( r() - 0.6 ) * 0.12;
-				const v = 0.42 + r() * 0.26, c = [ v, v * 0.97, v * 0.9 ]; // (weathered grey limestone, some darker)
-				rock( t, d, y, s0 * ( 0.8 + r() * 0.5 ), s0 * ( 0.35 + r() * 0.35 ), s0 * ( 0.7 + r() * 0.5 ), c );
+				const kS = this.stoneWalls, T0 = 2.95, T1 = L - 0.05, W = 1.45, CS = 0.25, RISE = 0.4;
+				const ts = [];
+				for ( let t = T0; t < T1 + 1e-6; t += CS ) ts.push( Math.min( t, T1 ) );
+				// (its toe running out onto the treads at their own level; toward the wall it rises over their steps,
+				// smoothed along)
+				const foot = ts.map( ( t ) => lane( ...out( t, W ) ) + 0.02 );
+				const mid = ts.map( ( t ) => Math.max( ...[ - 0.5, - 0.25, 0, 0.25, 0.5 ].map( ( k ) => lane( ...out( t + k, W * 0.5 ) ) ) ) + 0.05 );
+				const hAt = ( i, d ) => foot[ i ] + ( mid[ i ] - foot[ i ] ) * Math.min( 1, ( 1 - d / W ) * 1.6 ) + RISE * ( 1 - d / W ) ** 1.4;
+				const V3 = ( t, d, y ) => { const q = out( t, d ); return [ q[ 0 ], y, q[ 1 ] ]; };
+				const o0 = out( 0, 0 ), o1 = out( 0, 1 ), o2 = out( 1, 0 ), n = [ o1[ 0 ] - o0[ 0 ], o1[ 1 ] - o0[ 1 ] ], along = [ o2[ 0 ] - o0[ 0 ], o2[ 1 ] - o0[ 1 ] ];
+				kS.color = [ 0.86, 0.86, 0.82 ];
+				kS.vdata = [ 0, 0, 0, 2 ];
+				for ( let i = 0; i + 1 < ts.length; i ++ ) {
+
+					for ( let d = 0.02; d < W - 1e-6; d += CS ) {
+
+						const e = Math.min( W, d + CS );
+						kS.quadFacing( V3( ts[ i ], d, hAt( i, d ) ), V3( ts[ i + 1 ], d, hAt( i + 1, d ) ), V3( ts[ i + 1 ], e, hAt( i + 1, e ) ), V3( ts[ i ], e, hAt( i, e ) ), [ 0, 1, 0 ],
+							[ [ ts[ i ], d ], [ ts[ i + 1 ], d ], [ ts[ i + 1 ], e ], [ ts[ i ], e ] ] );
+						const c = out( ( ts[ i ] + ts[ i + 1 ] ) / 2, ( d + e ) / 2 ), top = ( hAt( i, ( d + e ) / 2 ) + hAt( i + 1, ( d + e ) / 2 ) ) / 2;
+						this.colliders.addBox( new Vector3( c[ 0 ], top - 0.5, c[ 1 ] ), new Vector3( ( ts[ i + 1 ] - ts[ i ] ) / 2 + 0.01, 0.5, ( e - d ) / 2 + 0.01 ), yaw, { walkable: true, tag: 'ground' } );
+
+					}
+
+					// its edge over the steps, down to them
+					kS.quadFacing( V3( ts[ i ], W, foot[ i ] - 0.3 ), V3( ts[ i + 1 ], W, foot[ i + 1 ] - 0.3 ), V3( ts[ i + 1 ], W, hAt( i + 1, W ) ), V3( ts[ i ], W, hAt( i, W ) ), [ n[ 0 ], 0, n[ 1 ] ],
+						[ [ ts[ i ], 0 ], [ ts[ i + 1 ], 0 ], [ ts[ i + 1 ], 0.3 ], [ ts[ i ], 0.3 ] ] );
+
+				}
+
+				// (its ends, down to the lane)
+				for ( const [ i, sgn ] of [ [ 0, - 1 ], [ ts.length - 1, 1 ] ] ) {
+
+					for ( let d = 0.02; d < W - 1e-6; d += CS ) {
+
+						const e = Math.min( W, d + CS );
+						kS.quadFacing( V3( ts[ i ], d, foot[ i ] - 0.3 ), V3( ts[ i ], e, foot[ i ] - 0.3 ), V3( ts[ i ], e, hAt( i, e ) ), V3( ts[ i ], d, hAt( i, d ) ), [ along[ 0 ] * sgn, 0, along[ 1 ] * sgn ] );
+
+					}
+
+				}
+
+				for ( let i = 0; i < 14; i ++ ) {
+
+					const t = T0 + 0.2 + r() * ( T1 - T0 - 0.4 ), d = 0.1 + r() * ( W - 0.3 ), s0 = 0.1 + r() * 0.12, k = Math.min( ts.length - 1, Math.round( ( t - T0 ) / CS ) );
+					const v = 0.5 + r() * 0.22;
+					rock( t, d, hAt( k, d ) + s0 * 0.15, s0 * ( 0.8 + r() * 0.5 ), s0 * 0.45, s0 * ( 0.7 + r() * 0.5 ), [ v, v * 0.97, v * 0.9 ] );
+
+				}
 
 			}
 

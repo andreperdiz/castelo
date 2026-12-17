@@ -1755,6 +1755,8 @@ export class TerrainData {
 		// the wall's far end (yL: the Travessa Arco da Cadeia's last tread's level; photo -1541-), easing into it.
 		// The diagonal kerb a step (step) over the bend's tread all along. at( x, z ): its height there
 		const PK = { dp1: steps[ 0 ].d1, yB: steps[ 0 ].yb, yL: this.cadeia?.steps ? this.cadeia.steps.at( - 1 ).yf : stW.yf - 0.91, dpL: - 3.4, step: 0.15 };
+		// (how much of the step the diagonal makes where the tread is at y: none once down at the court's floor)
+		PK.kerb = ( y ) => smoothstep( PK.yL + 0.08, PK.yL + 0.3, y );
 		PK.at = ( x, z ) => {
 
 			const dp = ( x - S.A[ 0 ] ) * ( S.u[ 0 ] + S.skew * S.n[ 0 ] ) + ( z - S.A[ 1 ] ) * ( S.u[ 1 ] + S.skew * S.n[ 1 ] );
@@ -1947,7 +1949,7 @@ export class TerrainData {
 				const d = ( x - S.A[ 0 ] ) * S.u[ 0 ] + ( z - S.A[ 1 ] ) * S.u[ 1 ], a = ( x - S.A[ 0 ] ) * S.n[ 0 ] + ( z - S.A[ 1 ] ) * S.n[ 1 ], dp = d + S.skew * a;
 				if ( ( S.kink.side( x, z ) > 0 && dp > PK.dp1 + 0.3 ) || a > S.aW( d ) + 0.5 || d < - 6.4 ) return;
 				// (below the diagonal the bend's tread, a step under it: under that)
-				heights[ k ] = Math.min( heights[ k ], ( S.kink.side( x, z ) > 0 ? PK.at( x, z ) : PK.yL - PK.step ) - 0.2 );
+				heights[ k ] = Math.min( heights[ k ], ( S.kink.side( x, z ) > 0 ? PK.at( x, z ) : PK.yL - PK.step ) - 0.2 ); // (under the bend's, at most a step under the court's)
 
 			} );
 
