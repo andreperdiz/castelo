@@ -1757,10 +1757,14 @@ export class TerrainData {
 		const PK = { dp1: steps[ 0 ].d1, yB: steps[ 0 ].yb, yL: this.cadeia?.steps ? this.cadeia.steps.at( - 1 ).yf : stW.yf - 0.91, dpL: - 3.4, step: 0.15 };
 		// (how much of the step the diagonal makes where the tread is at y: none once down at the court's floor)
 		PK.kerb = ( y ) => smoothstep( PK.yL + 0.08, PK.yL + 0.3, y );
+		// it climbs round the corner of the house on the right as a curve, fanned like a turning stair's treads: its
+		// level by the angle round O (on the back kerb's line at that corner), from the court's floor at phi0 up to
+		// the back kerb's line (phi1), so steep by the corner and easier on the outside
+		const O = S.atP( PK.dp1, S.aR - 0.3 ), phi1 = Math.atan2( 1, S.skew ), phi0 = 0.4;
 		PK.at = ( x, z ) => {
 
-			const dp = ( x - S.A[ 0 ] ) * ( S.u[ 0 ] + S.skew * S.n[ 0 ] ) + ( z - S.A[ 1 ] ) * ( S.u[ 1 ] + S.skew * S.n[ 1 ] );
-			const lin = PK.yB - ( PK.yB - PK.yL ) * ( PK.dp1 - Math.min( dp, PK.dp1 ) ) / ( PK.dp1 - PK.dpL ), k = 0.25;
+			const vd = ( x - O[ 0 ] ) * S.u[ 0 ] + ( z - O[ 1 ] ) * S.u[ 1 ], va = ( x - O[ 0 ] ) * S.n[ 0 ] + ( z - O[ 1 ] ) * S.n[ 1 ];
+			const t = smoothstep( phi0, phi1, Math.atan2( va, - vd ) ), lin = PK.yL + ( PK.yB - PK.yL ) * ( vd > 0 && va < 0 ? 1 : t ), k = 0.25;
 			return ( lin + PK.yL + Math.sqrt( ( lin - PK.yL ) ** 2 + k * k ) ) / 2; // (a smooth max with the court's floor)
 
 		};
