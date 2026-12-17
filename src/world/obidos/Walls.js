@@ -289,6 +289,7 @@ export class Walls {
 		this._santaMariaSteps( materials );
 		this._santaMariaSquare( materials );
 		this._santaMariaChurch( materials );
+		this._saoPedroChurch( materials );
 		this._torreLargo( materials );
 		this._torreLane( materials );
 		this._misericordiaPortal( materials );
@@ -4333,6 +4334,178 @@ export class Walls {
 		}
 
 		for ( const [ K, name ] of [ [ SK, 'santa-maria-church-stone' ], [ paint, 'santa-maria-church-paint' ], [ plaster, 'santa-maria-church-plaster' ], [ wood, 'santa-maria-church-door' ] ] ) {
+
+			const mesh = new Mesh( K.build(), materials.plaster );
+			mesh.name = name;
+			mesh.castShadow = true;
+			mesh.receiveShadow = true;
+			mesh.staticVelocity = true;
+			this.group.add( mesh );
+
+		}
+
+	}
+
+	// The Igreja de São Pedro, recognisable from the Largo without fine detail: black painted bands on the
+	// white front (the big framed panel on its north half, the tower's corner bands, the dark foot), the
+	// classicising portal with the barred janelão over it, the curved gable and cross, and the bell tower in
+	// the front's south corner with arched belfry openings on both faces. Town builds the masses (PARTS).
+	_saoPedroChurch( materials ) {
+
+		const T = this.terrain, SK = new MeshKit(), paint = new MeshKit(), plaster = new MeshKit(), wood = new MeshKit();
+		const P0 = [ - 4.5, 71.9 ], P1 = [ - 3.9, 89 ], FL = Math.hypot( P1[ 0 ] - P0[ 0 ], P1[ 1 ] - P0[ 1 ] );
+		const U = [ ( P1[ 0 ] - P0[ 0 ] ) / FL, ( P1[ 1 ] - P0[ 1 ] ) / FL ], N = [ - U[ 1 ], U[ 0 ] ]; // (N: out, to the Largo)
+		const yaw = Math.atan2( - U[ 1 ], U[ 0 ] ), uC = FL / 2, face = [ N[ 0 ], 0, N[ 1 ] ];
+		const G = T.heightAt( - 6, 80 ), EAVE = 61.6;
+		// s along the front from its middle (toward the tower), y over the Largo, k out from the front
+		const W = ( s, y, k ) => [ P0[ 0 ] + U[ 0 ] * ( uC + s ) + N[ 0 ] * k, G + y, P0[ 1 ] + U[ 1 ] * ( uC + s ) + N[ 1 ] * k ];
+		const box = ( K, s, y0, y1, w, k0, k1 ) => {
+
+			const Q = W( s, 0, ( k0 + k1 ) / 2 );
+			K.box( Q[ 0 ], G + ( y0 + y1 ) / 2, Q[ 2 ], w, y1 - y0, k1 - k0, yaw );
+
+		};
+		const ring = ( K, s, y, r0, r1, k, n = 14 ) => {
+
+			for ( let i = 0; i < n; i ++ ) {
+
+				const t0 = Math.PI * i / n, t1 = Math.PI * ( i + 1 ) / n;
+				const q = ( t, r ) => W( s + Math.cos( t ) * r, y + Math.sin( t ) * r, k );
+				K.quadFacing( q( t0, r0 ), q( t1, r0 ), q( t1, r1 ), q( t0, r1 ), face );
+
+			}
+
+		};
+		const BLACK = lin( [ 0.05, 0.05, 0.05 ] ), WHITE = lin( [ 0.93, 0.92, 0.89 ] );
+		const STONE = lin( [ 0.82, 0.76, 0.64 ] ), STONE2 = lin( [ 0.68, 0.62, 0.5 ] ), DARK = lin( [ 0.08, 0.08, 0.09 ] );
+		SK.vdata = [ 0, 0, 0.53, 4 ];
+		paint.vdata = [ 0, 0, 0.53, 4 ];
+		plaster.vdata = [ 20, 0, 0.4, 0 ];
+		wood.vdata = [ 0, 0, 0.53, 5 ];
+		const e = EAVE - G, portal = - 0.9; // the portal's axis, a little north of the front's middle
+
+		// the dark foot along the front, and the big black-framed panel on its north half (paint, not stone)
+		paint.color = BLACK;
+		box( paint, 0, - 0.3, 0.9, FL, 0, 0.06 );
+		box( paint, - 4.9, 1.1, e - 0.7, 6.4, 0, 0.05 );
+		plaster.color = WHITE;
+		box( plaster, - 4.9, 1.45, e - 1.05, 5.7, 0.05, 0.09 );
+
+		// the portal: pale stone surround, round-arched wooden door, a small pediment and cross over it
+		SK.color = STONE;
+		box( SK, portal, 0, 4.3, 3.4, 0, 0.16 );
+		wood.color = lin( [ 0.3, 0.17, 0.1 ] );
+		box( wood, portal, 0, 2.9, 1.9, 0.16, 0.2 );
+		ring( wood, portal, 2.9, 0, 0.95, 0.2 );
+		wood.color = lin( [ 0.22, 0.11, 0.07 ] );
+		box( wood, portal, 0, 2.9, 0.05, 0.2, 0.22 );
+		SK.color = STONE2;
+		ring( SK, portal, 2.9, 0.95, 1.22, 0.22 );
+		for ( const sd of [ - 1, 1 ] ) box( SK, portal + sd * 1.08, 0, 2.9, 0.28, 0.16, 0.24 );
+		SK.color = STONE;
+		box( SK, portal, 4.3, 4.55, 3.8, 0, 0.3 );
+		SK.quadFacing( W( portal - 1.7, 4.55, 0.28 ), W( portal + 1.7, 4.55, 0.28 ), W( portal, 5.35, 0.28 ), W( portal, 5.35, 0.28 ), face );
+		box( SK, portal, 5.35, 5.95, 0.12, 0.18, 0.3 );
+		box( SK, portal, 5.68, 5.8, 0.5, 0.18, 0.3 );
+
+		// the janelão over the portal: tall, round-arched, barred, in a pale stone frame
+		SK.color = STONE;
+		box( SK, portal, 5.9, 8.1, 2.2, 0, 0.14 );
+		ring( SK, portal, 8.1, 0, 1.1, 0.14 );
+		paint.color = DARK;
+		box( paint, portal, 6.05, 8.1, 1.8, 0.14, 0.18 );
+		ring( paint, portal, 8.1, 0, 0.9, 0.18 );
+		SK.color = STONE2;
+		for ( const ds of [ - 0.6, - 0.3, 0, 0.3, 0.6 ] ) box( SK, portal + ds, 6.05, 8.55, 0.05, 0.18, 0.22 );
+		for ( const y of [ 6.7, 7.4, 8.1 ] ) box( SK, portal, y, y + 0.05, 1.8, 0.18, 0.22 );
+
+		// the curved gable over the janelão, its dark frieze following the curve, the cross on top
+		// (Town's roof gable stands behind it; this carries the curve the photos show)
+		plaster.color = WHITE;
+		paint.color = BLACK;
+		for ( let i = 0; i < 12; i ++ ) {
+
+			const s0 = portal - 3.6 + 7.2 * i / 12, s1 = portal - 3.6 + 7.2 * ( i + 1 ) / 12;
+			const top = ( s ) => e + 0.25 + 2.1 * Math.cos( ( s - portal ) / 3.6 * Math.PI / 2 );
+			plaster.quadFacing( W( s0, e - 0.2, 0.1 ), W( s1, e - 0.2, 0.1 ), W( s1, top( s1 ), 0.1 ), W( s0, top( s0 ), 0.1 ), face );
+			paint.quadFacing( W( s0, top( s0 ) - 0.28, 0.13 ), W( s1, top( s1 ) - 0.28, 0.13 ), W( s1, top( s1 ), 0.13 ), W( s0, top( s0 ), 0.13 ), face );
+
+		}
+		SK.color = STONE;
+		box( SK, portal, e + 2.3, e + 3.3, 0.14, 0.02, 0.16 );
+		box( SK, portal, e + 2.85, e + 2.99, 0.62, 0.02, 0.16 );
+
+		// the bell tower in the front's south corner: its upper body over the nave's eave (Town's tower mass
+		// stands under it), black bands up its corners, a pale cornice, the belfry and pinnacles
+		const TX0 = - 4.4, TX1 = 3.1, TZ0 = 82.1, TZ1 = 89.1, TC = [ ( TX0 + TX1 ) / 2, ( TZ0 + TZ1 ) / 2 ], top = G + 14.8;
+		plaster.color = WHITE;
+		plaster.box( TC[ 0 ], ( G + 8.6 + top ) / 2, TC[ 1 ], TX1 - TX0, top - G - 8.6, TZ1 - TZ0, 0 );
+		paint.color = BLACK;
+		// corner bands on the front (s along it) and on the south flank (x along it)
+		for ( const s of [ 1.95, 8.35 ] ) box( paint, s, 0.9, 14.8, 0.55, 0.02, 0.1 );
+		for ( const x of [ TX0 + 0.28, TX1 - 0.28 ] ) paint.box( x, G + 7.85, TZ1 + 0.04, 0.55, 13.9, 0.08, 0 );
+		paint.box( TC[ 0 ], G + 0.3, TZ1 + 0.03, TX1 - TX0, 1.2, 0.06, 0 ); // the flank's dark foot
+		SK.color = STONE;
+		box( SK, 5.15, 9.0, 9.35, 7.1, 0, 0.34 ); // the cornice part-way up, front
+		SK.box( TC[ 0 ], G + 9.17, TZ1 + 0.12, TX1 - TX0 + 0.3, 0.35, 0.3, 0 ); // and round the flank
+		SK.box( TC[ 0 ], top + 0.18, TC[ 1 ], TX1 - TX0 + 0.5, 0.36, TZ1 - TZ0 + 0.5, 0 );
+		for ( const [ x, z ] of [ [ TX0 + 0.35, TZ0 + 0.35 ], [ TX1 - 0.35, TZ0 + 0.35 ], [ TX0 + 0.35, TZ1 - 0.35 ], [ TX1 - 0.35, TZ1 - 0.35 ] ] ) {
+
+			SK.box( x, top + 0.75, z, 0.4, 0.8, 0.4, 0 );
+			SK.box( x, top + 1.35, z, 0.16, 0.5, 0.16, Math.PI / 4 );
+
+		}
+		// the belfry openings, arched and dark with the bell in them, on the front and the flank
+		const bell = ( K, s, k ) => {
+
+			K.color = lin( [ 0.45, 0.34, 0.18 ] );
+			box( K, s, 12.35, 12.55, 0.85, k, k + 0.22 );
+			box( K, s, 12.55, 13.25, 0.62, k + 0.04, k + 0.2 );
+			box( K, s, 13.25, 13.5, 0.34, k + 0.07, k + 0.17 );
+
+		};
+		paint.color = lin( [ 0.45, 0.12, 0.1 ] ); // the red seen behind the bell
+		box( paint, 5.15, 11.7, 13.9, 1.7, 0.02, 0.08 );
+		ring( paint, 5.15, 13.9, 0, 0.85, 0.08 );
+		bell( SK, 5.15, 0.08 );
+		SK.color = STONE;
+		ring( SK, 5.15, 13.9, 0.85, 1.05, 0.1 );
+		for ( const sd of [ - 1, 1 ] ) box( SK, 5.15 + sd * 0.95, 11.7, 13.9, 0.22, 0.02, 0.12 );
+		paint.color = lin( [ 0.45, 0.12, 0.1 ] );
+		paint.box( TC[ 0 ], G + 12.8, TZ1 + 0.04, 1.7, 2.2, 0.08, 0 );
+		SK.color = lin( [ 0.45, 0.34, 0.18 ] );
+		SK.box( TC[ 0 ], G + 12.45, TZ1 + 0.16, 0.85, 0.2, 0.22, 0 );
+		SK.box( TC[ 0 ], G + 12.9, TZ1 + 0.14, 0.62, 0.7, 0.2, 0 );
+		SK.color = STONE;
+		for ( const sd of [ - 1, 1 ] ) SK.box( TC[ 0 ] + sd * 0.95, G + 12.8, TZ1 + 0.06, 0.22, 2.2, 0.12, 0 );
+		// three narrow windows up the tower's flank, and its arched wooden door at street level
+		for ( const y of [ 3.2, 5.6, 8.0 ] ) {
+
+			SK.color = STONE;
+			SK.box( TC[ 0 ], G + y, TZ1 + 0.05, 0.7, 1.3, 0.1, 0 );
+			paint.color = DARK;
+			paint.box( TC[ 0 ], G + y, TZ1 + 0.1, 0.5, 1.1, 0.06, 0 );
+
+		}
+		SK.color = STONE;
+		SK.box( TC[ 0 ], G + 1.15, TZ1 + 0.05, 1.5, 2.3, 0.1, 0 );
+		wood.color = lin( [ 0.3, 0.17, 0.1 ] );
+		wood.box( TC[ 0 ], G + 1.05, TZ1 + 0.1, 1.2, 2.1, 0.08, 0 );
+
+		// the south flank: tall arched windows in pale stone frames under the eave, no house windows
+		for ( const x of [ 8.5, 14.5, 20.5, 26 ] ) {
+
+			const gy = T.heightAt( x, 90 ) - G;
+			SK.color = STONE;
+			SK.box( x, G + gy + 5.6, 89.05, 1.5, 3.4, 0.12, 0 );
+			paint.color = DARK;
+			paint.box( x, G + gy + 5.5, 89.12, 1.15, 3.1, 0.08, 0 );
+			SK.color = STONE2;
+			for ( const dx of [ - 0.3, 0, 0.3 ] ) SK.box( x + dx, G + gy + 5.5, 89.17, 0.05, 3.1, 0.05, 0 );
+
+		}
+
+		for ( const [ K, name ] of [ [ SK, 'sao-pedro-church-stone' ], [ paint, 'sao-pedro-church-paint' ], [ plaster, 'sao-pedro-church-plaster' ], [ wood, 'sao-pedro-church-door' ] ] ) {
 
 			const mesh = new Mesh( K.build(), materials.plaster );
 			mesh.name = name;
