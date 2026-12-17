@@ -321,6 +321,13 @@ export const BIBLIOTECA = { north: [ [ 43.2, 67.1 ], [ 34.2, 67.6 ], [ 23.8, 67.
 export const SAO_TIAGO_GARDEN = { wall: [ [ - 9.75, - 115.6 ], [ - 10.0, - 142.0 ], [ - 4.2, - 139.8 ], [ 8.5, - 128.0 ] ],
 	street: [ [ - 12.4, - 116.6 ], [ - 13.0, - 141.8 ], [ - 13.5, - 149.4 ] ] };
 
+// the Igreja de São Tiago's front to its square (photo references/...-1636-a8f2c683-...): the face from its west
+// corner a toward b; the steps up to its door run along it, descending east from a landing at the door, their
+// outer corner rounded: step k (0 the landing, to N - 1) is s (along the face from a) <= sC + r( k ) and d (out
+// from it) <= dC + r( k ), r( k ) = r0 + k * tread, from s = w; its top top - k * rise, rise from the street
+// (street) up to top in N risers
+export const SAO_TIAGO_STEPS = { a: [ - 20.2, - 169.0 ], b: [ - 2.7, - 172.7 ], sC: 9.9, dC: 1.4, r0: 0.6, tread: 0.35, w: 5.0, N: 9, top: 69.2, street: 67.3 };
+
 export class TerrainData {
 
 	constructor( dem, seed = 7 ) {
@@ -371,6 +378,7 @@ export class TerrainData {
 		this._santaMariaSteps();
 		this._escadariaBiblioteca();
 		this._saoTiagoGarden();
+		this._saoTiagoSteps();
 		this._pvLaneLevel();
 		this._pvClimb();
 		this._valeLane();
@@ -2214,6 +2222,39 @@ export class TerrainData {
 
 		} );
 		this.saoTiago = { wall: G.wall, level };
+
+	}
+
+	// The steps before São Tiago (SAO_TIAGO_STEPS): the LiDAR has them as a hump; the square runs level at the
+	// street's height under them and a little round them, paved. this.saoTiagoSteps tells Walls where.
+	_saoTiagoSteps() {
+
+		const S = SAO_TIAGO_STEPS, { res, texel, origin, heights } = this;
+		const L = Math.hypot( S.b[ 0 ] - S.a[ 0 ], S.b[ 1 ] - S.a[ 1 ] ), e = [ ( S.b[ 0 ] - S.a[ 0 ] ) / L, ( S.b[ 1 ] - S.a[ 1 ] ) / L ], n = [ - e[ 1 ], e[ 0 ] ];
+		const rise = ( S.top - S.street ) / S.N, r = ( k ) => S.r0 + k * S.tread, RB = r( S.N - 1 );
+		// how far ( s, d ) is outside the bottom step's outline (< 0 inside)
+		const outside = ( s, d ) => {
+
+			if ( s > S.sC && d > S.dC ) return Math.hypot( s - S.sC, d - S.dC ) - RB;
+			return Math.max( s - S.sC - RB, d - S.dC - RB, S.w - ( S.N - 1 ) * S.tread - s );
+
+		};
+		const i0 = Math.floor( ( - 20 - origin ) / texel ), i1 = Math.ceil( ( - 2 - origin ) / texel ), j0 = Math.floor( ( - 173 - origin ) / texel ), j1 = Math.ceil( ( - 160 - origin ) / texel );
+		for ( let j = j0; j <= j1; j ++ ) for ( let i = i0; i <= i1; i ++ ) {
+
+			const x = origin + ( i + 0.5 ) * texel, z = origin + ( j + 0.5 ) * texel;
+			const s = ( x - S.a[ 0 ] ) * e[ 0 ] + ( z - S.a[ 1 ] ) * e[ 1 ], d = ( x - S.a[ 0 ] ) * n[ 0 ] + ( z - S.a[ 1 ] ) * n[ 1 ];
+			if ( d < - 0.5 ) continue;
+			const o = outside( s, d );
+			if ( o > 1.5 ) continue;
+			const k = j * res + i, w = 1 - smoothstep( 0.2, 1.5, o );
+			heights[ k ] = lerp( heights[ k ], o < 0 ? Math.min( heights[ k ], S.street - 0.05 ) : S.street - 0.02, w );
+			this.path[ k ] = 255;
+			this.scarp[ k ] = 255;
+
+		}
+
+		this.saoTiagoSteps = { ...S, e, n, length: L, rise, r };
 
 	}
 

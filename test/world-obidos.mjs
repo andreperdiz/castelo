@@ -193,6 +193,22 @@ if ( bib ) {
 
 }
 
+// up the steps to São Tiago's door, from the square east of them, then round the fan's corner from the south
+const sti = T.saoTiagoSteps;
+if ( sti ) {
+
+	const F = ( s, d ) => [ sti.a[ 0 ] + sti.e[ 0 ] * s + sti.n[ 0 ] * d, sti.a[ 1 ] + sti.e[ 1 ] * s + sti.n[ 1 ] * d ];
+	for ( const [ from, label ] of [ [ [ 15, 1.2 ], 'from the east' ], [ [ 10.5, 6.5 ], 'from the south' ] ] ) {
+
+		const [ x0, z0 ] = F( ...from );
+		P.placeAt( x0, T.heightAt( x0, z0 ) + 0.2, z0 );
+		ok = walkTo( ...F( 9.6, 0.8 ), 20, 0.5 );
+		check( ok && P.position.y > sti.top - 0.2, `up São Tiago's steps ${ label } (y ${ P.position.y.toFixed( 2 ) } of ${ sti.top })` );
+
+	}
+
+}
+
 // every flight of steps
 let climbed = 0;
 for ( const st of W.stairs ) {

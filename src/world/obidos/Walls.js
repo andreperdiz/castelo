@@ -297,6 +297,7 @@ export class Walls {
 		this._senhoraDaGraca( materials );
 		this._escadariaBiblioteca( materials );
 		this._saoTiagoGarden( materials );
+		this._saoTiagoChurch( materials );
 		this._valePassage( materials );
 		// the trees in the garden against the curtain beside Rua Dom João de Ornelas (photo references/...-img-4391)
 		this.extraTrees = this.extraTrees || [];
@@ -3461,6 +3462,243 @@ export class Walls {
 		mesh.receiveShadow = true;
 		mesh.staticVelocity = true;
 		this.group.add( mesh );
+
+	}
+
+	// The Igreja de São Tiago's front to its square and the castle's arch beside it (photo references/...-1636-
+	// a8f2c683-...; TerrainData levels the square under the steps). Along the white front, from the arch: a round-
+	// headed blind niche, the door in a frame of pale stone, round-headed, a pointed hood over it, an iron lantern
+	// over that on a scrolled bracket; high up, a small window, a round-headed one over the lantern and a tall
+	// one with a stone frame. The steps of grey stone descend east from a landing at the door, their outer corner
+	// rounded like a fan (and stepping down toward the arch too); a black foot on the front over them, sloping down with them. Between the front and the
+	// Torre Albarrã, the arch: a tall round arch through a thick wall of the tower's stone, crenellated.
+	_saoTiagoChurch( materials ) {
+
+		const S = this.terrain.saoTiagoSteps;
+		if ( ! S ) return;
+		const T = this.terrain, kit = this.kit, plaster = new MeshKit(), lamps = new MeshKit();
+		const { e, n } = S, yaw = Math.atan2( - e[ 1 ], e[ 0 ] );
+		// a point on the front: s along it, y, out from it
+		const F = ( s, y, out = 0 ) => [ S.a[ 0 ] + e[ 0 ] * s + n[ 0 ] * out, y, S.a[ 1 ] + e[ 1 ] * s + n[ 1 ] * out ];
+		const FLAT = [ 0, 0, 0.53, 4 ];
+		const STONE = lin( [ 0.8, 0.75, 0.62 ] ), DARK = lin( [ 0.07, 0.07, 0.08 ] ), WOOD = lin( [ 0.24, 0.14, 0.08 ] ), GLASS = lin( [ 0.12, 0.13, 0.14 ] );
+		// a box on the front: s0..s1, y0..y1, out0..out1
+		const on = ( K, s0, s1, y0, y1, o0, o1, c ) => {
+
+			K.color = c;
+			K.vdata = FLAT;
+			const [ x, , z ] = F( ( s0 + s1 ) / 2, 0, ( o0 + o1 ) / 2 );
+			K.box( x, ( y0 + y1 ) / 2, z, s1 - s0, y1 - y0, o1 - o0, yaw );
+
+		};
+		// a round head: the ring between radii rIn and rOut over the springing ys, centred at sc, standing out o0..o1
+		// (rIn 0: a half disc, for an opening's head)
+		const head = ( sc, ys, rIn, rOut, o0, o1, c, N = 12 ) => {
+
+			plaster.color = c;
+			plaster.vdata = FLAT;
+			const P = ( a, r, o ) => F( sc + Math.cos( a ) * r, ys + Math.sin( a ) * r, o );
+			const front = [ n[ 0 ], 0, n[ 1 ] ];
+			for ( let i = 0; i < N; i ++ ) {
+
+				const a0 = Math.PI * i / N, a1 = Math.PI * ( i + 1 ) / N;
+				plaster.quadFacing( P( a0, rIn, o1 ), P( a0, rOut, o1 ), P( a1, rOut, o1 ), P( a1, rIn, o1 ), front );
+				const m = ( a0 + a1 ) / 2, up = [ e[ 0 ] * Math.cos( m ), Math.sin( m ), e[ 1 ] * Math.cos( m ) ];
+				plaster.quadFacing( P( a0, rOut, o0 ), P( a1, rOut, o0 ), P( a1, rOut, o1 ), P( a0, rOut, o1 ), up );
+				if ( rIn > 0 ) plaster.quadFacing( P( a0, rIn, o0 ), P( a1, rIn, o0 ), P( a1, rIn, o1 ), P( a0, rIn, o1 ), up.map( ( q ) => - q ) );
+
+			}
+
+		};
+
+		// the steps: each a slab from below the square to its top, its outline round the fan's corner
+		const yB = S.street - 0.7, steps = plaster, tone = mulberry32( 31 );
+		steps.vdata = FLAT;
+		for ( let k = S.N - 1; k >= 0; k -- ) {
+
+			const r = S.r( k ), top = S.top - k * S.rise, sE = S.sC + r, dS = S.dC + r, sW = S.w - k * S.tread;
+			const v = 0.6 + tone() * 0.06;
+			steps.color = lin( [ v, v, v * 0.96 ] );
+			const out = [ [ sW, - 0.3 ], [ sE, - 0.3 ] ];
+			for ( let i = 0; i <= 10; i ++ ) {
+
+				const a = Math.PI / 2 * i / 10;
+				out.push( [ S.sC + Math.cos( a ) * r, S.dC + Math.sin( a ) * r ] );
+
+			}
+
+			out.push( [ sW, dS ] );
+			const c = [ ( sW + sE ) / 2, dS / 2 ];
+			for ( let i = 0; i < out.length; i ++ ) {
+
+				const p = out[ i ], q = out[ ( i + 1 ) % out.length ];
+				steps.quadFacing( F( c[ 0 ], top, c[ 1 ] ), F( p[ 0 ], top, p[ 1 ] ), F( q[ 0 ], top, q[ 1 ] ), F( q[ 0 ], top, q[ 1 ] ), [ 0, 1, 0 ],
+					[ [ c[ 0 ], c[ 1 ] ], [ p[ 0 ], p[ 1 ] ], [ q[ 0 ], q[ 1 ] ], [ q[ 0 ], q[ 1 ] ] ] );
+				if ( i === 0 ) continue; // (against the front)
+				const ds = q[ 0 ] - p[ 0 ], dd = q[ 1 ] - p[ 1 ], len = Math.hypot( ds, dd ) || 1;
+				const want = [ ( e[ 0 ] * dd - n[ 0 ] * ds ) / len, 0, ( e[ 1 ] * dd - n[ 1 ] * ds ) / len ];
+				steps.quadFacing( F( p[ 0 ], yB, p[ 1 ] ), F( q[ 0 ], yB, q[ 1 ] ), F( q[ 0 ], top, q[ 1 ] ), F( p[ 0 ], top, p[ 1 ] ), want,
+					[ [ 0, yB ], [ len, yB ], [ len, top ], [ 0, top ] ] );
+
+			}
+
+			// walkable: boxes across the slab, along the face, the fan's corner in wedges
+			const add = ( s0, s1, d0, d1 ) => {
+
+				const [ x, , z ] = F( ( s0 + s1 ) / 2, 0, ( d0 + d1 ) / 2 );
+				this.colliders.addBox( new Vector3( x, ( top + yB ) / 2, z ), new Vector3( ( s1 - s0 ) / 2, ( top - yB ) / 2, ( d1 - d0 ) / 2 ), yaw, { walkable: true, tag: 'stair' } );
+
+			};
+			add( sW, S.sC, 0, dS );
+			add( S.sC, sE, 0, S.dC );
+			for ( let i = 0; i < 4; i ++ ) {
+
+				const a = Math.PI / 2 * ( i + 0.5 ) / 4, rr = r * 0.97;
+				const cs = S.sC + Math.cos( a ) * rr / 2, cd = S.dC + Math.sin( a ) * rr / 2, [ x, , z ] = F( cs, 0, cd );
+				this.colliders.addBox( new Vector3( x, ( top + yB ) / 2, z ), new Vector3( rr / 2, ( top - yB ) / 2, rr * Math.sin( Math.PI / 16 ) ), yaw - a, { walkable: true, tag: 'stair' } );
+
+			}
+
+		}
+
+		// the black foot over the steps, from the door's frame down with them to where they end
+		{
+
+			plaster.color = DARK;
+			plaster.vdata = FLAT;
+			const s0 = 10.35, s1 = 12.75, y0 = S.top + 0.75, y1 = S.street + 0.9;
+			plaster.quadFacing( F( s0, yB, 0.01 ), F( s1, yB, 0.01 ), F( s1, y1, 0.01 ), F( s0, y0, 0.01 ), [ n[ 0 ], 0, n[ 1 ] ] );
+
+		}
+
+		// the door: dark boards, round-headed, in its frame of pale stone; the hood over it
+		const y0 = S.top, DC = 9.65, DW = 0.62, DS = 72.4;
+		on( plaster, DC - DW, DC + DW, y0, DS, 0, 0.02, WOOD );
+		head( DC, DS, 0, DW, 0, 0.02, WOOD );
+		on( plaster, DC - DW - 0.26, DC - DW, y0, DS, 0, 0.1, STONE );
+		on( plaster, DC + DW, DC + DW + 0.26, y0, DS, 0, 0.1, STONE );
+		head( DC, DS, DW, DW + 0.26, 0, 0.1, STONE );
+		on( plaster, DC - DW - 0.32, DC - DW - 0.18, y0 - 0.01, y0 + 0.25, 0, 0.14, STONE ); // (the frame's feet)
+		on( plaster, DC + DW + 0.18, DC + DW + 0.32, y0 - 0.01, y0 + 0.25, 0, 0.14, STONE );
+		on( plaster, DC - 1.05, DC + 1.05, 73.2, 73.36, 0, 0.22, STONE ); // the hood's ledge
+		{
+
+			// a low pointed gable of stone on the ledge, its edges standing out
+			plaster.color = STONE;
+			const A = ( s, y, o ) => F( s, y, o ), L0 = DC - 1.0, L1 = DC + 1.0, YA = 74.65, YB = 73.36;
+			plaster.quadFacing( A( L0, YB, 0.2 ), A( L1, YB, 0.2 ), A( DC, YA, 0.2 ), A( DC, YA, 0.2 ), [ n[ 0 ], 0, n[ 1 ] ] );
+			for ( const [ sa, sb ] of [ [ L0, DC ], [ DC, L1 ] ] ) {
+
+				const ya = sa === DC ? YA : YB, yb = sb === DC ? YA : YB, up = sa === DC ? [ e[ 0 ] * 0.7, 0.7, e[ 1 ] * 0.7 ] : [ - e[ 0 ] * 0.7, 0.7, - e[ 1 ] * 0.7 ];
+				plaster.quadFacing( A( sa, ya, 0 ), A( sb, yb, 0 ), A( sb, yb, 0.2 ), A( sa, ya, 0.2 ), up );
+
+			}
+
+		}
+
+		// the niche to its left, round-headed, plain plaster shadowed, a thin stone frame
+		const NC = 7.05, NW = 0.45, NS = 72.05;
+		on( plaster, NC - NW, NC + NW, y0, NS, - 0.02, 0.005, lin( [ 0.7, 0.69, 0.66 ] ) );
+		head( NC, NS, 0, NW, - 0.02, 0.005, lin( [ 0.7, 0.69, 0.66 ] ) );
+		on( plaster, NC - NW - 0.14, NC - NW, y0, NS, 0, 0.06, STONE );
+		on( plaster, NC + NW, NC + NW + 0.14, y0, NS, 0, 0.06, STONE );
+		head( NC, NS, NW, NW + 0.14, 0, 0.06, STONE );
+
+		// the windows high up: dark glass in frames of stone
+		const win = ( sc, w, ya, yb, round ) => {
+
+			on( plaster, sc - w / 2, sc + w / 2, ya, yb, 0, 0.015, GLASS );
+			on( plaster, sc - w / 2 - 0.16, sc - w / 2, ya - 0.16, yb, 0, 0.08, STONE );
+			on( plaster, sc + w / 2, sc + w / 2 + 0.16, ya - 0.16, yb, 0, 0.08, STONE );
+			on( plaster, sc - w / 2 - 0.22, sc + w / 2 + 0.22, ya - 0.24, ya - 0.08, 0, 0.12, STONE ); // the sill
+			if ( round ) {
+
+				head( sc, yb, 0, w / 2, 0, 0.015, GLASS );
+				head( sc, yb, w / 2, w / 2 + 0.16, 0, 0.08, STONE );
+
+			} else on( plaster, sc - w / 2 - 0.16, sc + w / 2 + 0.16, yb, yb + 0.18, 0, 0.1, STONE );
+
+		};
+		win( 6.75, 0.55, 74.8, 76.4, false );
+		win( 9.65, 0.7, 76.1, 77.5, true );
+		win( 12.3, 1.0, 75.3, 77.6, false );
+
+		// the lantern over the hood, hanging from a scrolled iron arm out of the front
+		{
+
+			const [ lx, , lz ] = F( DC + 0.55, 0, 0.7 ), ly = 75.2;
+			lamps.vdata = [ 0, 0, 0, 0 ];
+			const [ ax, , az ] = F( DC + 0.55, 0, 0.37 );
+			lamps.box( ax, 75.7, az, 0.04, 0.04, 0.8, yaw );
+			lamps.box( ax, 75.47, az, 0.03, 0.03, 0.45, yaw ); // (its scroll, under it)
+			lamps.box( lx, ly + 0.36, lz, 0.04, 0.3, 0.04, yaw );
+			lamps.box( lx, ly + 0.27, lz, 0.38, 0.07, 0.38, yaw );
+			lamps.box( lx, ly - 0.3, lz, 0.26, 0.06, 0.26, yaw );
+			lamps.vdata = [ 1, 0, 0, 0 ];
+			lamps.box( lx, ly, lz, 0.3, 0.52, 0.3, yaw, 'top bottom' );
+			this.lights.push( { position: new Vector3( lx, ly - 0.05, lz ), color: new Color( 1.0, 0.66, 0.36 ), intensity: 9, range: 16, kind: 'lantern', flicker: 0.04 } );
+
+		}
+
+		// the arch: from the tower's corner to the church's, a thick wall west of its face, the opening between
+		{
+
+			const A0 = [ - 18.85, - 165.75 ], A1 = [ - 19.55, - 169.15 ], AL = Math.hypot( A1[ 0 ] - A0[ 0 ], A1[ 1 ] - A0[ 1 ] );
+			const u = [ ( A1[ 0 ] - A0[ 0 ] ) / AL, ( A1[ 1 ] - A0[ 1 ] ) / AL ], out = [ - u[ 1 ], u[ 0 ] ]; // (east, toward the square)
+			const ayaw = Math.atan2( - u[ 1 ], u[ 0 ] ), DEEP = 2.2;
+			const PIER = 0.6, sc = ( PIER + AL ) / 2, R = ( AL - PIER ) / 2, SP = 73.7, TOP = 76.75, g = T.heightAt( ...A0 ) - 0.8;
+			const at = ( s, o ) => [ A0[ 0 ] + u[ 0 ] * s + out[ 0 ] * o, A0[ 1 ] + u[ 1 ] * s + out[ 1 ] * o ];
+			const blk = ( s0, s1, y0, y1, o0 = - DEEP, o1 = 0 ) => {
+
+				if ( s1 - s0 < 0.01 ) return;
+				const [ x, z ] = at( ( s0 + s1 ) / 2, ( o0 + o1 ) / 2 );
+				kit.box( x, ( y0 + y1 ) / 2, z, s1 - s0, y1 - y0, o1 - o0, ayaw );
+
+			};
+			kit.vdata = [ 0.17, 0.9, 0, 0 ];
+			kit.color = [ 1, 0.8, 0.53 ];
+			blk( - 0.3, PIER, g, TOP ); // (into the tower's corner)
+			const STEP = 0.1;
+			for ( let y = SP; y < TOP - 0.001; y += STEP ) {
+
+				const ym = y + STEP / 2, hw = ym < SP + R ? Math.sqrt( R * R - ( ym - SP ) ** 2 ) : 0;
+				if ( hw > 0 ) {
+
+					blk( PIER, sc - hw, y, y + STEP );
+					blk( sc + hw, AL + 0.3, y, y + STEP );
+
+				} else blk( PIER, AL + 0.3, y, Math.min( TOP, y + STEP ) );
+
+			}
+
+			// the vault's underside
+			const N = 14;
+			for ( let i = 0; i < N; i ++ ) {
+
+				const a0 = Math.PI * i / N, a1 = Math.PI * ( i + 1 ) / N, m = ( a0 + a1 ) / 2;
+				const P = ( a, o ) => { const [ x, z ] = at( sc + Math.cos( a ) * R, o ); return [ x, SP + Math.sin( a ) * R, z ]; };
+				kit.quadFacing( P( a0, 0 ), P( a1, 0 ), P( a1, - DEEP ), P( a0, - DEEP ), [ - u[ 0 ] * Math.cos( m ), - Math.sin( m ), - u[ 1 ] * Math.cos( m ) ] );
+
+			}
+
+			// merlons along its face
+			for ( let i = 0; i < 4; i ++ ) blk( 0.15 + i * 0.95, 0.65 + i * 0.95, TOP, TOP + 0.6, - 0.55, 0 );
+			const [ cx, cz ] = at( PIER / 2 - 0.15, - DEEP / 2 );
+			this.colliders.addBox( new Vector3( cx, ( g + TOP ) / 2, cz ), new Vector3( PIER / 2 + 0.15, ( TOP - g ) / 2, DEEP / 2 ), ayaw, { walkable: false, tag: 'wall' } );
+
+		}
+
+		for ( const [ K, mat, name, shadow ] of [ [ plaster, materials.plaster, 'sao-tiago', true ], [ lamps, materials.lantern, 'sao-tiago-lantern', false ] ] ) {
+
+			if ( K.empty ) continue;
+			const mesh = new Mesh( K.build(), mat );
+			mesh.name = name;
+			mesh.castShadow = shadow;
+			mesh.receiveShadow = true;
+			mesh.staticVelocity = true;
+			this.group.add( mesh );
+
+		}
 
 	}
 
