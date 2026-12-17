@@ -4437,9 +4437,12 @@ export class Walls {
 
 		// the bell tower in the front's south corner: its upper body over the nave's eave (Town's tower mass
 		// stands under it), black bands up its corners, a pale cornice, the belfry and pinnacles
-		const TX0 = - 4.4, TX1 = 3.1, TZ0 = 82.1, TZ1 = 89.1, TC = [ ( TX0 + TX1 ) / 2, ( TZ0 + TZ1 ) / 2 ], top = G + 14.8;
+		const TX0 = - 3.85, TX1 = 3.1, TZ0 = 82.1, TZ1 = 89.1, TC = [ ( TX0 + TX1 ) / 2, ( TZ0 + TZ1 ) / 2 ], top = G + 14.8;
 		plaster.color = WHITE;
+		// (its west side just behind the slanting front, which a slab along the front then carries: square to the
+		// map, the box would stand out of the front and hide the bands and belfry on it)
 		plaster.box( TC[ 0 ], ( G + 8.6 + top ) / 2, TC[ 1 ], TX1 - TX0, top - G - 8.6, TZ1 - TZ0, 0 );
+		box( plaster, 5.15, 8.6, 14.8, 6.8, - 0.25, 0.01 );
 		paint.color = BLACK;
 		// corner bands on the front (s along it) and on the south flank (x along it)
 		for ( const s of [ 1.95, 8.35 ] ) box( paint, s, 0.9, 14.8, 0.55, 0.02, 0.1 );
@@ -4492,10 +4495,11 @@ export class Walls {
 		wood.color = lin( [ 0.3, 0.17, 0.1 ] );
 		wood.box( TC[ 0 ], G + 1.05, TZ1 + 0.1, 1.2, 2.1, 0.08, 0 );
 
-		// the south flank: tall arched windows in pale stone frames under the eave, no house windows
+		// the south flank: tall arched windows in pale stone frames under the eave, no house windows, all at
+		// one height (the nave's floor is level; the lane falls away under them)
 		for ( const x of [ 8.5, 14.5, 20.5, 26 ] ) {
 
-			const gy = T.heightAt( x, 90 ) - G;
+			const gy = 0.4;
 			SK.color = STONE;
 			SK.box( x, G + gy + 5.6, 89.05, 1.5, 3.4, 0.12, 0 );
 			paint.color = DARK;

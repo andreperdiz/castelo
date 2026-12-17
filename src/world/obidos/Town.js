@@ -213,7 +213,8 @@ const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5
 	// (Town._cadeiaStair)
 	299069452: [ [ 44.5, - 14.05 ] ],
 	// and São Pedro's front to the Largo and its south flank (Walls._saoPedroChurch: portal, janelão, tall windows)
-	'298904918n': [ [ - 4.3, 75 ], [ - 4.1, 84 ], [ 10, 89 ], [ 20, 89 ] ], '298904918t': [ [ - 4.1, 85 ], [ 0, 89 ] ] };
+	'298904918n': [ [ - 4.3, 75 ], [ - 4.1, 84 ], [ 10, 89 ], [ 20, 89 ] ], // (the tower's on every side: its front split at its ridge, and no eave course to stick out of Walls' upper body)
+	'298904918t': [ [ - 4.2, 83.5 ], [ - 4.0, 87.5 ], [ 0, 89 ], [ 0, 82.2 ], [ 3.0, 85.5 ] ] };
 const STOREYS = { 298902328: 2,
 	// Casa da Picva, outside Porta Este: one storey (photos references/...-img-4392, -inicio-de-rua-...)
 	299088208: 1,
