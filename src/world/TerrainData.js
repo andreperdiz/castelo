@@ -1760,7 +1760,7 @@ export class TerrainData {
 		// it climbs round the corner of the house on the right as a curve, fanned like a turning stair's treads: its
 		// level by the angle round O (on the back kerb's line at that corner), from the court's floor at phi0 up to
 		// the back kerb's line (phi1), so steep by the corner and easier on the outside
-		const O = S.atP( PK.dp1, S.aR - 0.3 ), phi1 = Math.atan2( 1, S.skew ), phi0 = 0.4;
+		const O = S.atP( PK.dp1, S.aR - 0.3 ), phi1 = Math.atan2( 1, S.skew ), phi0 = 0.3;
 		PK.at = ( x, z ) => {
 
 			const vd = ( x - O[ 0 ] ) * S.u[ 0 ] + ( z - O[ 1 ] ) * S.u[ 1 ], va = ( x - O[ 0 ] ) * S.n[ 0 ] + ( z - O[ 1 ] ) * S.n[ 1 ];
