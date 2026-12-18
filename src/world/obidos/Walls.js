@@ -5140,6 +5140,69 @@ export class Walls {
 
 		}
 
+		// the north flank by the Largo's corner: the old church's Gothic portal (photo references/...-1245-...),
+		// up three worn steps: a pointed wooden door under four moulded orders on slim columns, in a field of bare
+		// stone that runs into the quoined corner; a stone bench along the foot east of it, a stone pier further
+		// on, a slit window and a tablet over the arch. s east along the flank from the portal's axis, k out (north)
+		const NF = frameOn( [ - 1.0, 71.925 ], [ 1, 0 ], [ 0, - 1 ] ), nAt = NF.at;
+		const Y0 = 1.15, dw = 1.0, spr = Y0 + 2.8, ah = 1.2, cc = ( ah * ah - dw * dw ) / ( 2 * dw ); // threshold, springing, the arch's rise
+		// a pointed arch's band from radius r0 to r1 about the two centres ( ± cc, spr ), k out
+		const pointed = ( K, r0, r1, k, n = 8 ) => {
+
+			const t = Math.acos( - cc / r1 );
+			NF.ring( K, cc, spr, r0, r1, k, n, t, Math.PI );
+			NF.ring( K, - cc, spr, r0, r1, k, n, 0, Math.PI - t );
+
+		};
+		// the stone: the field round the portal up to the springing, and the corner's quoins up to the black band
+		SK.color = STONE;
+		NF.box( SK, - 0.33, - 0.6, spr, 6.36, 0, 0.06 );
+		for ( let i = 0, y = spr; y < 6.4; i ++, y += 0.48 ) {
+
+			const w = i % 2 ? 1.1 : 1.45;
+			NF.box( SK, - 3.5 + w / 2, y, y + 0.46, w, 0, 0.06 );
+
+		}
+		// the door: planks in two leaves under the point
+		const r = dw + cc;
+		wood.color = lin( [ 0.24, 0.15, 0.1 ] );
+		NF.box( wood, 0, Y0, spr, 2 * dw, 0.06, 0.08 );
+		pointed( wood, 0, r, 0.08 );
+		wood.color = lin( [ 0.12, 0.08, 0.06 ] );
+		for ( const s of [ - 0.66, - 0.33, 0, 0.33, 0.66 ] ) NF.box( wood, s, Y0, spr + Math.sqrt( r * r - ( Math.abs( s ) + cc ) ** 2 ) - 0.05, s === 0 ? 0.05 : 0.025, 0.08, 0.095 );
+		// the four orders, each standing a little further out, the outer ones paler
+		const orders = [ [ 0.3, 0.16, STONE2 ], [ 0.25, 0.22, STONE ], [ 0.25, 0.28, STONE2 ], [ 0.22, 0.34, STONE ] ];
+		let r0 = r;
+		for ( const [ wd, k, col ] of orders ) {
+
+			SK.color = col;
+			pointed( SK, r0, r0 + wd, k );
+			for ( const sd of [ - 1, 1 ] ) NF.box( SK, sd * ( r0 - cc + wd / 2 ), Y0, spr, wd, 0.06, k );
+			r0 += wd;
+
+		}
+		// the slim columns in the jambs' angles, their foliage capitals and bases
+		SK.color = lin( [ 0.76, 0.7, 0.58 ] );
+		for ( const sd of [ - 1, 1 ] ) for ( const j of [ 0, 1, 2 ] ) {
+
+			const s = sd * ( dw + 0.3 + j * 0.25 ), q = nAt( s, Y0, 0.16 + j * 0.06 + 0.1 );
+			lathe( SK, q[ 0 ], q[ 2 ], q[ 1 ], [ [ 0.13, 0 ], [ 0.13, 0.25 ], [ 0.08, 0.32 ], [ 0.08, 2.4 ], [ 0.15, 2.5 ], [ 0.15, 2.8 ], [ 0, 2.8 ] ], 8 );
+
+		}
+		// the threshold's landing and the steps down to the lane (the lane rises west, toward the corner)
+		SK.color = lin( [ 0.66, 0.62, 0.54 ] );
+		for ( const [ top, out, w ] of [ [ Y0, 0.95, 5.0 ], [ Y0 - 0.35, 1.45, 5.6 ], [ Y0 - 0.7, 1.95, 6.2 ] ] ) NF.box( SK, - 0.5, - 0.8, top, w, 0, out );
+		// the bench along the foot to the east, and the stone pier further on, up to the eave
+		SK.color = lin( [ 0.7, 0.66, 0.58 ] );
+		NF.box( SK, 6.6, - 0.8, 0.95, 7.5, 0, 0.32 );
+		for ( let i = 0, y = 0.95; y < e - 0.3; i ++, y += 0.5 ) NF.box( SK, 6.2 + ( i % 3 - 1 ) * 0.06, y, y + 0.48, i % 2 ? 1.1 : 1.3, 0, 0.04 );
+		// over the arch: a slit window and a carved tablet
+		SK.color = STONE;
+		NF.box( SK, 1.75, Y0 + 5.3, Y0 + 6.7, 0.75, 0, 0.1 );
+		NF.box( SK, - 0.9, Y0 + 5.35, Y0 + 5.9, 1.2, 0, 0.1 );
+		paint.color = DARK;
+		NF.box( paint, 1.75, Y0 + 5.45, Y0 + 6.55, 0.18, 0.1, 0.12 );
+
 		for ( const [ K, name ] of [ [ SK, 'sao-pedro-church-stone' ], [ paint, 'sao-pedro-church-paint' ], [ plaster, 'sao-pedro-church-plaster' ], [ wood, 'sao-pedro-church-door' ] ] ) {
 
 			const mesh = new Mesh( K.build(), materials.plaster );
