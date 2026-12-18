@@ -227,8 +227,8 @@ const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5
 	// and the white-doored house's front along it, plain but for its door and the window over the stair
 	// (Town._cadeiaStair)
 	299069452: [ [ 44.5, - 14.05 ] ],
-	// and São Pedro's front to the Largo, its south flank and north flank (Walls._saoPedroChurch: portals, janelão, tall windows)
-	'298904918n': [ [ - 4.3, 75 ], [ - 4.1, 84 ], [ 10, 89 ], [ 20, 89 ], [ 2.5, 71.95 ] ] };
+	// and São Pedro's front to the Largo and its south flank (Walls._saoPedroChurch: portal, janelão, tall windows)
+	'298904918n': [ [ - 4.3, 75 ], [ - 4.1, 84 ], [ 10, 89 ], [ 20, 89 ] ] };
 const STOREYS = { 298902328: 2, 298856964: 2, // (the GNR's post: two storeys over the house before the tower, photo references/...-1636-)
 	// Casa da Picva, outside Porta Este: one storey (photos references/...-img-4392, -inicio-de-rua-...)
 	299088208: 1,
@@ -460,8 +460,6 @@ export class Town {
 					const { px, pz, nx, nz } = wall;
 					// (not on São Tiago's front: it has its own, by the right window, Walls._saoTiagoChurch)
 					if ( Math.hypot( px + 10.3, pz + 170.5 ) < 6 ) continue;
-					// (nor on São Pedro's Gothic portal, on its north flank: Walls._saoPedroChurch)
-					if ( Math.hypot( px + 1.0, pz - 71.9 ) < 3.5 ) continue;
 					const g = T.heightAt( px + nx, pz + nz );
 					const lx = px + nx * 0.32, lz = pz + nz * 0.32, ly = g + 3.3;
 					placed.push( [ x, z ] );
