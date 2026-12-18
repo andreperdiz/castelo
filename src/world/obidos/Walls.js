@@ -4881,17 +4881,17 @@ export class Walls {
 		const U = [ ( P1[ 0 ] - P0[ 0 ] ) / FL, ( P1[ 1 ] - P0[ 1 ] ) / FL ], N = [ - U[ 1 ], U[ 0 ] ]; // (N: out, to the Largo)
 		const uC = FL / 2, face = [ N[ 0 ], 0, N[ 1 ] ];
 		const G = T.heightAt( - 6, 80 ), EAVE = 61.6;
-		// a face to build on, through O along D, out along Nd: s along it, y over the Largo, k out from it
-		const frameOn = ( O, D, Nd ) => {
+		// a face to build on, through O along D, out along Nd: s along it, y over base (the Largo), k out from it
+		const frameOn = ( O, D, Nd, base = G ) => {
 
 			const yw = Math.atan2( - D[ 1 ], D[ 0 ] ), f = [ Nd[ 0 ], 0, Nd[ 1 ] ];
-			const at = ( s, y, k ) => [ O[ 0 ] + D[ 0 ] * s + Nd[ 0 ] * k, G + y, O[ 1 ] + D[ 1 ] * s + Nd[ 1 ] * k ];
+			const at = ( s, y, k ) => [ O[ 0 ] + D[ 0 ] * s + Nd[ 0 ] * k, base + y, O[ 1 ] + D[ 1 ] * s + Nd[ 1 ] * k ];
 			return {
 				at,
 				box: ( K, s, y0, y1, w, k0, k1 ) => {
 
 					const Q = at( s, 0, ( k0 + k1 ) / 2 );
-					K.box( Q[ 0 ], G + ( y0 + y1 ) / 2, Q[ 2 ], w, y1 - y0, k1 - k0, yw );
+					K.box( Q[ 0 ], base + ( y0 + y1 ) / 2, Q[ 2 ], w, y1 - y0, k1 - k0, yw );
 
 				},
 				// an arch's ring in the face (a half one, or from angle a0 to a1)
@@ -5139,6 +5139,88 @@ export class Walls {
 			for ( const dx of [ - 0.3, 0, 0.3 ] ) SK.box( x + dx, G + gy + 5.5, 89.17, 0.05, 3.1, 0.05, 0 );
 
 		}
+
+		// across the Largo, the Capela de São Martinho's front to it (photos references/...-1245-... and -1258-...):
+		// whitewashed between quoined corners, its Gothic portal up three worn steps (a pointed planked door under
+		// four moulded orders on slim columns, in a field of bare stone running into the north corner's quoins), a
+		// stone bench along the foot south of the steps, a slit window and a tablet over the arch, a cornice on a
+		// row of corbels at the eave and a stone cross on the gable (Town: its roof, the gable, the other walls).
+		// s south along the front from the portal's axis, k out (east, to the Largo)
+		const MA = [ - 13.4, 76.2 ], MB = [ - 15.1, 83.8 ], ML = Math.hypot( MB[ 0 ] - MA[ 0 ], MB[ 1 ] - MA[ 1 ] );
+		const MD = [ ( MB[ 0 ] - MA[ 0 ] ) / ML, ( MB[ 1 ] - MA[ 1 ] ) / ML ], MS = 2.8; // the axis, from the north corner
+		const MG = T.heightAt( - 12.8, 79.6 );
+		const NF = frameOn( [ MA[ 0 ] + MD[ 0 ] * MS, MA[ 1 ] + MD[ 1 ] * MS ], MD, [ MD[ 1 ], - MD[ 0 ] ], MG ), nAt = NF.at;
+		const sN = - MS, sS = ML - MS, mE = 60.2 - MG, mR = 0.45 * ML / 2; // the corners; the eave (Town's EAVE) and the gable's rise
+		const Y0 = 0.9, dw = 0.71, spr = Y0 + 2.05, ah = 0.8, cc = ( ah * ah - dw * dw ) / ( 2 * dw ); // threshold, springing, the point's rise
+		// a pointed arch's band from radius r0 to r1 about the two centres ( ± cc, spr ), k out
+		const pointed = ( K, r0, r1, k, n = 8 ) => {
+
+			const t = Math.acos( - cc / r1 );
+			NF.ring( K, cc, spr, r0, r1, k, n, t, Math.PI );
+			NF.ring( K, - cc, spr, r0, r1, k, n, 0, Math.PI - t );
+
+		};
+		// the stone: the field round the portal up to its springing, and the quoins up both corners to the cornice
+		SK.color = STONE;
+		NF.box( SK, ( sN + 2.2 ) / 2, - 0.8, spr, 2.2 - sN, 0, 0.06 );
+		for ( let i = 0, y = - 0.8; y < mE - 0.1; i ++, y += 0.5 ) {
+
+			const w = i % 2 ? 0.65 : 0.95, h = Math.min( 0.48, mE - y );
+			if ( y >= spr ) NF.box( SK, sN + w / 2, y, y + h, w, 0, 0.06 );
+			NF.box( SK, sS - w / 2, y, y + h, w, 0, 0.06 );
+
+		}
+		// the door: planks in two leaves under the point
+		const r = dw + cc;
+		wood.color = lin( [ 0.24, 0.15, 0.1 ] );
+		NF.box( wood, 0, Y0, spr, 2 * dw, 0.06, 0.08 );
+		pointed( wood, 0, r, 0.08 );
+		wood.color = lin( [ 0.12, 0.08, 0.06 ] );
+		for ( const s of [ - 0.47, - 0.24, 0, 0.24, 0.47 ] ) NF.box( wood, s, Y0, spr + Math.sqrt( r * r - ( Math.abs( s ) + cc ) ** 2 ) - 0.04, s === 0 ? 0.04 : 0.02, 0.08, 0.095 );
+		// the four orders, each standing a little further out, the outer ones paler
+		const orders = [ [ 0.2, 0.12, STONE2 ], [ 0.18, 0.17, STONE ], [ 0.18, 0.22, STONE2 ], [ 0.18, 0.27, STONE ] ];
+		let r0 = r;
+		for ( const [ wd, k, col ] of orders ) {
+
+			SK.color = col;
+			pointed( SK, r0, r0 + wd, k );
+			for ( const sd of [ - 1, 1 ] ) NF.box( SK, sd * ( r0 - cc + wd / 2 ), Y0, spr, wd, 0.06, k );
+			r0 += wd;
+
+		}
+		// the slim columns in the jambs' angles, their foliage capitals and bases
+		SK.color = lin( [ 0.76, 0.7, 0.58 ] );
+		for ( const sd of [ - 1, 1 ] ) for ( const j of [ 0, 1, 2 ] ) {
+
+			const q = nAt( sd * ( dw + 0.2 + j * 0.18 ), Y0, 0.12 + j * 0.05 + 0.07 );
+			lathe( SK, q[ 0 ], q[ 2 ], q[ 1 ], [ [ 0.1, 0 ], [ 0.1, 0.2 ], [ 0.065, 0.26 ], [ 0.065, 1.75 ], [ 0.12, 1.82 ], [ 0.12, 2.05 ], [ 0, 2.05 ] ], 8 );
+
+		}
+		// the threshold's landing and the steps down to the Largo, past the north corner
+		SK.color = lin( [ 0.66, 0.62, 0.54 ] );
+		for ( const [ top, out, w ] of [ [ Y0, 0.8, 3.4 ], [ Y0 - 0.3, 1.25, 4.0 ], [ Y0 - 0.6, 1.7, 4.6 ] ] ) NF.box( SK, - 0.4, - 0.8, top, w, 0, out );
+		// the bench along the foot south of the steps
+		SK.color = lin( [ 0.7, 0.66, 0.58 ] );
+		NF.box( SK, ( 2.2 + sS ) / 2, - 0.8, 0.85, sS - 2.2, 0, 0.32 );
+		// over the arch: a round-headed slit window in a stone frame, south of the axis, and a tablet on it
+		SK.color = STONE;
+		NF.box( SK, 1.45, 4.9, 6.3, 0.75, 0, 0.1 );
+		NF.ring( SK, 1.45, 6.3, 0, 0.375, 0.1, 8 );
+		NF.box( SK, 0, 5.05, 5.65, 1.1, 0, 0.08 );
+		paint.color = DARK;
+		NF.box( paint, 1.45, 5.05, 6.35, 0.12, 0.1, 0.12 );
+		// the cornice on its corbels at the eave, a little past the corners, the gable's coping and its cross
+		SK.color = STONE2;
+		for ( let s = sN + 0.35; s < sS - 0.2; s += 0.56 ) NF.box( SK, s, mE - 0.62, mE - 0.28, 0.2, 0, 0.32 );
+		SK.color = STONE;
+		NF.box( SK, ( sN + sS ) / 2, mE - 0.28, mE, ML + 0.4, 0, 0.42 );
+		plaster.color = WHITE;
+		NF.band( plaster, [ [ sN - 0.1, mE + 0.02 ], [ ( sN + sS ) / 2, mE + mR + 0.08 ], [ sS + 0.1, mE + 0.02 ] ], 0.3, 0.1 );
+		SK.color = STONE2;
+		const ms = ( sN + sS ) / 2;
+		NF.box( SK, ms, mE + mR, mE + mR + 0.35, 0.45, - 0.15, 0.15 );
+		NF.box( SK, ms, mE + mR + 0.35, mE + mR + 1.25, 0.13, - 0.06, 0.07 );
+		NF.box( SK, ms, mE + mR + 0.8, mE + mR + 0.93, 0.55, - 0.06, 0.07 );
 
 		for ( const [ K, name ] of [ [ SK, 'sao-pedro-church-stone' ], [ paint, 'sao-pedro-church-paint' ], [ plaster, 'sao-pedro-church-plaster' ], [ wood, 'sao-pedro-church-door' ] ] ) {
 

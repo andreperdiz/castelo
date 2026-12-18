@@ -126,7 +126,7 @@ const PARTS = {
 const TELHEIRO = { wall: [ [ - 10.44, - 60.88 ], [ 5.86, - 58.78 ] ], depth: 2.2, floor: 59.2 };
 // the ridge's direction (x, z) where the footprint's box would turn it the other way: the annex's along its front
 // (and the house before the Torre Albarrã: its eave along its front to the square, photo references/...-1636-a8f2c683-...)
-const RIDGE = { 298877313: [ 0.13, 0.99 ], '298856006n': [ 0.207, 0.978 ], '299063419a': [ 0, 1 ], '299063419c': [ 0, 1 ], '147555812n': [ 1, 0 ], '147555812c': [ 1, 0 ], '147555812a': [ 1, 0 ], '147555812s': [ 1, 0 ], '298904918n': [ 1, 0 ], '298904918a': [ 1, 0 ], '298904918e': [ 1, 0 ] };
+const RIDGE = { 298877313: [ 0.13, 0.99 ], '298856006n': [ 0.207, 0.978 ], '299063419a': [ 0, 1 ], '299063419c': [ 0, 1 ], '147555812n': [ 1, 0 ], '147555812c': [ 1, 0 ], '147555812a': [ 1, 0 ], '147555812s': [ 1, 0 ], '298904918n': [ 1, 0 ], '298904918a': [ 1, 0 ], '298904918e': [ 1, 0 ], 299062991: [ 0.976, 0.218 ] };
 // (and these keep that outline: the walls' clear lines would push their street corners in behind the curtain)
 const KEEP_OUTLINE = new Set( [ 299072134, 299064033, '298856006n', '298856006r', '298856006e', '298904918n', '298904918a', '298904918e' ] );
 // (and these keep their corners on OSM's street lines too: the Misericórdia's on the old Praça line by the stair)
@@ -166,7 +166,9 @@ const PAINT = { 298902328: [ 0.08, 0.2, 0.72 ],
 	// behind Praça de Santa Maria's terrace (photo references/...-1113-...): window surrounds of grey stone
 	299063325: [ 0.7, 0.66, 0.58 ], '299063419a': [ 0.93, 0.92, 0.89 ], '299063419b': [ 0.7, 0.66, 0.58 ], '299063419d': [ 0.7, 0.66, 0.58 ], '299063419e': [ 0.7, 0.66, 0.58 ], 298877060: [ 0.88, 0.66, 0.2 ], '147555812n': [ 0.82, 0.72, 0.55 ], '147555812a': [ 0.82, 0.72, 0.55 ], '147555812s': [ 0.82, 0.72, 0.55 ], '147555812e': [ 0.82, 0.72, 0.55 ], '147555812c': [ 0.6, 0.58, 0.53 ], '299063419c': [ 0.7, 0.66, 0.58 ],
 	// São Pedro's black painted bands and foot (Walls._saoPedroChurch carries them up the front)
-	'298904918n': [ 0.05, 0.05, 0.05 ], '298904918a': [ 0.05, 0.05, 0.05 ], '298904918e': [ 0.05, 0.05, 0.05 ] };
+	'298904918n': [ 0.05, 0.05, 0.05 ], '298904918a': [ 0.05, 0.05, 0.05 ], '298904918e': [ 0.05, 0.05, 0.05 ],
+	// the Capela de São Martinho across the Largo: a foot of grey stone
+	299062991: [ 0.7, 0.66, 0.58 ] };
 // where a street passes under a house (PASSAGES), a wing's own paint, by a point in it: the Arco da Cadeia's
 // wing along the outside stair below it, a dark foot (photo from under the arch, references/...-1357-... below)
 const WING_PAINT = { 299069498: [ [ [ 59.79, - 6.83 ], [ 0.16, 0.16, 0.17 ] ], [ [ 54.24, - 8.49 ], [ 0.16, 0.16, 0.17 ] ],
@@ -203,6 +205,9 @@ const EAVE = { 299088554: 43.2, 299088587: 43.5,
 	'147555812n': 65.5, '147555812a': 63.1, '147555812s': 63.1, '147555812e': 63.4, '147555812c': CH.eave,
 	// São Pedro: the nave's eave nine metres over the Largo, the annexes lower
 	'298904918n': 61.6, '298904918a': 58.5, '298904918e': 57.5,
+	// the Capela de São Martinho across the Largo (photo references/...-1258-...): its cornice seven metres over it,
+	// gabled to it
+	299062991: 60.2,
 	// and the ones behind them, on the lane up to Rua Dom Antão Moniz and on that street: only sky shows over the
 	// white house's roof in the photo
 	299065370: 66.4, 299065511: 70.0, 299065556: 71.5 }; // (the first still a storey over its upper lane)
@@ -228,7 +233,9 @@ const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5
 	// (Town._cadeiaStair)
 	299069452: [ [ 44.5, - 14.05 ] ],
 	// and São Pedro's front to the Largo and its south flank (Walls._saoPedroChurch: portal, janelão, tall windows)
-	'298904918n': [ [ - 4.3, 75 ], [ - 4.1, 84 ], [ 10, 89 ], [ 20, 89 ] ] };
+	'298904918n': [ [ - 4.3, 75 ], [ - 4.1, 84 ], [ 10, 89 ], [ 20, 89 ] ],
+	// and the Capela de São Martinho's gabled front to it, the Gothic portal (both halves: the ridge splits it)
+	299062991: [ [ - 13.825, 78.1 ], [ - 14.675, 81.9 ] ] };
 const STOREYS = { 298902328: 2, 298856964: 2, // (the GNR's post: two storeys over the house before the tower, photo references/...-1636-)
 	// Casa da Picva, outside Porta Este: one storey (photos references/...-img-4392, -inicio-de-rua-...)
 	299088208: 1,
