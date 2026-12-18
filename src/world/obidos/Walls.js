@@ -4965,27 +4965,66 @@ export class Walls {
 		};
 
 		// the dark foot along the front, and the black-framed panel on its north half, from the corner up to the
-		// tower's cornice (paint, not stone)
+		// tower's cornice (paint, not stone): open at the bottom, its sides running down into the foot
 		paint.color = BLACK;
 		box( paint, 0, - 0.3, 0.9, FL, 0, 0.06 );
-		panel( F, - 6.05, 4.7, 1.1, 9.1, 0.75 );
+		panel( F, - 6.05, 4.7, 0.9, 9.1, 0.75, 0 );
+		// the north corner, where the plaster has fallen off the stone quoins
+		SK.color = lin( [ 0.7, 0.67, 0.6 ] );
+		for ( let i = 0, y = 0.9; y < 6.4; i ++, y += 0.46 ) {
 
-		// the portal: pale stone surround, round-arched wooden door, a small pediment and cross over it
+			const w = i % 2 ? 0.3 : 0.48;
+			box( SK, - 8.4 + w / 2, y, y + 0.44, w, 0.05, 0.08 );
+
+		}
+
+		// the portal: a straight-headed wooden door of raised panels in a moulded stone frame, a cornice over it,
+		// and on that a broken pediment of scrolls with two finials, a raised hood in the middle and the cross
+		const dW = 1.9, dH = 3.6, cY = 4.23;
 		SK.color = STONE;
-		box( SK, portal, 0, 4.3, 3.4, 0, 0.16 );
-		wood.color = lin( [ 0.3, 0.17, 0.1 ] );
-		box( wood, portal, 0, 2.9, 1.9, 0.16, 0.2 );
-		ring( wood, portal, 2.9, 0, 0.95, 0.2 );
-		wood.color = lin( [ 0.22, 0.11, 0.07 ] );
-		box( wood, portal, 0, 2.9, 0.05, 0.2, 0.22 );
+		box( SK, portal, 0, cY, 3.4, 0, 0.16 );
+		wood.color = lin( [ 0.17, 0.11, 0.08 ] );
+		box( wood, portal, 0, dH, dW, 0.16, 0.2 );
+		wood.color = lin( [ 0.22, 0.14, 0.1 ] ); // the raised panels, two to a leaf and one over each
+		for ( const sd of [ - 1, 1 ] ) {
+
+			const s = portal + sd * dW / 4;
+			for ( const [ y0, y1 ] of [ [ 0.35, 1.45 ], [ 1.65, 2.75 ], [ 2.95, 3.4 ] ] ) box( wood, s, y0, y1, dW / 2 - 0.36, 0.2, 0.23 );
+
+		}
+		wood.color = lin( [ 0.16, 0.09, 0.06 ] );
+		box( wood, portal, 0, dH, 0.04, 0.2, 0.235 );
 		SK.color = STONE2;
-		ring( SK, portal, 2.9, 0.95, 1.22, 0.22 );
-		for ( const sd of [ - 1, 1 ] ) box( SK, portal + sd * 1.08, 0, 2.9, 0.28, 0.16, 0.24 );
+		for ( const sd of [ - 1, 1 ] ) box( SK, portal + sd * ( dW / 2 + 0.14 ), 0, dH + 0.28, 0.28, 0.16, 0.24 );
+		box( SK, portal, dH, dH + 0.28, dW + 0.56, 0.16, 0.24 );
+		for ( const sd of [ - 1, 1 ] ) box( SK, portal + sd * 1.5, cY - 0.6, cY, 0.3, 0.16, 0.34 ); // the consoles under the cornice
 		SK.color = STONE;
-		box( SK, portal, 4.3, 4.55, 3.8, 0, 0.3 );
-		SK.quadFacing( W( portal - 1.7, 4.55, 0.28 ), W( portal + 1.7, 4.55, 0.28 ), W( portal, 5.35, 0.28 ), W( portal, 5.35, 0.28 ), face );
-		box( SK, portal, 5.35, 5.95, 0.12, 0.18, 0.3 );
-		box( SK, portal, 5.68, 5.8, 0.5, 0.18, 0.3 );
+		box( SK, portal, cY, cY + 0.27, 3.8, 0, 0.42 );
+		box( SK, portal, cY + 0.27, cY + 0.5, 2.8, 0, 0.24 );
+		const pY = cY + 0.5;
+		for ( const sd of [ - 1, 1 ] ) {
+
+			ring( SK, portal + sd * 1.15, pY + 0.2, 0.08, 0.22, 0.2, 8, 0, 2 * Math.PI ); // the scrolls at the ends
+			F.bar( SK, portal + sd * 1.15, pY + 0.4, portal + sd * 0.5, pY + 0.62, 0.16, 0.2 ); // the broken rakes
+			const q = W( portal + sd * 0.78, pY, 0.12 );
+			lathe( SK, q[ 0 ], q[ 2 ], q[ 1 ], [ [ 0.11, 0 ], [ 0.11, 0.14 ], [ 0.05, 0.2 ], [ 0.08, 0.28 ], [ 0.03, 0.62 ], [ 0, 0.7 ] ], 6 );
+
+		}
+		box( SK, portal, pY, pY + 0.55, 0.9, 0.04, 0.22 );
+		ring( SK, portal, pY + 0.55, 0, 0.45, 0.22, 10 ); // the hood, up to pY + 1
+		box( SK, portal, pY + 1, pY + 1.55, 0.12, 0.05, 0.19 );
+		box( SK, portal, pY + 1.26, pY + 1.38, 0.44, 0.05, 0.19 );
+		// the rough stones of an older doorway either side of it, and a carved stone tablet south of it
+		SK.color = lin( [ 0.7, 0.67, 0.6 ] );
+		for ( const sd of [ - 1, 1 ] ) {
+
+			for ( let i = 0, y = 0.9; y < 3.3; i ++, y += 0.42 ) box( SK, portal + sd * ( 1.83 + ( i % 2 ? 0.05 : 0.12 ) ), y, y + 0.4, i % 2 ? 0.3 : 0.5, 0.04, 0.12 );
+
+		}
+		SK.color = STONE;
+		box( SK, portal + 3.0, 1.55, 2.4, 0.8, 0, 0.1 );
+		SK.color = STONE2;
+		box( SK, portal + 3.0, 1.7, 2.25, 0.5, 0.1, 0.12 );
 
 		// the janelão over the portal: tall, round-headed, in a broad pale stone frame, barred in squares, a fan of
 		// bars in its head
@@ -5029,7 +5068,7 @@ export class Walls {
 		box( plaster, ( S0 + S1 ) / 2, 8.6, CY1, S1 - S0, - 0.25, 0.03 );
 		box( plaster, BS, CY1, 14.8, SU1 - S0, - 0.25, 0.03 );
 		const FU = frameOn( [ XC, TZU ], [ 1, 0 ], [ 0, 1 ] ); // the belfry stage's flank (s east)
-		panel( F, ( S0 + S1 ) / 2, S1 - S0, 1.1, CY, 0.75 );
+		panel( F, ( S0 + S1 ) / 2, S1 - S0, 0.9, CY, 0.75, 0 );
 		panel( F, BS, SU1 - S0, CY1, 14.8, 0.55, 0, 0.03 );
 		panel( FU, 0, TX1 - TX0, CY1, 14.8, 0.55, 0 );
 		// the lower flank (the nave's wall, Town's): black bands up its corners, the dark foot
