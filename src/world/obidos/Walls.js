@@ -5026,6 +5026,38 @@ export class Walls {
 		SK.color = STONE2;
 		box( SK, portal + 3.0, 1.7, 2.25, 0.5, 0.1, 0.12 );
 
+		// before the portal (photo references/...-1304-...): a forecourt of big worn flagstones from the old
+		// doorway's stones to past the tablet, the door's threshold stone, and a line of round-topped stone
+		// bollards along its outer edge, on along the front both ways
+		const fA = portal - 2.5, fB = portal + 3.6; // the forecourt's ends along the front
+		for ( let k = 0, j = 0; k < 4.3; k += 0.9, j ++ ) for ( let s0 = fA - ( j % 2 ? 0.6 : 0 ); s0 < fB; s0 += 1.2 ) {
+
+			const a = Math.max( fA, s0 ), b = Math.min( fB, s0 + 1.2 );
+			if ( b - a < 0.1 ) continue;
+			// (its top following the Largo's slope corner by corner, a little proud of the cobbles)
+			const c = [ [ a + 0.015, k + 0.015 ], [ b - 0.015, k + 0.015 ], [ b - 0.015, k + 0.885 ], [ a + 0.015, k + 0.885 ] ].map( ( [ ss, kk ] ) => {
+
+				const q = W( ss, 0, kk );
+				return [ q[ 0 ], T.heightAt( q[ 0 ], q[ 2 ] ) + 0.05, q[ 2 ] ];
+
+			} );
+			const v = 0.62 + ( ( ( s0 * 7.3 + k * 3.1 ) % 1 + 1 ) % 1 ) * 0.1;
+			SK.color = lin( [ v, v * 0.97, v * 0.9 ] );
+			SK.quadFacing( c[ 0 ], c[ 1 ], c[ 2 ], c[ 3 ], [ 0, 1, 0 ] );
+			box( SK, ( a + b ) / 2, Math.min( ...c.map( ( p ) => p[ 1 ] ) ) - G - 0.4, Math.min( ...c.map( ( p ) => p[ 1 ] ) ) - G - 0.005, b - a - 0.03, k + 0.015, k + 0.885 );
+
+		}
+		SK.color = STONE2;
+		box( SK, portal, - 0.3, 0.14, 3.4, 0, 0.75 );
+		SK.color = lin( [ 0.74, 0.71, 0.64 ] );
+		for ( let s = portal - 7.6; s < portal + 8; s += 1.9 ) {
+
+			const q = W( s, 0, 4.55 ), g = T.heightAt( q[ 0 ], q[ 2 ] );
+			lathe( SK, q[ 0 ], q[ 2 ], g - 0.3, [ [ 0.14, 0 ], [ 0.14, 0.92 ], [ 0.12, 1.0 ], [ 0.07, 1.06 ], [ 0, 1.08 ] ], 8 );
+			this.colliders.addBox( new Vector3( q[ 0 ], g + 0.4, q[ 2 ] ), new Vector3( 0.14, 0.4, 0.14 ), 0, { walkable: false, tag: 'bollard' } );
+
+		}
+
 		// the janelão over the portal: tall, round-headed, in a broad pale stone frame, barred in squares, a fan of
 		// bars in its head
 		const jw = 1.0, jy0 = 6.9, jsp = 9.7; // the glass's half width, its sill, its springing
