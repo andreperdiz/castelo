@@ -5482,7 +5482,7 @@ export class Walls {
 
 		// from the Largo up the church's north side (photo references/...-1512-...): the annex's low west end,
 		// whitewashed over its black foot, a stone strip up its corner, a planked door in a broad stone frame up one
-		// step, an azulejo panel of the Virgin beside it, a wooden bin in the corner by the nave; on the nave's
+		// step, an azulejo panel of the Virgin beside it; on the nave's
 		// north wall a tall round-headed side door in a frame of pale stone, panelled, a fanlight over its leaves
 		{
 
@@ -5514,14 +5514,6 @@ export class Walls {
 			WF.ring( paint, 1.06, 2.07, 0.2, 0.26, 0.02, 12, 0, 2 * Math.PI );
 			WF.box( paint, 1.06, 1.82, 2.3, 0.12, 0.015, 0.02 );
 			WF.box( paint, 1.06, 2.3, 2.38, 0.08, 0.015, 0.02 );
-			// the bin in the corner: upright slats of pale pine
-			const bg = Math.min( T.heightAt( 8.9, 70.9 ), T.heightAt( 8.4, 71.8 ) ) - WG;
-			wood.color = lin( [ 0.85, 0.55, 0.28 ] );
-			WF.box( wood, 3.95, bg, bg + 1.3, 1.0, 0.15, 1.15 );
-			wood.color = lin( [ 0.66, 0.4, 0.18 ] );
-			for ( let sv = 3.5; sv < 4.45; sv += 0.1 ) WF.box( wood, sv, bg, bg + 1.28, 0.02, 1.15, 1.16 );
-			const bc = WF.at( 3.95, bg + 0.65, 0.65 );
-			this.colliders.addBox( new Vector3( bc[ 0 ], bc[ 1 ], bc[ 2 ] ), new Vector3( 0.5, 0.65, 0.5 ), wyaw, { walkable: false, tag: 'bin' } );
 
 			// the nave's north side door: s east along the wall from the front's corner, k out (north)
 			const nd = [ 14, 0.1 ].map( ( v ) => v / Math.hypot( 14, 0.1 ) ), xs = 6.5, NG = T.heightAt( - 4.5 + xs, 71.6 );
@@ -5545,6 +5537,56 @@ export class Walls {
 			NW.box( wood, xs, 2.25, 2.33, 2 * ow, 0.03, 0.06 ); // the fanlight's transom
 			NW.box( wood, xs, y0, 2.25, 0.04, 0.03, 0.06 );
 			for ( const sd of [ - 1, 1 ] ) for ( const [ a, b ] of [ [ 0.45, 1.25 ], [ 1.4, 2.1 ] ] ) NW.box( wood, xs + sd * ow / 2, y0 + a, y0 + b, ow - 0.2, 0.03, 0.05 );
+
+			// (and from across the Largo São João de Deus, photo references/...-1518-...) over the door a broken
+			// pediment of stone on a short cornice, a tablet in it; high on the wall a tall barred window in a stone
+			// frame with a scrolled head, a small one west of it, a shallow square niche low by the front's corner;
+			// and the wooden bin against the wall east of the door, upright slats of pale pine
+			SK.color = lin( [ 0.8, 0.76, 0.66 ] );
+			const pb = spr2 + ow + 0.3;
+			NW.box( SK, xs, pb - 0.14, pb, 2 * ow + 0.9, 0, 0.14 );
+			NW.bar( SK, xs - ow - 0.45, pb, xs, pb + 0.62, 0.14, 0.12 );
+			NW.bar( SK, xs, pb + 0.62, xs + ow + 0.45, pb, 0.14, 0.12 );
+			NW.box( SK, xs, pb + 0.04, pb + 0.4, 0.5, 0, 0.07 );
+			for ( const sd of [ - 1, 1 ] ) NW.box( SK, xs + sd * ( ow + 0.14 ), spr2, pb - 0.14, 0.28, 0, 0.1 ); // (the frame up to it)
+			const win = ( sc, y0w, y1w, w, head ) => {
+
+				SK.color = lin( [ 0.8, 0.77, 0.69 ] );
+				for ( const sd of [ - 1, 1 ] ) NW.box( SK, sc + sd * ( w / 2 + 0.11 ), y0w - 0.12, y1w + 0.12, 0.22, 0, 0.08 );
+				NW.box( SK, sc, y1w, y1w + 0.22, w + 0.44, 0, 0.08 );
+				NW.box( SK, sc, y0w - 0.16, y0w, w + 0.55, 0, 0.14 );
+				if ( head ) {
+
+					NW.ring( SK, sc, y1w + 0.22, 0, w / 2 + 0.1, 0.08, 10 );
+					NW.box( SK, sc, y1w + 0.22 + w / 2 + 0.05, y1w + 0.4 + w / 2, 0.3, 0, 0.1 );
+
+				}
+				paint.color = DARK;
+				NW.box( paint, sc, y0w, y1w, w, 0, 0.02 );
+				paint.color = IRON;
+				for ( let k = 1; k < 3; k ++ ) NW.box( paint, sc - w / 2 + w * k / 3, y0w, y1w, 0.03, 0.03, 0.06 );
+				for ( let y = y0w + ( y1w - y0w ) / 4; y < y1w - 0.05; y += ( y1w - y0w ) / 4 ) NW.box( paint, sc, y - 0.015, y + 0.015, w, 0.03, 0.06 );
+
+			};
+			win( xs + 0.4, 5.75, 7.85, 1.1, true );
+			win( xs - 3.5, 5.75, 6.75, 0.6, false );
+			// the niche: a shallow recess, its back a little greyer
+			plaster.color = lin( [ 0.85, 0.84, 0.8 ] );
+			NW.box( plaster, 1.35, 2.6, 3.55, 0.85, - 0.02, 0.005 );
+			plaster.color = WHITE;
+			NW.box( plaster, 1.35, 2.52, 2.6, 1.01, 0, 0.06 );
+			NW.box( plaster, 1.35, 3.55, 3.61, 1.01, 0, 0.035 );
+			for ( const sd of [ - 1, 1 ] ) NW.box( plaster, 1.35 + sd * 0.475, 2.6, 3.55, 0.06, 0, 0.035 );
+			// the bin
+			const bs = 9.8, bg = Math.min( T.heightAt( 4.7, 71.0 ), T.heightAt( 5.9, 71.0 ) ) - NG;
+			wood.color = lin( [ 0.85, 0.55, 0.28 ] );
+			NW.box( wood, bs, bg, bg + 1.28, 1.15, 0.05, 0.95 );
+			wood.color = lin( [ 0.66, 0.4, 0.18 ] );
+			for ( let sv = bs - 0.53; sv < bs + 0.56; sv += 0.1 ) NW.box( wood, sv, bg, bg + 1.26, 0.02, 0.95, 0.96 );
+			paint.color = lin( [ 0.92, 0.92, 0.9 ] );
+			NW.box( paint, bs - 0.3, bg + 0.75, bg + 1.15, 0.28, 0.96, 0.965 );
+			const bc = NW.at( bs, bg + 0.65, 0.5 );
+			this.colliders.addBox( new Vector3( bc[ 0 ], bc[ 1 ], bc[ 2 ] ), new Vector3( 0.58, 0.65, 0.45 ), nyaw, { walkable: false, tag: 'bin' } );
 
 		}
 

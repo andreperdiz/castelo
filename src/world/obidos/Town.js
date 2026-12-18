@@ -477,6 +477,8 @@ export class Town {
 					const { px, pz, nx, nz } = wall;
 					// (not on São Tiago's front: it has its own, by the right window, Walls._saoTiagoChurch)
 					if ( Math.hypot( px + 10.3, pz + 170.5 ) < 6 ) continue;
+					// (nor on São Pedro's north wall or its annex's end to the Largo: none in the photos, -1512- and -1518-)
+					if ( pz > 67 && pz < 72.4 && px > - 4.3 && px < 10 ) continue;
 					const g = T.heightAt( px + nx, pz + nz );
 					const lx = px + nx * 0.32, lz = pz + nz * 0.32, ly = g + 3.3;
 					placed.push( [ x, z ] );
