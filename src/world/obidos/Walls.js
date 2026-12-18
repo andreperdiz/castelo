@@ -4881,17 +4881,17 @@ export class Walls {
 		const U = [ ( P1[ 0 ] - P0[ 0 ] ) / FL, ( P1[ 1 ] - P0[ 1 ] ) / FL ], N = [ - U[ 1 ], U[ 0 ] ]; // (N: out, to the Largo)
 		const uC = FL / 2, face = [ N[ 0 ], 0, N[ 1 ] ];
 		const G = T.heightAt( - 6, 80 ), EAVE = 61.6;
-		// a face to build on, through O along D, out along Nd: s along it, y over the Largo, k out from it
-		const frameOn = ( O, D, Nd ) => {
+		// a face to build on, through O along D, out along Nd: s along it, y over base (the Largo), k out from it
+		const frameOn = ( O, D, Nd, base = G ) => {
 
 			const yw = Math.atan2( - D[ 1 ], D[ 0 ] ), f = [ Nd[ 0 ], 0, Nd[ 1 ] ];
-			const at = ( s, y, k ) => [ O[ 0 ] + D[ 0 ] * s + Nd[ 0 ] * k, G + y, O[ 1 ] + D[ 1 ] * s + Nd[ 1 ] * k ];
+			const at = ( s, y, k ) => [ O[ 0 ] + D[ 0 ] * s + Nd[ 0 ] * k, base + y, O[ 1 ] + D[ 1 ] * s + Nd[ 1 ] * k ];
 			return {
 				at,
 				box: ( K, s, y0, y1, w, k0, k1 ) => {
 
 					const Q = at( s, 0, ( k0 + k1 ) / 2 );
-					K.box( Q[ 0 ], G + ( y0 + y1 ) / 2, Q[ 2 ], w, y1 - y0, k1 - k0, yw );
+					K.box( Q[ 0 ], base + ( y0 + y1 ) / 2, Q[ 2 ], w, y1 - y0, k1 - k0, yw );
 
 				},
 				// an arch's ring in the face (a half one, or from angle a0 to a1)
@@ -4965,27 +4965,102 @@ export class Walls {
 		};
 
 		// the dark foot along the front, and the black-framed panel on its north half, from the corner up to the
-		// tower's cornice (paint, not stone)
+		// tower's cornice (paint, not stone): open at the bottom, its sides running down into the foot
 		paint.color = BLACK;
 		box( paint, 0, - 0.3, 0.9, FL, 0, 0.06 );
-		panel( F, - 6.05, 4.7, 1.1, 9.1, 0.75 );
+		panel( F, - 6.05, 4.7, 0.9, 9.1, 0.75, 0 );
+		// the north corner, where the plaster has fallen off the stone quoins
+		SK.color = lin( [ 0.7, 0.67, 0.6 ] );
+		for ( let i = 0, y = 0.9; y < 6.4; i ++, y += 0.46 ) {
 
-		// the portal: pale stone surround, round-arched wooden door, a small pediment and cross over it
+			const w = i % 2 ? 0.3 : 0.48;
+			box( SK, - 8.4 + w / 2, y, y + 0.44, w, 0.05, 0.08 );
+
+		}
+
+		// the portal: a straight-headed wooden door of raised panels in a moulded stone frame, a cornice over it,
+		// and on that a broken pediment of scrolls with two finials, a raised hood in the middle and the cross
+		const dW = 1.9, dH = 3.6, cY = 4.23;
 		SK.color = STONE;
-		box( SK, portal, 0, 4.3, 3.4, 0, 0.16 );
-		wood.color = lin( [ 0.3, 0.17, 0.1 ] );
-		box( wood, portal, 0, 2.9, 1.9, 0.16, 0.2 );
-		ring( wood, portal, 2.9, 0, 0.95, 0.2 );
-		wood.color = lin( [ 0.22, 0.11, 0.07 ] );
-		box( wood, portal, 0, 2.9, 0.05, 0.2, 0.22 );
+		box( SK, portal, 0, cY, 3.4, 0, 0.16 );
+		wood.color = lin( [ 0.17, 0.11, 0.08 ] );
+		box( wood, portal, 0, dH, dW, 0.16, 0.2 );
+		wood.color = lin( [ 0.22, 0.14, 0.1 ] ); // the raised panels, two to a leaf and one over each
+		for ( const sd of [ - 1, 1 ] ) {
+
+			const s = portal + sd * dW / 4;
+			for ( const [ y0, y1 ] of [ [ 0.35, 1.45 ], [ 1.65, 2.75 ], [ 2.95, 3.4 ] ] ) box( wood, s, y0, y1, dW / 2 - 0.36, 0.2, 0.23 );
+
+		}
+		wood.color = lin( [ 0.16, 0.09, 0.06 ] );
+		box( wood, portal, 0, dH, 0.04, 0.2, 0.235 );
 		SK.color = STONE2;
-		ring( SK, portal, 2.9, 0.95, 1.22, 0.22 );
-		for ( const sd of [ - 1, 1 ] ) box( SK, portal + sd * 1.08, 0, 2.9, 0.28, 0.16, 0.24 );
+		for ( const sd of [ - 1, 1 ] ) box( SK, portal + sd * ( dW / 2 + 0.14 ), 0, dH + 0.28, 0.28, 0.16, 0.24 );
+		box( SK, portal, dH, dH + 0.28, dW + 0.56, 0.16, 0.24 );
+		for ( const sd of [ - 1, 1 ] ) box( SK, portal + sd * 1.5, cY - 0.6, cY, 0.3, 0.16, 0.34 ); // the consoles under the cornice
 		SK.color = STONE;
-		box( SK, portal, 4.3, 4.55, 3.8, 0, 0.3 );
-		SK.quadFacing( W( portal - 1.7, 4.55, 0.28 ), W( portal + 1.7, 4.55, 0.28 ), W( portal, 5.35, 0.28 ), W( portal, 5.35, 0.28 ), face );
-		box( SK, portal, 5.35, 5.95, 0.12, 0.18, 0.3 );
-		box( SK, portal, 5.68, 5.8, 0.5, 0.18, 0.3 );
+		box( SK, portal, cY, cY + 0.27, 3.8, 0, 0.42 );
+		box( SK, portal, cY + 0.27, cY + 0.5, 2.8, 0, 0.24 );
+		const pY = cY + 0.5;
+		for ( const sd of [ - 1, 1 ] ) {
+
+			ring( SK, portal + sd * 1.15, pY + 0.2, 0.08, 0.22, 0.2, 8, 0, 2 * Math.PI ); // the scrolls at the ends
+			F.bar( SK, portal + sd * 1.15, pY + 0.4, portal + sd * 0.5, pY + 0.62, 0.16, 0.2 ); // the broken rakes
+			const q = W( portal + sd * 0.78, pY, 0.12 );
+			lathe( SK, q[ 0 ], q[ 2 ], q[ 1 ], [ [ 0.11, 0 ], [ 0.11, 0.14 ], [ 0.05, 0.2 ], [ 0.08, 0.28 ], [ 0.03, 0.62 ], [ 0, 0.7 ] ], 6 );
+
+		}
+		box( SK, portal, pY, pY + 0.55, 0.9, 0.04, 0.22 );
+		ring( SK, portal, pY + 0.55, 0, 0.45, 0.22, 10 ); // the hood, up to pY + 1
+		box( SK, portal, pY + 1, pY + 1.55, 0.12, 0.05, 0.19 );
+		box( SK, portal, pY + 1.26, pY + 1.38, 0.44, 0.05, 0.19 );
+		// the rough stones of an older doorway either side of it, and a carved stone tablet south of it
+		SK.color = lin( [ 0.7, 0.67, 0.6 ] );
+		for ( const sd of [ - 1, 1 ] ) {
+
+			for ( let i = 0, y = 0.9; y < 3.3; i ++, y += 0.42 ) box( SK, portal + sd * ( 1.83 + ( i % 2 ? 0.05 : 0.12 ) ), y, y + 0.4, i % 2 ? 0.3 : 0.5, 0.04, 0.12 );
+
+		}
+		SK.color = STONE;
+		box( SK, portal + 3.0, 1.55, 2.4, 0.8, 0, 0.1 );
+		SK.color = STONE2;
+		box( SK, portal + 3.0, 1.7, 2.25, 0.5, 0.1, 0.12 );
+
+		// before the portal (photo references/...-1304-...): a forecourt of big worn flagstones from the old
+		// doorway's stones to past the tablet, the door's threshold stone, and a line of round-topped stone
+		// bollards along its outer edge, on along the front both ways
+		const fA = portal - 2.5, fB = portal + 3.6; // the forecourt's ends along the front
+		for ( let k = 0, j = 0; k < 4.3; k += 0.9, j ++ ) for ( let s0 = fA - ( j % 2 ? 0.6 : 0 ); s0 < fB; s0 += 1.2 ) {
+
+			const a = Math.max( fA, s0 ), b = Math.min( fB, s0 + 1.2 );
+			if ( b - a < 0.1 ) continue;
+			// (its top following the Largo's slope corner by corner, a little proud of the cobbles)
+			const c = [ [ a + 0.015, k + 0.015 ], [ b - 0.015, k + 0.015 ], [ b - 0.015, k + 0.885 ], [ a + 0.015, k + 0.885 ] ].map( ( [ ss, kk ] ) => {
+
+				const q = W( ss, 0, kk );
+				return [ q[ 0 ], T.heightAt( q[ 0 ], q[ 2 ] ) + 0.05, q[ 2 ] ];
+
+			} );
+			const v = 0.62 + ( ( ( s0 * 7.3 + k * 3.1 ) % 1 + 1 ) % 1 ) * 0.1;
+			SK.color = lin( [ v, v * 0.97, v * 0.9 ] );
+			SK.quadFacing( c[ 0 ], c[ 1 ], c[ 2 ], c[ 3 ], [ 0, 1, 0 ] );
+			box( SK, ( a + b ) / 2, Math.min( ...c.map( ( p ) => p[ 1 ] ) ) - G - 0.4, Math.min( ...c.map( ( p ) => p[ 1 ] ) ) - G - 0.005, b - a - 0.03, k + 0.015, k + 0.885 );
+
+		}
+		SK.color = STONE2;
+		box( SK, portal, - 0.3, 0.14, 3.4, 0, 0.75 );
+		SK.color = lin( [ 0.74, 0.71, 0.64 ] );
+		const bollard = ( s, k ) => {
+
+			const q = W( s, 0, k ), g = T.heightAt( q[ 0 ], q[ 2 ] );
+			lathe( SK, q[ 0 ], q[ 2 ], g - 0.3, [ [ 0.14, 0 ], [ 0.14, 0.92 ], [ 0.12, 1.0 ], [ 0.07, 1.06 ], [ 0, 1.08 ] ], 8 );
+			this.colliders.addBox( new Vector3( q[ 0 ], g + 0.4, q[ 2 ] ), new Vector3( 0.14, 0.4, 0.14 ), 0, { walkable: false, tag: 'bollard' } );
+
+		};
+		// the row stops short at both ends; past each end one stands alone nearer the wall (the user's drawings)
+		for ( let s = portal - 3.8; s < portal + 7; s += 1.9 ) bollard( s, 4.55 );
+		bollard( portal - 5.5, 3.0 );
+		bollard( portal + 6.9, 3.0 );
 
 		// the janelão over the portal: tall, round-headed, in a broad pale stone frame, barred in squares, a fan of
 		// bars in its head
@@ -5029,7 +5104,7 @@ export class Walls {
 		box( plaster, ( S0 + S1 ) / 2, 8.6, CY1, S1 - S0, - 0.25, 0.03 );
 		box( plaster, BS, CY1, 14.8, SU1 - S0, - 0.25, 0.03 );
 		const FU = frameOn( [ XC, TZU ], [ 1, 0 ], [ 0, 1 ] ); // the belfry stage's flank (s east)
-		panel( F, ( S0 + S1 ) / 2, S1 - S0, 1.1, CY, 0.75 );
+		panel( F, ( S0 + S1 ) / 2, S1 - S0, 0.9, CY, 0.75, 0 );
 		panel( F, BS, SU1 - S0, CY1, 14.8, 0.55, 0, 0.03 );
 		panel( FU, 0, TX1 - TX0, CY1, 14.8, 0.55, 0 );
 		// the lower flank (the nave's wall, Town's): black bands up its corners, the dark foot
@@ -5098,6 +5173,420 @@ export class Walls {
 			paint.box( x, G + gy + 5.5, 89.12, 1.15, 3.1, 0.08, 0 );
 			SK.color = STONE2;
 			for ( const dx of [ - 0.3, 0, 0.3 ] ) SK.box( x + dx, G + gy + 5.5, 89.17, 0.05, 3.1, 0.05, 0 );
+
+		}
+
+		// across the Largo, the Capela de São Martinho's front to it (photos references/...-1245-... and -1258-...):
+		// whitewashed between quoined corners, its Gothic portal up three worn steps (a pointed planked door under
+		// four moulded orders on slim columns, in a field of bare stone running into the north corner's quoins), a
+		// stone bench along the foot south of the steps, a slit window and a tablet over the arch, a cornice on a
+		// row of corbels at the eave and a stone cross on the gable (Town: its roof, the gable, the other walls).
+		// s south along the front from the portal's axis, k out (east, to the Largo)
+		const MA = [ - 13.4, 76.2 ], MB = [ - 15.1, 83.8 ], ML = Math.hypot( MB[ 0 ] - MA[ 0 ], MB[ 1 ] - MA[ 1 ] );
+		const MD = [ ( MB[ 0 ] - MA[ 0 ] ) / ML, ( MB[ 1 ] - MA[ 1 ] ) / ML ], MS = 2.8; // the axis, from the north corner
+		const MG = T.heightAt( - 12.8, 79.6 );
+		const NF = frameOn( [ MA[ 0 ] + MD[ 0 ] * MS, MA[ 1 ] + MD[ 1 ] * MS ], MD, [ MD[ 1 ], - MD[ 0 ] ], MG ), nAt = NF.at;
+		const sN = - MS, sS = ML - MS, mE = 60.2 - MG, mR = 0.45 * ML / 2; // the corners; the eave (Town's EAVE) and the gable's rise
+		const Y0 = 0.9, dw = 0.71, spr = Y0 + 2.05, ah = 0.8, cc = ( ah * ah - dw * dw ) / ( 2 * dw ); // threshold, springing, the point's rise
+		// a pointed arch's band from radius r0 to r1 about the two centres ( ± cc, spr ), k out
+		const pointed = ( K, r0, r1, k, n = 8 ) => {
+
+			const t = Math.acos( - cc / r1 );
+			NF.ring( K, cc, spr, r0, r1, k, n, t, Math.PI );
+			NF.ring( K, - cc, spr, r0, r1, k, n, 0, Math.PI - t );
+
+		};
+		// the stone: the field round the portal up to its springing, and the quoins up both corners to the cornice
+		SK.color = STONE;
+		NF.box( SK, ( sN + 2.2 ) / 2, - 0.8, spr, 2.2 - sN, 0, 0.06 );
+		for ( let i = 0, y = - 0.8; y < mE - 0.1; i ++, y += 0.5 ) {
+
+			const w = i % 2 ? 0.65 : 0.95, h = Math.min( 0.48, mE - y );
+			if ( y >= spr ) NF.box( SK, sN + w / 2, y, y + h, w, 0, 0.06 );
+			NF.box( SK, sS - w / 2, y, y + h, w, 0, 0.06 );
+
+		}
+		// the door: planks in two leaves under the point
+		const r = dw + cc;
+		wood.color = lin( [ 0.24, 0.15, 0.1 ] );
+		NF.box( wood, 0, Y0, spr, 2 * dw, 0.06, 0.08 );
+		pointed( wood, 0, r, 0.08 );
+		wood.color = lin( [ 0.12, 0.08, 0.06 ] );
+		for ( const s of [ - 0.47, - 0.24, 0, 0.24, 0.47 ] ) NF.box( wood, s, Y0, spr + Math.sqrt( r * r - ( Math.abs( s ) + cc ) ** 2 ) - 0.04, s === 0 ? 0.04 : 0.02, 0.08, 0.095 );
+		// the four orders, each standing a little further out, the outer ones paler
+		const orders = [ [ 0.2, 0.12, STONE2 ], [ 0.18, 0.17, STONE ], [ 0.18, 0.22, STONE2 ], [ 0.18, 0.27, STONE ] ];
+		let r0 = r;
+		for ( const [ wd, k, col ] of orders ) {
+
+			SK.color = col;
+			pointed( SK, r0, r0 + wd, k );
+			for ( const sd of [ - 1, 1 ] ) NF.box( SK, sd * ( r0 - cc + wd / 2 ), Y0, spr, wd, 0.06, k );
+			r0 += wd;
+
+		}
+		// the slim columns in the jambs' angles, their foliage capitals and bases
+		SK.color = lin( [ 0.76, 0.7, 0.58 ] );
+		for ( const sd of [ - 1, 1 ] ) for ( const j of [ 0, 1, 2 ] ) {
+
+			const q = nAt( sd * ( dw + 0.2 + j * 0.18 ), Y0, 0.12 + j * 0.05 + 0.07 );
+			lathe( SK, q[ 0 ], q[ 2 ], q[ 1 ], [ [ 0.1, 0 ], [ 0.1, 0.2 ], [ 0.065, 0.26 ], [ 0.065, 1.75 ], [ 0.12, 1.82 ], [ 0.12, 2.05 ], [ 0, 2.05 ] ], 8 );
+
+		}
+		// the threshold's landing and the steps down to the Largo, past the north corner
+		SK.color = lin( [ 0.66, 0.62, 0.54 ] );
+		for ( const [ top, out, w ] of [ [ Y0, 0.8, 3.4 ], [ Y0 - 0.3, 1.25, 4.0 ], [ Y0 - 0.6, 1.7, 4.6 ] ] ) NF.box( SK, - 0.4, - 0.8, top, w, 0, out );
+		// the bench along the foot south of the steps
+		SK.color = lin( [ 0.7, 0.66, 0.58 ] );
+		NF.box( SK, ( 2.2 + sS ) / 2, - 0.8, 0.85, sS - 2.2, 0, 0.32 );
+		// over the arch: a round-headed slit window in a stone frame, south of the axis, and a tablet on it
+		SK.color = STONE;
+		NF.box( SK, 1.45, 4.9, 6.3, 0.75, 0, 0.1 );
+		NF.ring( SK, 1.45, 6.3, 0, 0.375, 0.1, 8 );
+		NF.box( SK, 0, 5.05, 5.65, 1.1, 0, 0.08 );
+		paint.color = DARK;
+		NF.box( paint, 1.45, 5.05, 6.35, 0.12, 0.1, 0.12 );
+		// the cornice on its corbels at the eave, a little past the corners, the gable's coping and its cross
+		SK.color = STONE2;
+		for ( let s = sN + 0.35; s < sS - 0.2; s += 0.56 ) NF.box( SK, s, mE - 0.62, mE - 0.28, 0.2, 0, 0.32 );
+		SK.color = STONE;
+		NF.box( SK, ( sN + sS ) / 2, mE - 0.28, mE, ML + 0.4, 0, 0.42 );
+		plaster.color = WHITE;
+		NF.band( plaster, [ [ sN - 0.1, mE + 0.02 ], [ ( sN + sS ) / 2, mE + mR + 0.08 ], [ sS + 0.1, mE + 0.02 ] ], 0.3, 0.1 );
+		SK.color = STONE2;
+		const ms = ( sN + sS ) / 2;
+		NF.box( SK, ms, mE + mR, mE + mR + 0.35, 0.45, - 0.15, 0.15 );
+		NF.box( SK, ms, mE + mR + 0.35, mE + mR + 1.25, 0.13, - 0.06, 0.07 );
+		NF.box( SK, ms, mE + mR + 0.8, mE + mR + 0.93, 0.55, - 0.06, 0.07 );
+
+		// up the Travessa beside it (photo references/...-1450-...): the north flank whitewashed between stone
+		// corners, a pier of ashlar at its west end standing out into the lane; along the lane's south side, a
+		// stepped strip of cobbles (a stone riser every pace and a half, kerbs down both edges) from the chapel's
+		// corner up to Rua Direita, an iron handrail on posts along its wall side
+		{
+
+			const FLL = Math.hypot( - 23.1 - MA[ 0 ], 74 - MA[ 1 ] ), fd = [ ( - 23.1 - MA[ 0 ] ) / FLL, ( 74 - MA[ 1 ] ) / FLL ];
+			const FF = frameOn( MA, fd, [ - fd[ 1 ], fd[ 0 ] ], MG ); // s west along the flank, k out (north, into the lane)
+			const gAt = ( sv, k ) => { const q = FF.at( sv, 0, k ); return T.heightAt( q[ 0 ], q[ 2 ] ) - MG; };
+			// the corner's quoins on this face too
+			SK.color = STONE;
+			for ( let i = 0, y = gAt( 0.5, 0.3 ) - 0.4; y < mE - 0.1; i ++, y += 0.5 ) {
+
+				const w = i % 2 ? 0.95 : 0.65;
+				FF.box( SK, w / 2, y, Math.min( y + 0.48, mE ), w, 0, 0.06 );
+
+			}
+			// the pier at the west end: courses of ashlar, a little paler and darker by turns
+			const y0 = Math.min( gAt( FLL - 0.6, 0.7 ), gAt( FLL, 0.7 ) ) - 0.4;
+			for ( let i = 0, y = y0; y < mE - 0.3; i ++, y += 0.45 ) {
+
+				SK.color = lin( i % 2 ? [ 0.8, 0.75, 0.64 ] : [ 0.74, 0.69, 0.58 ] );
+				FF.box( SK, FLL - 0.55, y, Math.min( y + 0.44, mE - 0.3 ), 1.1, - 0.02, 0.55 + ( i % 2 ) * 0.03 );
+
+			}
+			const pc = FF.at( FLL - 0.55, y0 + 2, 0.28 );
+			this.colliders.addBox( new Vector3( pc[ 0 ], pc[ 1 ], pc[ 2 ] ), new Vector3( 0.55, 2.4, 0.3 ), Math.atan2( - fd[ 1 ], fd[ 0 ] ), { walkable: false, tag: 'pier' } );
+
+		}
+		{
+
+			const L0 = MA, L1 = [ - 30.4, 72.5 ], LL = Math.hypot( L1[ 0 ] - L0[ 0 ], L1[ 1 ] - L0[ 1 ] );
+			const ld = [ ( L1[ 0 ] - L0[ 0 ] ) / LL, ( L1[ 1 ] - L0[ 1 ] ) / LL ], lo = [ - ld[ 1 ], ld[ 0 ] ]; // up the lane; out, north
+			const lyaw = Math.atan2( - ld[ 1 ], ld[ 0 ] );
+			const P = ( t, k ) => [ L0[ 0 ] + ld[ 0 ] * t + lo[ 0 ] * k, L0[ 1 ] + ld[ 1 ] * t + lo[ 1 ] * k ];
+			const h = ( t, k ) => { const q = P( t, k ); return T.heightAt( q[ 0 ], q[ 1 ] ); };
+			const K0 = 0.95, K1 = 1.95, TA = - 1.2, TB = 16.4; // the strip's edges out from the wall, its ends along the lane
+			// the kerbs: narrow stones flush with the cobbles down both edges
+			SK.color = lin( [ 0.6, 0.59, 0.56 ] );
+			for ( const kc of [ K0, K1 ] ) for ( let t = TA; t < TB - 1e-3; t += 0.5 ) {
+
+				const t1 = Math.min( TB, t + 0.5 ), V = ( tt, k ) => { const q = P( tt, k ); return [ q[ 0 ], h( tt, k ) + 0.025, q[ 1 ] ]; };
+				SK.quadFacing( V( t, kc - 0.05 ), V( t1, kc - 0.05 ), V( t1, kc + 0.05 ), V( t, kc + 0.05 ), [ 0, 1, 0 ] );
+
+			}
+			// the risers: long stones across, their tops a short step over the cobbles below
+			SK.color = lin( [ 0.54, 0.53, 0.5 ] );
+			for ( let t = 0; t < TB - 0.6; t += 1.45 ) {
+
+				const lowY = Math.min( h( t - 0.12, K0 ), h( t - 0.12, K1 ) ), topY = Math.max( h( t + 0.12, K0 ), h( t + 0.12, K1 ) ) + 0.05;
+				const q = P( t, ( K0 + K1 ) / 2 );
+				SK.box( q[ 0 ], ( lowY - 0.3 + topY ) / 2, q[ 1 ], 0.18, topY - lowY + 0.3, K1 - K0 - 0.06, lyaw );
+
+			}
+			// the handrail along the strip's wall side: dark iron posts, the rail following the rise, bent down at its foot
+			paint.color = IRON;
+			const KR = K0 - 0.25, R0 = 0.4, R1 = TB - 0.6, nP = Math.round( ( R1 - R0 ) / 1.6 );
+			const foot = ( t ) => { const q = P( t, KR ); return [ q[ 0 ], h( t, KR ), q[ 1 ] ]; };
+			let prev = null;
+			for ( let i = 0; i <= nP; i ++ ) {
+
+				const t = R0 + ( R1 - R0 ) * i / nP, f = foot( t ), head = [ f[ 0 ], f[ 1 ] + 0.9, f[ 2 ] ];
+				ironBar( paint, [ f[ 0 ], f[ 1 ] - 0.05, f[ 2 ] ], head, 0.035 );
+				if ( prev ) {
+
+					ironBar( paint, prev, head, 0.04 );
+					const m = [ ( prev[ 0 ] + head[ 0 ] ) / 2, ( prev[ 1 ] + head[ 1 ] ) / 2 - 0.45, ( prev[ 2 ] + head[ 2 ] ) / 2 ];
+					this.colliders.addBox( new Vector3( ...m ), new Vector3( ( R1 - R0 ) / nP / 2, 0.5, 0.04 ), lyaw, { walkable: false, tag: 'railing' } );
+
+				} else {
+
+					const g = foot( t - 0.35 );
+					ironBar( paint, [ g[ 0 ], g[ 1 ] - 0.05, g[ 2 ] ], head, 0.04 );
+
+				}
+				prev = head;
+
+			}
+
+		}
+
+		// behind the church, the Largo São João de Deus (photo references/...-1505-...): the annex's wall to it plain,
+		// two small windows high in it in stone frames, barred; a stone bench at its foot and the wooden recycling
+		// bins along it; at the far end the Biblioteca's front, two storeys: an outside stair of fourteen steps up
+		// along the house on its left to a landing and the upper door, white with a blue foot, a parapet on its
+		// open side and pots of flowers on its steps; the lower door up three steps; a window over it; the front's
+		// south corner a blue strip. Doors of white panels and windows in grey stone frames.
+		const BLUE = lin( [ 0.13, 0.3, 0.8 ] ), FRAME = lin( [ 0.72, 0.7, 0.64 ] ), DOOR = lin( [ 0.86, 0.85, 0.8 ] );
+		// a stone-framed opening on a face (Fr): s its middle, from y0 to y1, w wide; the leaf or the glass inside
+		const opening = ( Fr, sc, y0, y1, w, fill, bars = false ) => {
+
+			SK.color = FRAME;
+			for ( const sd of [ - 1, 1 ] ) Fr.box( SK, sc + sd * ( w / 2 + 0.09 ), y0, y1 + 0.18, 0.18, 0, 0.08 );
+			Fr.box( SK, sc, y1, y1 + 0.18, w, 0, 0.08 );
+			Fr.box( SK, sc, y0 - 0.1, y0, w + 0.5, 0, fill === 'door' ? 0.12 : 0.14 );
+			if ( fill === 'door' ) {
+
+				wood.color = DOOR;
+				Fr.box( wood, sc, y0, y1, w, 0, 0.03 );
+				wood.color = lin( [ 0.7, 0.69, 0.64 ] );
+				Fr.box( wood, sc, y0, y1, 0.04, 0.03, 0.04 );
+				for ( const sd of [ - 1, 1 ] ) for ( let y = y0 + 0.25; y < y1 - 0.3; y += ( y1 - y0 - 0.4 ) / 3 ) Fr.box( wood, sc + sd * w / 4, y, y + ( y1 - y0 - 0.4 ) / 3 - 0.12, w / 2 - 0.16, 0.03, 0.045 );
+
+			} else {
+
+				paint.color = DARK;
+				Fr.box( paint, sc, y0, y1, w, 0, 0.02 );
+				wood.color = DOOR;
+				Fr.box( wood, sc, y0, y1, 0.05, 0.02, 0.05 );
+				Fr.box( wood, sc, ( y0 + y1 ) / 2 - 0.025, ( y0 + y1 ) / 2 + 0.025, w, 0.02, 0.05 );
+				if ( bars ) {
+
+					paint.color = IRON;
+					for ( let k = 1; k < 4; k ++ ) Fr.box( paint, sc - w / 2 + w * k / 4, y0, y1, 0.025, 0.06, 0.085 );
+					Fr.box( paint, sc, ( y0 + y1 ) / 2 - 0.0125, ( y0 + y1 ) / 2 + 0.0125, w, 0.06, 0.085 );
+
+				}
+
+			}
+
+		};
+		{
+
+			// the annex's north wall: s east from its west corner, k out (north)
+			const AW = [ 9.5, 67.5 ], AE = [ 23.8, 67.4 ], AL = Math.hypot( AE[ 0 ] - AW[ 0 ], AE[ 1 ] - AW[ 1 ] ), ad = [ ( AE[ 0 ] - AW[ 0 ] ) / AL, ( AE[ 1 ] - AW[ 1 ] ) / AL ];
+			const ag = T.heightAt( 16, 67 ), AF = frameOn( AW, ad, [ ad[ 1 ], - ad[ 0 ] ], ag ), ayaw = Math.atan2( - ad[ 1 ], ad[ 0 ] );
+			const gA = ( sv, k ) => { const q = AF.at( sv, 0, k ); return T.heightAt( q[ 0 ], q[ 2 ] ) - ag; };
+			opening( AF, 6.0, 2.9, 3.95, 0.85, 'window', true );
+			opening( AF, 13.2, 3.0, 3.75, 0.6, 'window', true );
+			// the bench: a long block of worn stone along the foot
+			SK.color = lin( [ 0.5, 0.5, 0.47 ] );
+			const b0 = gA( 1.1, 0.35 );
+			AF.box( SK, 1.1, b0 - 0.3, b0 + 0.5, 1.8, 0, 0.65 );
+			const bc = AF.at( 1.1, b0 + 0.1, 0.33 );
+			this.colliders.addBox( new Vector3( bc[ 0 ], bc[ 1 ], bc[ 2 ] ), new Vector3( 0.9, 0.4, 0.33 ), ayaw, { walkable: false, tag: 'bench' } );
+			// the recycling bins: a long box of upright slats, four lids with their slots, on little feet
+			const r0 = 2.0, r1 = 5.2, rg = Math.min( gA( r0, 0.7 ), gA( r1, 0.7 ) ) + 0.08, rt = rg + 1.25;
+			wood.color = lin( [ 0.74, 0.52, 0.32 ] );
+			AF.box( wood, ( r0 + r1 ) / 2, rg, rt, r1 - r0, 0.15, 1.3 );
+			wood.color = lin( [ 0.62, 0.42, 0.25 ] );
+			for ( let sv = r0 + 0.06; sv < r1; sv += 0.12 ) AF.box( wood, sv, rg, rt - 0.02, 0.025, 1.3, 1.315 );
+			wood.color = lin( [ 0.6, 0.55, 0.48 ] );
+			AF.box( wood, ( r0 + r1 ) / 2, rt, rt + 0.05, r1 - r0 + 0.06, 0.12, 1.36 );
+			paint.color = DARK;
+			for ( let i = 0; i < 4; i ++ ) AF.box( paint, r0 + ( r1 - r0 ) * ( i + 0.5 ) / 4, rt - 0.32, rt - 0.12, 0.34, 1.3, 1.32 );
+			paint.color = BLUE;
+			for ( let i = 0; i < 4; i ++ ) AF.box( paint, r0 + ( r1 - r0 ) * ( i + 0.5 ) / 4 + 0.25, rg + 0.45, rg + 0.75, 0.2, 1.315, 1.325 );
+			const rc = AF.at( ( r0 + r1 ) / 2, rg + 0.6, 0.72 );
+			this.colliders.addBox( new Vector3( rc[ 0 ], rc[ 1 ], rc[ 2 ] ), new Vector3( ( r1 - r0 ) / 2, 0.7, 0.6 ), ayaw, { walkable: false, tag: 'bins' } );
+
+		}
+		{
+
+			// the Biblioteca's front: s south along it from its north corner, k out (west, to the Largo)
+			const LG = T.heightAt( 26.5, 65.3 ), BF = frameOn( [ 26.9, 63.05 ], [ 0, 1 ], [ - 1, 0 ], LG ), syaw = Math.atan2( - 1, 0 );
+			const gB = ( sv, k ) => { const q = BF.at( sv, 0, k ); return T.heightAt( q[ 0 ], q[ 2 ] ) - LG; };
+			const UP = 3.4, LOW = 0.51, S0 = 0.1, S1 = 1.3, LAND = 1.25, RISE = UP / 14, TREAD = 0.28;
+			opening( BF, 0.75, UP, UP + 2.15, 0.95, 'door' );
+			opening( BF, 2.55, LOW, LOW + 2.15, 0.95, 'door' );
+			opening( BF, 3.1, UP + 0.75, UP + 2.0, 0.95, 'window' );
+			// the blue strip up the south corner
+			paint.color = BLUE;
+			BF.box( paint, 4.5, - 0.5, 6.4, 0.3, 0, 0.03 );
+			// the lower door's three steps
+			SK.color = lin( [ 0.68, 0.66, 0.6 ] );
+			for ( let i = 0; i < 3; i ++ ) {
+
+				const top = LOW - i * 0.17, out = 0.35 + i * 0.32;
+				BF.box( SK, 2.55, - 0.4, top, 1.9 + i * 0.2, 0, out );
+				const c = BF.at( 2.55, ( top - 0.4 ) / 2, out / 2 );
+				this.colliders.addBox( new Vector3( c[ 0 ], c[ 1 ], c[ 2 ] ), new Vector3( 0.95 + i * 0.1, ( top + 0.4 ) / 2, out / 2 ), syaw, { walkable: true, tag: 'stair' } );
+
+			}
+			// the outside stair: the landing, then the flight down away from the front, built solid
+			const SW = S1 - S0, Sm = ( S0 + S1 ) / 2;
+			const flight = [ [ 0, LAND, UP ] ];
+			for ( let i = 1; i < 15; i ++ ) {
+
+				const top = UP - RISE * i, k0 = LAND + TREAD * ( i - 1 ), k1 = k0 + TREAD;
+				if ( top <= gB( Sm, k1 ) + 0.02 ) break;
+				flight.push( [ k0, k1, top ] );
+
+			}
+			for ( const [ k0, k1, top ] of flight ) {
+
+				const foot = Math.min( gB( S0, k1 ), gB( S1, k1 ) ) - 0.3;
+				plaster.color = WHITE;
+				BF.box( plaster, Sm, foot, top - 0.06, SW, k0, k1 );
+				SK.color = lin( [ 0.7, 0.68, 0.63 ] );
+				BF.box( SK, Sm, top - 0.06, top, SW + 0.02, k0, k1 + 0.03 );
+				const c = BF.at( Sm, ( top + foot ) / 2, ( k0 + k1 ) / 2 );
+				this.colliders.addBox( new Vector3( c[ 0 ], c[ 1 ], c[ 2 ] ), new Vector3( SW / 2, ( top - foot ) / 2, ( k1 - k0 ) / 2 ), syaw, { walkable: true, tag: 'stair' } );
+				// the blue foot along its open side
+				paint.color = BLUE;
+				BF.box( paint, S1 + 0.13, Math.max( foot, gB( S1 + 0.15, k1 ) - 0.3 ), Math.min( top - 0.1, gB( S1 + 0.15, ( k0 + k1 ) / 2 ) + 0.8 ), 0.02, k0, k1 );
+
+			}
+			// the parapet along its open side, following the flight down, higher beside the landing
+			const KE = flight[ flight.length - 1 ][ 1 ];
+			const parTop = ( k ) => ( k <= LAND ? UP + 1.0 : UP - RISE * ( k - LAND ) / TREAD + 0.85 );
+			plaster.color = WHITE;
+			for ( let k = 0; k < KE - 1e-3; k += 0.14 ) {
+
+				const k1 = Math.min( KE, k + 0.14 ), foot = gB( S1 + 0.06, k1 ) - 0.3;
+				BF.box( plaster, S1 + 0.06, foot, Math.max( foot + 0.2, parTop( ( k + k1 ) / 2 ) ), 0.12, k, k1 );
+
+			}
+			const pc = BF.at( S1 + 0.06, 0, KE / 2 );
+			this.colliders.addBox( new Vector3( pc[ 0 ], LG + UP / 2, pc[ 2 ] ), new Vector3( 0.06, UP / 2 + 0.6, KE / 2 ), syaw, { walkable: false, tag: 'parapet' } );
+			// pots of flowers on every other step, against the parapet
+			for ( let i = 2; i < flight.length; i += 2 ) {
+
+				const [ k0, k1, top ] = flight[ i ], q = BF.at( S1 - 0.14, top, ( k0 + k1 ) / 2 );
+				SK.color = lin( [ 0.55, 0.25, 0.14 ] );
+				lathe( SK, q[ 0 ], q[ 2 ], q[ 1 ], [ [ 0.07, 0 ], [ 0.1, 0.16 ], [ 0.11, 0.18 ], [ 0, 0.18 ] ], 8 );
+				SK.color = lin( [ 0.16, 0.32, 0.1 ] );
+				lathe( SK, q[ 0 ], q[ 2 ], q[ 1 ] + 0.16, [ [ 0.06, 0 ], [ 0.13, 0.08 ], [ 0.08, 0.2 ], [ 0, 0.24 ] ], 6 );
+
+			}
+
+		}
+
+		// from the Largo up the church's north side (photo references/...-1512-...): the annex's low west end,
+		// whitewashed over its black foot, a stone strip up its corner, a planked door in a broad stone frame up one
+		// step, an azulejo panel of the Virgin beside it; on the nave's
+		// north wall a tall round-headed side door in a frame of pale stone, panelled, a fanlight over its leaves
+		{
+
+			const WG = T.heightAt( 9.0, 69.7 ), WF = frameOn( [ 9.5, 67.5 ], [ 0, 1 ], [ - 1, 0 ], WG ), wyaw = Math.atan2( - 1, 0 );
+			SK.color = FRAME;
+			WF.box( SK, 0.1, - 0.3, 4.4, 0.2, 0, 0.05 );
+			// the door: its stone frame, the planks, the step
+			const ds = 2.5, dw2 = 0.95, dy0 = 0.17, dy1 = 2.3;
+			SK.color = lin( [ 0.68, 0.66, 0.6 ] );
+			for ( const sd of [ - 1, 1 ] ) WF.box( SK, ds + sd * ( dw2 / 2 + 0.12 ), dy0, dy1 + 0.24, 0.24, 0, 0.07 );
+			WF.box( SK, ds, dy1, dy1 + 0.24, dw2, 0, 0.07 );
+			WF.box( SK, ds, - 0.3, dy0, dw2 + 0.5, 0, 0.42 );
+			const sc = WF.at( ds, ( dy0 - 0.3 ) / 2, 0.21 );
+			this.colliders.addBox( new Vector3( sc[ 0 ], sc[ 1 ], sc[ 2 ] ), new Vector3( ( dw2 + 0.5 ) / 2, ( dy0 + 0.3 ) / 2, 0.21 ), wyaw, { walkable: true, tag: 'stair' } );
+			wood.color = lin( [ 0.3, 0.19, 0.12 ] );
+			WF.box( wood, ds, dy0, dy1, dw2, 0, 0.03 );
+			wood.color = lin( [ 0.2, 0.12, 0.08 ] );
+			for ( let k = 1; k < 6; k ++ ) WF.box( wood, ds - dw2 / 2 + dw2 * k / 6, dy0, dy1, 0.015, 0.03, 0.035 );
+			// the azulejo panel: white tiles, a blue scrolled frame, the figure in blue
+			paint.color = lin( [ 0.9, 0.9, 0.88 ] );
+			WF.box( paint, 1.06, 1.55, 2.6, 0.62, 0, 0.015 );
+			paint.color = lin( [ 0.2, 0.3, 0.7 ] );
+			for ( const sd of [ - 1, 1 ] ) {
+
+				WF.box( paint, 1.06 + sd * 0.29, 1.55, 2.6, 0.04, 0.015, 0.02 );
+				WF.box( paint, 1.06, sd < 0 ? 1.55 : 2.56, sd < 0 ? 1.59 : 2.6, 0.62, 0.015, 0.02 );
+
+			}
+			WF.ring( paint, 1.06, 2.07, 0.2, 0.26, 0.02, 12, 0, 2 * Math.PI );
+			WF.box( paint, 1.06, 1.82, 2.3, 0.12, 0.015, 0.02 );
+			WF.box( paint, 1.06, 2.3, 2.38, 0.08, 0.015, 0.02 );
+
+			// the nave's north side door: s east along the wall from the front's corner, k out (north)
+			const nd = [ 14, 0.1 ].map( ( v ) => v / Math.hypot( 14, 0.1 ) ), xs = 6.5, NG = T.heightAt( - 4.5 + xs, 71.6 );
+			const NW = frameOn( [ - 4.5, 71.9 ], nd, [ nd[ 1 ], - nd[ 0 ] ], NG ), nyaw = Math.atan2( - nd[ 1 ], nd[ 0 ] );
+			const ow = 0.68, spr2 = 2.85, y0 = 0.15;
+			SK.color = lin( [ 0.8, 0.76, 0.66 ] );
+			for ( const sd of [ - 1, 1 ] ) {
+
+				NW.box( SK, xs + sd * ( ow + 0.14 ), y0, spr2, 0.28, 0, 0.1 );
+				NW.box( SK, xs + sd * ( ow + 0.16 ), spr2 - 0.16, spr2, 0.34, 0, 0.13 ); // the imposts
+
+			}
+			NW.ring( SK, xs, spr2, ow, ow + 0.28, 0.1, 14 );
+			NW.box( SK, xs, - 0.3, y0, 2 * ow + 0.8, 0, 0.45 );
+			const nc = NW.at( xs, ( y0 - 0.3 ) / 2, 0.22 );
+			this.colliders.addBox( new Vector3( nc[ 0 ], nc[ 1 ], nc[ 2 ] ), new Vector3( ow + 0.4, ( y0 + 0.3 ) / 2, 0.22 ), nyaw, { walkable: true, tag: 'stair' } );
+			wood.color = lin( [ 0.34, 0.21, 0.13 ] );
+			NW.box( wood, xs, y0, spr2, 2 * ow, 0, 0.03 );
+			NW.ring( wood, xs, spr2, 0, ow, 0.03, 14 );
+			wood.color = lin( [ 0.25, 0.15, 0.09 ] );
+			NW.box( wood, xs, 2.25, 2.33, 2 * ow, 0.03, 0.06 ); // the fanlight's transom
+			NW.box( wood, xs, y0, 2.25, 0.04, 0.03, 0.06 );
+			for ( const sd of [ - 1, 1 ] ) for ( const [ a, b ] of [ [ 0.45, 1.25 ], [ 1.4, 2.1 ] ] ) NW.box( wood, xs + sd * ow / 2, y0 + a, y0 + b, ow - 0.2, 0.03, 0.05 );
+
+			// (and from across the Largo São João de Deus, photo references/...-1518-...) over the door a broken
+			// pediment of stone on a short cornice, a tablet in it; high on the wall a tall barred window in a stone
+			// frame with a scrolled head, a small one west of it, a shallow square niche low by the front's corner;
+			// and the wooden bin against the wall east of the door, upright slats of pale pine
+			SK.color = lin( [ 0.8, 0.76, 0.66 ] );
+			const pb = spr2 + ow + 0.3;
+			NW.box( SK, xs, pb - 0.14, pb, 2 * ow + 0.9, 0, 0.14 );
+			NW.bar( SK, xs - ow - 0.45, pb, xs, pb + 0.62, 0.14, 0.12 );
+			NW.bar( SK, xs, pb + 0.62, xs + ow + 0.45, pb, 0.14, 0.12 );
+			NW.box( SK, xs, pb + 0.04, pb + 0.4, 0.5, 0, 0.07 );
+			for ( const sd of [ - 1, 1 ] ) NW.box( SK, xs + sd * ( ow + 0.14 ), spr2, pb - 0.14, 0.28, 0, 0.1 ); // (the frame up to it)
+			const win = ( sc, y0w, y1w, w, head ) => {
+
+				SK.color = lin( [ 0.8, 0.77, 0.69 ] );
+				for ( const sd of [ - 1, 1 ] ) NW.box( SK, sc + sd * ( w / 2 + 0.11 ), y0w - 0.12, y1w + 0.12, 0.22, 0, 0.08 );
+				NW.box( SK, sc, y1w, y1w + 0.22, w + 0.44, 0, 0.08 );
+				NW.box( SK, sc, y0w - 0.16, y0w, w + 0.55, 0, 0.14 );
+				if ( head ) {
+
+					NW.ring( SK, sc, y1w + 0.22, 0, w / 2 + 0.1, 0.08, 10 );
+					NW.box( SK, sc, y1w + 0.22 + w / 2 + 0.05, y1w + 0.4 + w / 2, 0.3, 0, 0.1 );
+
+				}
+				paint.color = DARK;
+				NW.box( paint, sc, y0w, y1w, w, 0, 0.02 );
+				paint.color = IRON;
+				for ( let k = 1; k < 3; k ++ ) NW.box( paint, sc - w / 2 + w * k / 3, y0w, y1w, 0.03, 0.03, 0.06 );
+				for ( let y = y0w + ( y1w - y0w ) / 4; y < y1w - 0.05; y += ( y1w - y0w ) / 4 ) NW.box( paint, sc, y - 0.015, y + 0.015, w, 0.03, 0.06 );
+
+			};
+			win( xs + 0.4, 5.75, 7.85, 1.1, true );
+			win( xs - 3.5, 5.75, 6.75, 0.6, false );
+			// the niche: a shallow recess, its back a little greyer
+			plaster.color = lin( [ 0.85, 0.84, 0.8 ] );
+			NW.box( plaster, 1.35, 2.6, 3.55, 0.85, - 0.02, 0.005 );
+			plaster.color = WHITE;
+			NW.box( plaster, 1.35, 2.52, 2.6, 1.01, 0, 0.06 );
+			NW.box( plaster, 1.35, 3.55, 3.61, 1.01, 0, 0.035 );
+			for ( const sd of [ - 1, 1 ] ) NW.box( plaster, 1.35 + sd * 0.475, 2.6, 3.55, 0.06, 0, 0.035 );
+			// the bin
+			const bs = 9.8, bg = Math.min( T.heightAt( 4.7, 71.0 ), T.heightAt( 5.9, 71.0 ) ) - NG;
+			wood.color = lin( [ 0.85, 0.55, 0.28 ] );
+			NW.box( wood, bs, bg, bg + 1.28, 1.15, 0.05, 0.95 );
+			wood.color = lin( [ 0.66, 0.4, 0.18 ] );
+			for ( let sv = bs - 0.53; sv < bs + 0.56; sv += 0.1 ) NW.box( wood, sv, bg, bg + 1.26, 0.02, 0.95, 0.96 );
+			paint.color = lin( [ 0.92, 0.92, 0.9 ] );
+			NW.box( paint, bs - 0.3, bg + 0.75, bg + 1.15, 0.28, 0.96, 0.965 );
+			const bc = NW.at( bs, bg + 0.65, 0.5 );
+			this.colliders.addBox( new Vector3( bc[ 0 ], bc[ 1 ], bc[ 2 ] ), new Vector3( 0.58, 0.65, 0.45 ), nyaw, { walkable: false, tag: 'bin' } );
 
 		}
 
