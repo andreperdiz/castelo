@@ -5339,6 +5339,147 @@ export class Walls {
 
 		}
 
+		// behind the church, the Largo São João de Deus (photo references/...-1505-...): the annex's wall to it plain,
+		// two small windows high in it in stone frames, barred; a stone bench at its foot and the wooden recycling
+		// bins along it; at the far end the Biblioteca's front, two storeys: an outside stair of fourteen steps up
+		// along the house on its left to a landing and the upper door, white with a blue foot, a parapet on its
+		// open side and pots of flowers on its steps; the lower door up three steps; a window over it; the front's
+		// south corner a blue strip. Doors of white panels and windows in grey stone frames.
+		const BLUE = lin( [ 0.13, 0.3, 0.8 ] ), FRAME = lin( [ 0.72, 0.7, 0.64 ] ), DOOR = lin( [ 0.86, 0.85, 0.8 ] );
+		// a stone-framed opening on a face (Fr): s its middle, from y0 to y1, w wide; the leaf or the glass inside
+		const opening = ( Fr, sc, y0, y1, w, fill, bars = false ) => {
+
+			SK.color = FRAME;
+			for ( const sd of [ - 1, 1 ] ) Fr.box( SK, sc + sd * ( w / 2 + 0.09 ), y0, y1 + 0.18, 0.18, 0, 0.08 );
+			Fr.box( SK, sc, y1, y1 + 0.18, w, 0, 0.08 );
+			Fr.box( SK, sc, y0 - 0.1, y0, w + 0.5, 0, fill === 'door' ? 0.12 : 0.14 );
+			if ( fill === 'door' ) {
+
+				wood.color = DOOR;
+				Fr.box( wood, sc, y0, y1, w, 0, 0.03 );
+				wood.color = lin( [ 0.7, 0.69, 0.64 ] );
+				Fr.box( wood, sc, y0, y1, 0.04, 0.03, 0.04 );
+				for ( const sd of [ - 1, 1 ] ) for ( let y = y0 + 0.25; y < y1 - 0.3; y += ( y1 - y0 - 0.4 ) / 3 ) Fr.box( wood, sc + sd * w / 4, y, y + ( y1 - y0 - 0.4 ) / 3 - 0.12, w / 2 - 0.16, 0.03, 0.045 );
+
+			} else {
+
+				paint.color = DARK;
+				Fr.box( paint, sc, y0, y1, w, 0, 0.02 );
+				wood.color = DOOR;
+				Fr.box( wood, sc, y0, y1, 0.05, 0.02, 0.05 );
+				Fr.box( wood, sc, ( y0 + y1 ) / 2 - 0.025, ( y0 + y1 ) / 2 + 0.025, w, 0.02, 0.05 );
+				if ( bars ) {
+
+					paint.color = IRON;
+					for ( let k = 1; k < 4; k ++ ) Fr.box( paint, sc - w / 2 + w * k / 4, y0, y1, 0.025, 0.06, 0.085 );
+					Fr.box( paint, sc, ( y0 + y1 ) / 2 - 0.0125, ( y0 + y1 ) / 2 + 0.0125, w, 0.06, 0.085 );
+
+				}
+
+			}
+
+		};
+		{
+
+			// the annex's north wall: s east from its west corner, k out (north)
+			const AW = [ 9.5, 67.5 ], AE = [ 23.8, 67.4 ], AL = Math.hypot( AE[ 0 ] - AW[ 0 ], AE[ 1 ] - AW[ 1 ] ), ad = [ ( AE[ 0 ] - AW[ 0 ] ) / AL, ( AE[ 1 ] - AW[ 1 ] ) / AL ];
+			const ag = T.heightAt( 16, 67 ), AF = frameOn( AW, ad, [ ad[ 1 ], - ad[ 0 ] ], ag ), ayaw = Math.atan2( - ad[ 1 ], ad[ 0 ] );
+			const gA = ( sv, k ) => { const q = AF.at( sv, 0, k ); return T.heightAt( q[ 0 ], q[ 2 ] ) - ag; };
+			opening( AF, 6.0, 4.1, 5.25, 0.85, 'window', true );
+			opening( AF, 13.2, 3.9, 4.75, 0.6, 'window', true );
+			// the bench: a long block of worn stone along the foot
+			SK.color = lin( [ 0.5, 0.5, 0.47 ] );
+			const b0 = gA( 1.1, 0.35 );
+			AF.box( SK, 1.1, b0 - 0.3, b0 + 0.5, 1.8, 0, 0.65 );
+			const bc = AF.at( 1.1, b0 + 0.1, 0.33 );
+			this.colliders.addBox( new Vector3( bc[ 0 ], bc[ 1 ], bc[ 2 ] ), new Vector3( 0.9, 0.4, 0.33 ), ayaw, { walkable: false, tag: 'bench' } );
+			// the recycling bins: a long box of upright slats, four lids with their slots, on little feet
+			const r0 = 2.0, r1 = 5.2, rg = Math.min( gA( r0, 0.7 ), gA( r1, 0.7 ) ) + 0.08, rt = rg + 1.25;
+			wood.color = lin( [ 0.74, 0.52, 0.32 ] );
+			AF.box( wood, ( r0 + r1 ) / 2, rg, rt, r1 - r0, 0.15, 1.3 );
+			wood.color = lin( [ 0.62, 0.42, 0.25 ] );
+			for ( let sv = r0 + 0.06; sv < r1; sv += 0.12 ) AF.box( wood, sv, rg, rt - 0.02, 0.025, 1.3, 1.315 );
+			wood.color = lin( [ 0.6, 0.55, 0.48 ] );
+			AF.box( wood, ( r0 + r1 ) / 2, rt, rt + 0.05, r1 - r0 + 0.06, 0.12, 1.36 );
+			paint.color = DARK;
+			for ( let i = 0; i < 4; i ++ ) AF.box( paint, r0 + ( r1 - r0 ) * ( i + 0.5 ) / 4, rt - 0.32, rt - 0.12, 0.34, 1.3, 1.32 );
+			paint.color = BLUE;
+			for ( let i = 0; i < 4; i ++ ) AF.box( paint, r0 + ( r1 - r0 ) * ( i + 0.5 ) / 4 + 0.25, rg + 0.45, rg + 0.75, 0.2, 1.315, 1.325 );
+			const rc = AF.at( ( r0 + r1 ) / 2, rg + 0.6, 0.72 );
+			this.colliders.addBox( new Vector3( rc[ 0 ], rc[ 1 ], rc[ 2 ] ), new Vector3( ( r1 - r0 ) / 2, 0.7, 0.6 ), ayaw, { walkable: false, tag: 'bins' } );
+
+		}
+		{
+
+			// the Biblioteca's front: s south along it from its north corner, k out (west, to the Largo)
+			const LG = T.heightAt( 26.5, 65.3 ), BF = frameOn( [ 26.9, 63.05 ], [ 0, 1 ], [ - 1, 0 ], LG ), syaw = Math.atan2( - 1, 0 );
+			const gB = ( sv, k ) => { const q = BF.at( sv, 0, k ); return T.heightAt( q[ 0 ], q[ 2 ] ) - LG; };
+			const UP = 3.4, LOW = 0.51, S0 = 0.1, S1 = 1.3, LAND = 1.25, RISE = UP / 14, TREAD = 0.28;
+			opening( BF, 0.75, UP, UP + 2.15, 0.95, 'door' );
+			opening( BF, 2.55, LOW, LOW + 2.15, 0.95, 'door' );
+			opening( BF, 3.1, UP + 0.75, UP + 2.0, 0.95, 'window' );
+			// the blue strip up the south corner
+			paint.color = BLUE;
+			BF.box( paint, 4.5, - 0.5, 6.4, 0.3, 0, 0.03 );
+			// the lower door's three steps
+			SK.color = lin( [ 0.68, 0.66, 0.6 ] );
+			for ( let i = 0; i < 3; i ++ ) {
+
+				const top = LOW - i * 0.17, out = 0.35 + i * 0.32;
+				BF.box( SK, 2.55, - 0.4, top, 1.9 + i * 0.2, 0, out );
+				const c = BF.at( 2.55, ( top - 0.4 ) / 2, out / 2 );
+				this.colliders.addBox( new Vector3( c[ 0 ], c[ 1 ], c[ 2 ] ), new Vector3( 0.95 + i * 0.1, ( top + 0.4 ) / 2, out / 2 ), syaw, { walkable: true, tag: 'stair' } );
+
+			}
+			// the outside stair: the landing, then the flight down away from the front, built solid
+			const SW = S1 - S0, Sm = ( S0 + S1 ) / 2;
+			const flight = [ [ 0, LAND, UP ] ];
+			for ( let i = 1; i < 15; i ++ ) {
+
+				const top = UP - RISE * i, k0 = LAND + TREAD * ( i - 1 ), k1 = k0 + TREAD;
+				if ( top <= gB( Sm, k1 ) + 0.02 ) break;
+				flight.push( [ k0, k1, top ] );
+
+			}
+			for ( const [ k0, k1, top ] of flight ) {
+
+				const foot = Math.min( gB( S0, k1 ), gB( S1, k1 ) ) - 0.3;
+				plaster.color = WHITE;
+				BF.box( plaster, Sm, foot, top - 0.06, SW, k0, k1 );
+				SK.color = lin( [ 0.7, 0.68, 0.63 ] );
+				BF.box( SK, Sm, top - 0.06, top, SW + 0.02, k0, k1 + 0.03 );
+				const c = BF.at( Sm, ( top + foot ) / 2, ( k0 + k1 ) / 2 );
+				this.colliders.addBox( new Vector3( c[ 0 ], c[ 1 ], c[ 2 ] ), new Vector3( SW / 2, ( top - foot ) / 2, ( k1 - k0 ) / 2 ), syaw, { walkable: true, tag: 'stair' } );
+				// the blue foot along its open side
+				paint.color = BLUE;
+				BF.box( paint, S1 + 0.13, Math.max( foot, gB( S1 + 0.15, k1 ) - 0.3 ), Math.min( top - 0.1, gB( S1 + 0.15, ( k0 + k1 ) / 2 ) + 0.8 ), 0.02, k0, k1 );
+
+			}
+			// the parapet along its open side, following the flight down, higher beside the landing
+			const KE = flight[ flight.length - 1 ][ 1 ];
+			const parTop = ( k ) => ( k <= LAND ? UP + 1.0 : UP - RISE * ( k - LAND ) / TREAD + 0.85 );
+			plaster.color = WHITE;
+			for ( let k = 0; k < KE - 1e-3; k += 0.14 ) {
+
+				const k1 = Math.min( KE, k + 0.14 ), foot = gB( S1 + 0.06, k1 ) - 0.3;
+				BF.box( plaster, S1 + 0.06, foot, Math.max( foot + 0.2, parTop( ( k + k1 ) / 2 ) ), 0.12, k, k1 );
+
+			}
+			const pc = BF.at( S1 + 0.06, 0, KE / 2 );
+			this.colliders.addBox( new Vector3( pc[ 0 ], LG + UP / 2, pc[ 2 ] ), new Vector3( 0.06, UP / 2 + 0.6, KE / 2 ), syaw, { walkable: false, tag: 'parapet' } );
+			// pots of flowers on every other step, against the parapet
+			for ( let i = 2; i < flight.length; i += 2 ) {
+
+				const [ k0, k1, top ] = flight[ i ], q = BF.at( S1 - 0.14, top, ( k0 + k1 ) / 2 );
+				SK.color = lin( [ 0.55, 0.25, 0.14 ] );
+				lathe( SK, q[ 0 ], q[ 2 ], q[ 1 ], [ [ 0.07, 0 ], [ 0.1, 0.16 ], [ 0.11, 0.18 ], [ 0, 0.18 ] ], 8 );
+				SK.color = lin( [ 0.16, 0.32, 0.1 ] );
+				lathe( SK, q[ 0 ], q[ 2 ], q[ 1 ] + 0.16, [ [ 0.06, 0 ], [ 0.13, 0.08 ], [ 0.08, 0.2 ], [ 0, 0.24 ] ], 6 );
+
+			}
+
+		}
+
 		for ( const [ K, name ] of [ [ SK, 'sao-pedro-church-stone' ], [ paint, 'sao-pedro-church-paint' ], [ plaster, 'sao-pedro-church-plaster' ], [ wood, 'sao-pedro-church-door' ] ] ) {
 
 			const mesh = new Mesh( K.build(), materials.plaster );
