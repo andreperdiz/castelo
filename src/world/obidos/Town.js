@@ -235,7 +235,7 @@ const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5
 	// and São Pedro's front to the Largo and its south flank (Walls._saoPedroChurch: portal, janelão, tall windows)
 	'298904918n': [ [ - 4.3, 75 ], [ - 4.1, 84 ], [ 10, 89 ], [ 20, 89 ] ],
 	// and the Capela de São Martinho's gabled front to it, the Gothic portal (both halves: the ridge splits it)
-	299062991: [ [ - 13.825, 78.1 ], [ - 14.675, 81.9 ] ] };
+	299062991: [ [ - 13.825, 78.1 ], [ - 14.675, 81.9 ], [ - 18.25, 75.1 ] ] }; // (and the north flank, up the Travessa: no door, photo -1450-)
 const STOREYS = { 298902328: 2, 298856964: 2, // (the GNR's post: two storeys over the house before the tower, photo references/...-1636-)
 	// Casa da Picva, outside Porta Este: one storey (photos references/...-img-4392, -inicio-de-rua-...)
 	299088208: 1,

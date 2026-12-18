@@ -5258,6 +5258,87 @@ export class Walls {
 		NF.box( SK, ms, mE + mR + 0.35, mE + mR + 1.25, 0.13, - 0.06, 0.07 );
 		NF.box( SK, ms, mE + mR + 0.8, mE + mR + 0.93, 0.55, - 0.06, 0.07 );
 
+		// up the Travessa beside it (photo references/...-1450-...): the north flank whitewashed between stone
+		// corners, a pier of ashlar at its west end standing out into the lane; along the lane's south side, a
+		// stepped strip of cobbles (a stone riser every pace and a half, kerbs down both edges) from the chapel's
+		// corner up to Rua Direita, an iron handrail on posts along its wall side
+		{
+
+			const FLL = Math.hypot( - 23.1 - MA[ 0 ], 74 - MA[ 1 ] ), fd = [ ( - 23.1 - MA[ 0 ] ) / FLL, ( 74 - MA[ 1 ] ) / FLL ];
+			const FF = frameOn( MA, fd, [ - fd[ 1 ], fd[ 0 ] ], MG ); // s west along the flank, k out (north, into the lane)
+			const gAt = ( sv, k ) => { const q = FF.at( sv, 0, k ); return T.heightAt( q[ 0 ], q[ 2 ] ) - MG; };
+			// the corner's quoins on this face too
+			SK.color = STONE;
+			for ( let i = 0, y = gAt( 0.5, 0.3 ) - 0.4; y < mE - 0.1; i ++, y += 0.5 ) {
+
+				const w = i % 2 ? 0.95 : 0.65;
+				FF.box( SK, w / 2, y, Math.min( y + 0.48, mE ), w, 0, 0.06 );
+
+			}
+			// the pier at the west end: courses of ashlar, a little paler and darker by turns
+			const y0 = Math.min( gAt( FLL - 0.6, 0.7 ), gAt( FLL, 0.7 ) ) - 0.4;
+			for ( let i = 0, y = y0; y < mE - 0.3; i ++, y += 0.45 ) {
+
+				SK.color = lin( i % 2 ? [ 0.8, 0.75, 0.64 ] : [ 0.74, 0.69, 0.58 ] );
+				FF.box( SK, FLL - 0.55, y, Math.min( y + 0.44, mE - 0.3 ), 1.1, - 0.02, 0.55 + ( i % 2 ) * 0.03 );
+
+			}
+			const pc = FF.at( FLL - 0.55, y0 + 2, 0.28 );
+			this.colliders.addBox( new Vector3( pc[ 0 ], pc[ 1 ], pc[ 2 ] ), new Vector3( 0.55, 2.4, 0.3 ), Math.atan2( - fd[ 1 ], fd[ 0 ] ), { walkable: false, tag: 'pier' } );
+
+		}
+		{
+
+			const L0 = MA, L1 = [ - 30.4, 72.5 ], LL = Math.hypot( L1[ 0 ] - L0[ 0 ], L1[ 1 ] - L0[ 1 ] );
+			const ld = [ ( L1[ 0 ] - L0[ 0 ] ) / LL, ( L1[ 1 ] - L0[ 1 ] ) / LL ], lo = [ - ld[ 1 ], ld[ 0 ] ]; // up the lane; out, north
+			const lyaw = Math.atan2( - ld[ 1 ], ld[ 0 ] );
+			const P = ( t, k ) => [ L0[ 0 ] + ld[ 0 ] * t + lo[ 0 ] * k, L0[ 1 ] + ld[ 1 ] * t + lo[ 1 ] * k ];
+			const h = ( t, k ) => { const q = P( t, k ); return T.heightAt( q[ 0 ], q[ 1 ] ); };
+			const K0 = 0.95, K1 = 1.95, TA = - 1.2, TB = 16.4; // the strip's edges out from the wall, its ends along the lane
+			// the kerbs: narrow stones flush with the cobbles down both edges
+			SK.color = lin( [ 0.6, 0.59, 0.56 ] );
+			for ( const kc of [ K0, K1 ] ) for ( let t = TA; t < TB - 1e-3; t += 0.5 ) {
+
+				const t1 = Math.min( TB, t + 0.5 ), V = ( tt, k ) => { const q = P( tt, k ); return [ q[ 0 ], h( tt, k ) + 0.025, q[ 1 ] ]; };
+				SK.quadFacing( V( t, kc - 0.05 ), V( t1, kc - 0.05 ), V( t1, kc + 0.05 ), V( t, kc + 0.05 ), [ 0, 1, 0 ] );
+
+			}
+			// the risers: long stones across, their tops a short step over the cobbles below
+			SK.color = lin( [ 0.54, 0.53, 0.5 ] );
+			for ( let t = 0; t < TB - 0.6; t += 1.45 ) {
+
+				const lowY = Math.min( h( t - 0.12, K0 ), h( t - 0.12, K1 ) ), topY = Math.max( h( t + 0.12, K0 ), h( t + 0.12, K1 ) ) + 0.05;
+				const q = P( t, ( K0 + K1 ) / 2 );
+				SK.box( q[ 0 ], ( lowY - 0.3 + topY ) / 2, q[ 1 ], 0.18, topY - lowY + 0.3, K1 - K0 - 0.06, lyaw );
+
+			}
+			// the handrail along the strip's wall side: dark iron posts, the rail following the rise, bent down at its foot
+			paint.color = IRON;
+			const KR = K0 - 0.25, R0 = 0.4, R1 = TB - 0.6, nP = Math.round( ( R1 - R0 ) / 1.6 );
+			const foot = ( t ) => { const q = P( t, KR ); return [ q[ 0 ], h( t, KR ), q[ 1 ] ]; };
+			let prev = null;
+			for ( let i = 0; i <= nP; i ++ ) {
+
+				const t = R0 + ( R1 - R0 ) * i / nP, f = foot( t ), head = [ f[ 0 ], f[ 1 ] + 0.9, f[ 2 ] ];
+				ironBar( paint, [ f[ 0 ], f[ 1 ] - 0.05, f[ 2 ] ], head, 0.035 );
+				if ( prev ) {
+
+					ironBar( paint, prev, head, 0.04 );
+					const m = [ ( prev[ 0 ] + head[ 0 ] ) / 2, ( prev[ 1 ] + head[ 1 ] ) / 2 - 0.45, ( prev[ 2 ] + head[ 2 ] ) / 2 ];
+					this.colliders.addBox( new Vector3( ...m ), new Vector3( ( R1 - R0 ) / nP / 2, 0.5, 0.04 ), lyaw, { walkable: false, tag: 'railing' } );
+
+				} else {
+
+					const g = foot( t - 0.35 );
+					ironBar( paint, [ g[ 0 ], g[ 1 ] - 0.05, g[ 2 ] ], head, 0.04 );
+
+				}
+				prev = head;
+
+			}
+
+		}
+
 		for ( const [ K, name ] of [ [ SK, 'sao-pedro-church-stone' ], [ paint, 'sao-pedro-church-paint' ], [ plaster, 'sao-pedro-church-plaster' ], [ wood, 'sao-pedro-church-door' ] ] ) {
 
 			const mesh = new Mesh( K.build(), materials.plaster );
