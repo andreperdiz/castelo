@@ -209,7 +209,8 @@ const EAVE = { 299088554: 43.2, 299088587: 43.5,
 	// aisles lower
 	'147555812n': 65.5, '147555812a': 63.1, '147555812s': 63.1, '147555812e': 63.4, '147555812c': CH.eave,
 	// São Pedro: the nave's eave nine metres over the Largo, the annexes lower
-	'298904918n': 61.6, '298904918a': 58.5, '298904918e': 57.5,
+	// (the north annex low: its west end to the Largo one storey, photo references/...-1512-...)
+	'298904918n': 61.6, '298904918a': 56.6, '298904918e': 57.5,
 	// the Biblioteca, two storeys over its lower door's steps (photo references/...-1505-...)
 	298904967: 57.1,
 	// the Capela de São Martinho across the Largo (photo references/...-1258-...): its cornice seven metres over it,
@@ -240,11 +241,11 @@ const BLANK_FRONTS = { 299064033: [ [ 27.3, 0.3 ], [ 27.7, - 2.3 ], [ 27.95, - 5
 	// (Town._cadeiaStair)
 	299069452: [ [ 44.5, - 14.05 ] ],
 	// and São Pedro's front to the Largo and its south flank (Walls._saoPedroChurch: portal, janelão, tall windows)
-	'298904918n': [ [ - 4.3, 75 ], [ - 4.1, 84 ], [ 10, 89 ], [ 20, 89 ] ],
+	'298904918n': [ [ - 4.3, 75 ], [ - 4.1, 84 ], [ 10, 89 ], [ 20, 89 ], [ 2.5, 71.95 ] ], // (and its north side door, photo -1512-)
 	// and the Capela de São Martinho's gabled front to it, the Gothic portal (both halves: the ridge splits it)
 	299062991: [ [ - 13.825, 78.1 ], [ - 14.675, 81.9 ], [ - 18.25, 75.1 ] ],
 	// round the Largo São João de Deus (photo references/...-1505-...): São Pedro's annex's wall to it, the Biblioteca's front
-	'298904918a': [ [ 16.6, 67.45 ] ], 298904967: [ [ 26.9, 65.3 ] ] }; // (and the north flank, up the Travessa: no door, photo -1450-)
+	'298904918a': [ [ 16.6, 67.45 ], [ 9.5, 69.75 ] ], 298904967: [ [ 26.9, 65.3 ] ] }; // (and the north flank, up the Travessa: no door, photo -1450-)
 const STOREYS = { 298902328: 2, 298856964: 2, // (the GNR's post: two storeys over the house before the tower, photo references/...-1636-)
 	// Casa da Picva, outside Porta Este: one storey (photos references/...-img-4392, -inicio-de-rua-...)
 	299088208: 1,

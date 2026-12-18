@@ -5385,8 +5385,8 @@ export class Walls {
 			const AW = [ 9.5, 67.5 ], AE = [ 23.8, 67.4 ], AL = Math.hypot( AE[ 0 ] - AW[ 0 ], AE[ 1 ] - AW[ 1 ] ), ad = [ ( AE[ 0 ] - AW[ 0 ] ) / AL, ( AE[ 1 ] - AW[ 1 ] ) / AL ];
 			const ag = T.heightAt( 16, 67 ), AF = frameOn( AW, ad, [ ad[ 1 ], - ad[ 0 ] ], ag ), ayaw = Math.atan2( - ad[ 1 ], ad[ 0 ] );
 			const gA = ( sv, k ) => { const q = AF.at( sv, 0, k ); return T.heightAt( q[ 0 ], q[ 2 ] ) - ag; };
-			opening( AF, 6.0, 4.1, 5.25, 0.85, 'window', true );
-			opening( AF, 13.2, 3.9, 4.75, 0.6, 'window', true );
+			opening( AF, 6.0, 2.9, 3.95, 0.85, 'window', true );
+			opening( AF, 13.2, 3.0, 3.75, 0.6, 'window', true );
 			// the bench: a long block of worn stone along the foot
 			SK.color = lin( [ 0.5, 0.5, 0.47 ] );
 			const b0 = gA( 1.1, 0.35 );
@@ -5477,6 +5477,74 @@ export class Walls {
 				lathe( SK, q[ 0 ], q[ 2 ], q[ 1 ] + 0.16, [ [ 0.06, 0 ], [ 0.13, 0.08 ], [ 0.08, 0.2 ], [ 0, 0.24 ] ], 6 );
 
 			}
+
+		}
+
+		// from the Largo up the church's north side (photo references/...-1512-...): the annex's low west end,
+		// whitewashed over its black foot, a stone strip up its corner, a planked door in a broad stone frame up one
+		// step, an azulejo panel of the Virgin beside it, a wooden bin in the corner by the nave; on the nave's
+		// north wall a tall round-headed side door in a frame of pale stone, panelled, a fanlight over its leaves
+		{
+
+			const WG = T.heightAt( 9.0, 69.7 ), WF = frameOn( [ 9.5, 67.5 ], [ 0, 1 ], [ - 1, 0 ], WG ), wyaw = Math.atan2( - 1, 0 );
+			SK.color = FRAME;
+			WF.box( SK, 0.1, - 0.3, 4.4, 0.2, 0, 0.05 );
+			// the door: its stone frame, the planks, the step
+			const ds = 2.5, dw2 = 0.95, dy0 = 0.17, dy1 = 2.3;
+			SK.color = lin( [ 0.68, 0.66, 0.6 ] );
+			for ( const sd of [ - 1, 1 ] ) WF.box( SK, ds + sd * ( dw2 / 2 + 0.12 ), dy0, dy1 + 0.24, 0.24, 0, 0.07 );
+			WF.box( SK, ds, dy1, dy1 + 0.24, dw2, 0, 0.07 );
+			WF.box( SK, ds, - 0.3, dy0, dw2 + 0.5, 0, 0.42 );
+			const sc = WF.at( ds, ( dy0 - 0.3 ) / 2, 0.21 );
+			this.colliders.addBox( new Vector3( sc[ 0 ], sc[ 1 ], sc[ 2 ] ), new Vector3( ( dw2 + 0.5 ) / 2, ( dy0 + 0.3 ) / 2, 0.21 ), wyaw, { walkable: true, tag: 'stair' } );
+			wood.color = lin( [ 0.3, 0.19, 0.12 ] );
+			WF.box( wood, ds, dy0, dy1, dw2, 0, 0.03 );
+			wood.color = lin( [ 0.2, 0.12, 0.08 ] );
+			for ( let k = 1; k < 6; k ++ ) WF.box( wood, ds - dw2 / 2 + dw2 * k / 6, dy0, dy1, 0.015, 0.03, 0.035 );
+			// the azulejo panel: white tiles, a blue scrolled frame, the figure in blue
+			paint.color = lin( [ 0.9, 0.9, 0.88 ] );
+			WF.box( paint, 1.06, 1.55, 2.6, 0.62, 0, 0.015 );
+			paint.color = lin( [ 0.2, 0.3, 0.7 ] );
+			for ( const sd of [ - 1, 1 ] ) {
+
+				WF.box( paint, 1.06 + sd * 0.29, 1.55, 2.6, 0.04, 0.015, 0.02 );
+				WF.box( paint, 1.06, sd < 0 ? 1.55 : 2.56, sd < 0 ? 1.59 : 2.6, 0.62, 0.015, 0.02 );
+
+			}
+			WF.ring( paint, 1.06, 2.07, 0.2, 0.26, 0.02, 12, 0, 2 * Math.PI );
+			WF.box( paint, 1.06, 1.82, 2.3, 0.12, 0.015, 0.02 );
+			WF.box( paint, 1.06, 2.3, 2.38, 0.08, 0.015, 0.02 );
+			// the bin in the corner: upright slats of pale pine
+			const bg = Math.min( T.heightAt( 8.9, 70.9 ), T.heightAt( 8.4, 71.8 ) ) - WG;
+			wood.color = lin( [ 0.85, 0.55, 0.28 ] );
+			WF.box( wood, 3.95, bg, bg + 1.3, 1.0, 0.15, 1.15 );
+			wood.color = lin( [ 0.66, 0.4, 0.18 ] );
+			for ( let sv = 3.5; sv < 4.45; sv += 0.1 ) WF.box( wood, sv, bg, bg + 1.28, 0.02, 1.15, 1.16 );
+			const bc = WF.at( 3.95, bg + 0.65, 0.65 );
+			this.colliders.addBox( new Vector3( bc[ 0 ], bc[ 1 ], bc[ 2 ] ), new Vector3( 0.5, 0.65, 0.5 ), wyaw, { walkable: false, tag: 'bin' } );
+
+			// the nave's north side door: s east along the wall from the front's corner, k out (north)
+			const nd = [ 14, 0.1 ].map( ( v ) => v / Math.hypot( 14, 0.1 ) ), xs = 6.5, NG = T.heightAt( - 4.5 + xs, 71.6 );
+			const NW = frameOn( [ - 4.5, 71.9 ], nd, [ nd[ 1 ], - nd[ 0 ] ], NG ), nyaw = Math.atan2( - nd[ 1 ], nd[ 0 ] );
+			const ow = 0.68, spr2 = 2.85, y0 = 0.15;
+			SK.color = lin( [ 0.8, 0.76, 0.66 ] );
+			for ( const sd of [ - 1, 1 ] ) {
+
+				NW.box( SK, xs + sd * ( ow + 0.14 ), y0, spr2, 0.28, 0, 0.1 );
+				NW.box( SK, xs + sd * ( ow + 0.16 ), spr2 - 0.16, spr2, 0.34, 0, 0.13 ); // the imposts
+
+			}
+			NW.ring( SK, xs, spr2, ow, ow + 0.28, 0.1, 14 );
+			NW.box( SK, xs, - 0.3, y0, 2 * ow + 0.8, 0, 0.45 );
+			const nc = NW.at( xs, ( y0 - 0.3 ) / 2, 0.22 );
+			this.colliders.addBox( new Vector3( nc[ 0 ], nc[ 1 ], nc[ 2 ] ), new Vector3( ow + 0.4, ( y0 + 0.3 ) / 2, 0.22 ), nyaw, { walkable: true, tag: 'stair' } );
+			wood.color = lin( [ 0.34, 0.21, 0.13 ] );
+			NW.box( wood, xs, y0, spr2, 2 * ow, 0, 0.03 );
+			NW.ring( wood, xs, spr2, 0, ow, 0.03, 14 );
+			wood.color = lin( [ 0.25, 0.15, 0.09 ] );
+			NW.box( wood, xs, 2.25, 2.33, 2 * ow, 0.03, 0.06 ); // the fanlight's transom
+			NW.box( wood, xs, y0, 2.25, 0.04, 0.03, 0.06 );
+			for ( const sd of [ - 1, 1 ] ) for ( const [ a, b ] of [ [ 0.45, 1.25 ], [ 1.4, 2.1 ] ] ) NW.box( wood, xs + sd * ow / 2, y0 + a, y0 + b, ow - 0.2, 0.03, 0.05 );
 
 		}
 
