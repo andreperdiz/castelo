@@ -5057,9 +5057,10 @@ export class Walls {
 			this.colliders.addBox( new Vector3( q[ 0 ], g + 0.4, q[ 2 ] ), new Vector3( 0.14, 0.4, 0.14 ), 0, { walkable: false, tag: 'bollard' } );
 
 		};
-		// the row stops short of the north corner; one stands alone nearer the wall there (the user's drawing)
-		for ( let s = portal - 3.8; s < portal + 8; s += 1.9 ) bollard( s, 4.55 );
+		// the row stops short at both ends; past each end one stands alone nearer the wall (the user's drawings)
+		for ( let s = portal - 3.8; s < portal + 7; s += 1.9 ) bollard( s, 4.55 );
 		bollard( portal - 5.5, 3.0 );
+		bollard( portal + 6.9, 3.0 );
 
 		// the janelão over the portal: tall, round-headed, in a broad pale stone frame, barred in squares, a fan of
 		// bars in its head
